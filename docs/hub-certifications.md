@@ -1,9 +1,11 @@
 # Hub Certifications
 
-**Status**: SHIPPED (`cert_issuances`, `user_certs`, the issuance sweep
+**Status**: SHIPPED (`cert_issuances`, the issuance sweep
 in `crates/hub/src/cert_worker.rs`, `GET /identity/{pubkey}/certs`, the
-`cert_mode` admission gate, the `GET /certs/revocations` poll target and
-its poller `cert_revocation_worker.rs`, achievement badges). §11 — relay
+`cert_mode` admission gate, achievement badges). The `GET /certs/revocations`
+poll target, its poller and the `user_certs` portfolio were removed on
+2026-12-03 (Wavvon-server#485): nothing wrote `user_certs`, and the live pull
+from the issuer already drops revoked certs. §11 — relay
 across the hubs of one farm — is built too (2026-08-29). §9 below is the
 plan; where the code differs, the code is right (notes inline, 2026-11-02).
 Anti-spam **Layer 2** — the
@@ -284,10 +286,12 @@ coordination:
    a revoked cert.
 
 v1 planned to rely on **expiry + re-issue-as-revoked on pull** and defer
-the poll. Both shipped anyway: `GET /certs/revocations?since=` lists
-revoked `cert_issuances` rows (a `revoked_at` column, no separate
-`cert_revocations` table), and `cert_revocation_worker.rs` polls every
-issuer found in `user_certs` every 6 h and deletes revoked copies.
+the poll. Both shipped anyway, and the poll was removed again on
+2026-12-03 (Wavvon-server#485): it synced stored copies in `user_certs`,
+which nothing ever wrote. What closes the push-at-auth gap is the live pull
+(#477): a presented cert admits only after the issuer's
+`GET /identity/{pubkey}/certs` still serves it, and a revoked issuance
+(a `revoked_at` column on `cert_issuances`) is no longer served.
 
 ## 8 — Cross-hub portable PoW credit
 
@@ -332,10 +336,9 @@ case.
 > **As built (2026-11-02)** — routes in `crates/hub/src/server.rs`:
 > `GET /admin/certs`, `POST`/`DELETE /admin/certs/{pubkey}` (issue /
 > revoke), `POST /admin/certs/{pubkey}/badge`,
-> `GET`/`PATCH /admin/settings/certs`, `GET /identity/{pubkey}/certs`,
-> `GET /certs/revocations`. There is no `GET /certs/me` and no
-> `PUT /identity/{pubkey}/certs`; `user_certs` is filled by the §11 pull.
-> No `cert_revocations` table (see §7). Paths below read `crates/hub/src/…`
+> `GET`/`PATCH /admin/settings/certs`, `GET /identity/{pubkey}/certs`.
+> There is no `GET /certs/me`, no `PUT /identity/{pubkey}/certs`, no
+> `user_certs` portfolio and no `cert_revocations` table (see §7). Paths below read `crates/hub/src/…`
 > for `hub/src/…`. The plan follows.
 
 **Shared signer** (`hub/src/federation/`):
@@ -464,7 +467,7 @@ array), and `hub/src/farm_siblings.rs` reconciles each newly-offered
 sibling once: subscribing to its ban list in `soft-flag`, and adding it
 to `cert_trusted_issuers`. Its own header states the constraint
 correctly — trusting an issuer means its certs *can be read*, never that
-they clear a bar the owner set. `cert_issuances`, `user_certs`, the
+they clear a bar the owner set. `cert_issuances`, the
 issuance sweep (`hub/src/cert_worker.rs`), `GET /identity/:pubkey/certs`
 and the `cert_mode` admission gate in `hub/src/auth/handlers.rs` are all
 live.
@@ -605,7 +608,7 @@ field the UI cannot fill. (Since 2026-11-28 such an issuer is asked at the
 
 Cross-*farm* relay (§10). Farm-issued certs (`subject_kind` stays
 hub/user; a farm is not an issuer). Revocation freshness beyond the
-10-minute cache and the existing `GET /certs/revocations` poll target —
+10-minute cache —
 a sibling that revokes is honoured within one cache TTL, which is the
 right answer for a same-box call.
 

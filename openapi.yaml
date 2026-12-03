@@ -8936,9 +8936,8 @@ paths:
       operationId: listIdentityCerts
       summary: List valid certs for a user (public)
       description: >-
-        Returns non-revoked, non-expired certs this hub issued for the user
-        plus cross-hub certs deposited into the user's portfolio. Used by
-        receiving hubs to pull certs directly from the issuer.
+        Returns non-revoked, non-expired certs this hub issued for the user.
+        A receiving hub confirms a presented cert by pulling it from here.
       security: []
       tags: [Certifications]
       parameters:
@@ -8954,31 +8953,6 @@ paths:
               schema:
                 type: array
                 items: { $ref: '#/components/schemas/Certification' }
-
-  /certs/revocations:
-    get:
-      operationId: listCertsRevocations
-      summary: List cert revocations (public, polled by other hubs)
-      security: []
-      tags: [Certifications]
-      parameters:
-        - name: since
-          in: query
-          schema: { type: integer, format: int64 }
-          description: Unix timestamp — only revocations at or after this time
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  type: object
-                  properties:
-                    id: { type: string }
-                    subject_pubkey: { type: string }
-                    revoked_at: { type: integer, format: int64 }
 
   # ── Recovery contacts / key rotation ──────────────────────────────────────
 
