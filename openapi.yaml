@@ -524,7 +524,6 @@ components:
         - capabilities
         - public_key
         - min_security_level
-        - min_pow_level
         - invite_only
         - challenge_mode
         - self_tags
@@ -594,7 +593,6 @@ components:
             neither.
         invite_only: { type: boolean }
         min_security_level: { type: integer }
-        min_pow_level: { type: integer }
         challenge_mode: { type: string, enum: ["off", click, puzzle, both] }
         farm_url:
           type: string
@@ -1155,13 +1153,6 @@ components:
         id: { type: string }
         text: { type: string }
 
-    PowProof:
-      type: object
-      required: [level, nonce]
-      properties:
-        level: { type: integer }
-        nonce: { type: string }
-
     PublicHubEntry:
       type: object
       required: [hub_url, hub_name, joined_at]
@@ -1457,7 +1448,6 @@ paths:
                 invite_code: { type: string, description: Required for invite-only hubs }
                 security_nonce: { type: integer, format: int64, description: PoW nonce }
                 security_level: { type: integer, description: Claimed PoW level }
-                pow_proof: { $ref: '#/components/schemas/PowProof' }
                 subkey_cert:
                   allOf: [{ $ref: '#/components/schemas/SubkeyCert' }]
                   description: "Multi-device: links a device subkey to a master key"
@@ -5442,37 +5432,6 @@ paths:
           description: Metrics are off; the operator has not set `WAVVON_METRICS=true`.
 
   # ── Admin settings ────────────────────────────────────────────────────────
-
-  /admin/settings/pow:
-    get:
-      operationId: getAdminSettingsPow
-      summary: Get the minimum PoW level setting (admin)
-      tags: [Hub]
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  min_pow_level: { type: integer }
-    patch:
-      operationId: updateAdminSettingsPow
-      summary: Update the minimum PoW level (admin)
-      tags: [Hub]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [min_pow_level]
-              properties:
-                min_pow_level: { type: integer }
-      responses:
-        "200":
-          description: OK
 
   /admin/settings/lockdown:
     get:
