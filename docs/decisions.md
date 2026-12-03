@@ -6,6 +6,45 @@ the top. This file holds the most recent entries; older ones are
 relocated verbatim to [decisions-archive.md](decisions-archive.md)
 so this file stays small enough to read whole.
 
+## Leaving a hub, by choice or not, leaves only the record behind
+
+**Decision** (2026-12-03): leaving, a hub kick and a ban end membership the
+same way. Afterwards the hub keeps the person's display name and what they
+wrote (messages, posts, replies, poll votes, audit entries) and nothing that
+lets them act or be reached there: profile fields, sessions, push
+subscriptions, DM group seats, DH keys, event RSVPs, raised hands, the
+certificates and badges this hub issued them, the programs and webhooks they
+registered, and the home-hub services it ran for them (encrypted prefs,
+pairing offers, recovery settings) all go. Every former member looks the same
+to other members, whatever the cause: their name, marked as no longer a
+member, with no avatar, profile or Message action. Only moderators see why
+and when.
+
+There are two kicks. A **voice kick** takes someone out of a voice room and
+nothing else; they may rejoin a moment later. A **hub kick** is a ban that
+lasts no time: membership ends as above, and coming back means the front
+door again, with invite, proof-of-work, approval and certificates. The PoW
+floor is checked at that door only; a seated member is never re-gated by a
+later change to it.
+
+**Alternatives.** *Keep the profile of a kicked or banned member, as before*:
+a hub that ejected someone went on serving their avatar and bio to anyone who
+clicked their name. *Blank the name on leaving, as leaving used to*: a display
+name is not sensitive and anyone can pick the same one, while a history of
+nameless messages is unreadable. *Show "banned" to everyone*: a public mark
+of a moderation decision whose reasons other members cannot see. *Keep
+home-hub services through a ban*, since they are identity rather than
+community: a hub that wants nothing to do with someone owes them no service,
+and an identity can name several home hubs ([home-hub.md](home-hub.md)).
+
+**Tradeoff.** A member whose only home hub bans them loses their synced
+preferences and pending pairings there and has to name another home hub; the
+keys themselves live on their devices and are untouched. A kick now costs as
+much as a ban that expires at once, so moderators who only want someone out
+of a room use the voice kick.
+
+**Outcome.** Designed, not built.
+
 ## A presented certificate admits only after its issuer confirms it
 
 **Decision** (2026-11-28): a certificate a joiner presents at
@@ -2057,6 +2096,10 @@ claiming against `home_hubs` in order instead of one hub. The desktop client
 is unchanged.
 
 ## Leaving a hub clears the profile and the membership, and keeps the pubkey as an anchor
+
+> **Partly superseded** (2026-12-03) by "Leaving a hub, by choice or not,
+> leaves only the record behind": the display name now stays, and a kick or a
+> ban clears the same things leaving does, and more.
 
 **Decision** (2026-09-05, design; execution in next-up.md): a person can ask a
 hub to remove them, and what that does is delete their **profile** and their
