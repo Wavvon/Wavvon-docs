@@ -8294,7 +8294,7 @@ paths:
           schema: { type: string }
       responses:
         "204": { description: Kicked from the room }
-        "403": { description: Missing voice.kick in this channel, or the member's role is not lower }
+        "403": { description: "Missing voice.kick in this channel, or the member's role is not lower" }
         "409": { description: That member is not in this voice channel }
 
   # ── Badges (hub-to-hub attestations) ──────────────────────────────────────
@@ -10004,7 +10004,7 @@ paths:
                       kind: { type: string, enum: [left, kicked, banned] }
                       at: { type: integer, format: int64 }
                       by: { type: string, nullable: true }
-                      reason: { type: string, nullable: true, description: The ban reason, while the ban stands }
+                      reason: { type: string, nullable: true, description: "The ban reason, while the ban stands" }
 
   # ── Federation (discovery + ban list) ─────────────────────────────────────
 
