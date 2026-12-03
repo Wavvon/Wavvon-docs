@@ -64,6 +64,14 @@ flag). Policy is set by the subscribing admin per source, because trust
 in a source is not all-or-nothing — an admin may auto-deny on a source
 they fully trust and merely flag on one they're evaluating.
 
+The flag is `GET /moderation/banlist-flags` (Wavvon-server#486): one item
+per member and source, raised when a listed person is admitted or a sync
+finds a member newly listed, dismissed by a moderator and never raised
+again for that pair. It is its own list rather than an entry in the
+message-report queue, because a report is tied to a message and these are
+tied to a person. A hard-reject entry that takes effect for someone already
+connected ends their live sessions (#487).
+
 **Sovereignty guarantees** (each is load-bearing, not decoration):
 
 - Federation is opt-in. No source is trusted by default; an admin adds

@@ -5739,6 +5739,62 @@ paths:
                         reason: { type: string, nullable: true }
                         added_at: { type: integer, format: int64 }
 
+  /moderation/banlist-flags:
+    get:
+      operationId: listBanlistFlags
+      summary: Members a soft-flag ban-list source lists (moderation items)
+      description: >-
+        Raised by the hub when someone a `soft-flag` source lists is admitted,
+        or when a sync finds a member newly listed. One item per member and
+        source; a dismissed one is not raised again. Advisory: nothing happens
+        to the member. Newest first. Requires the same permission as
+        `/moderation/history/{pubkey}`. Behind `moderation.banlistflags`.
+      tags: [Federation]
+      parameters:
+        - name: status
+          in: query
+          schema: { type: string, enum: [pending, dismissed], default: pending }
+        - name: limit
+          in: query
+          schema: { type: integer, default: 50, minimum: 1, maximum: 200 }
+        - name: cursor
+          in: query
+          schema: { type: string }
+          description: The `id` of the last item of the previous page
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id: { type: string }
+                    subject_pubkey: { type: string }
+                    source_hub_pubkey: { type: string }
+                    reason: { type: string, nullable: true }
+                    listed_at: { type: integer, format: int64, description: When the source listed them }
+                    raised_at: { type: integer, format: int64 }
+                    status: { type: string, enum: [pending, dismissed] }
+        "403": { description: Missing the permission }
+
+  /moderation/banlist-flags/{id}/dismiss:
+    post:
+      operationId: dismissBanlistFlag
+      summary: Mark a soft-flag item as seen
+      tags: [Federation]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "204": { description: Dismissed }
+        "403": { description: Missing the permission }
+        "404": { description: No such item }
+
   /admin/banlist/overrides:
     get:
       operationId: listAdminBanlistOverrides
