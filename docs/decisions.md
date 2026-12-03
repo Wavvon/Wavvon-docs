@@ -13,9 +13,16 @@ same way. Afterwards the hub keeps the person's display name and what they
 wrote (messages, posts, replies, poll votes, audit entries) and nothing that
 lets them act or be reached there: profile fields, sessions, push
 subscriptions, DM group seats, DH keys, event RSVPs, raised hands, the
-certificates and badges this hub issued them, the programs and webhooks they
-registered, and the home-hub services it ran for them (encrypted prefs,
-pairing offers, recovery settings) all go. Every former member looks the same
+certificates this hub issued them, its conditional badges, the programs and
+webhooks they registered, and the home-hub services it ran for them
+(encrypted prefs, pairing offers, recovery settings) all go. Badges kept for
+good stay in their portfolio: "won the August tournament" stays true after
+they leave, and shows again if they come back; a moderator who thinks one was
+not earned revokes that badge on its own. Badges given by hand or by a
+program are kept for good. Each exit still sends its own hub event
+(`member.left`, `member.kicked`, `member.banned`), so a program can hide the
+person from what it keeps, a leaderboard for instance, and show them again on
+`member.joined`. Every former member looks the same
 to other members, whatever the cause: their name, marked as no longer a
 member, with no avatar, profile or Message action. Only moderators see why
 and when.
