@@ -143,10 +143,12 @@ per-channel setting governs both message channels and forum channels.
 forgets the rows a hub keeps *by master pubkey* — `home_hub_designations`,
 `subkey_certs`, `prefs_blobs` — for a master with no
 remaining relationship to the hub. Fixed 90-day age, no setting (unlike
-`retention_days`, nobody chooses it per channel). `DELETE /me` is deliberately
-untouched: it cannot tell whether this hub is also the member's home hub, the
-sweep can, because it looks at what the hub still holds rather than at one
-request. A master is kept if ANY holds: it, or a device it certified, is a
+`retention_days`, nobody chooses it per channel). Since 2026-12-03 the end of
+a membership (leaving, a hub kick or a ban) removes the designation, the prefs
+blob and pairing offers on the spot (decisions.md, "Leaving a hub, by choice or
+not, leaves only the record behind"): a hub the member left is no home. The
+sweep still covers masters that were never members here. A master is kept if
+ANY holds: it, or a device it certified, is a
 current member (`users.is_member`); its designation names *this* hub (we are
 its home hub); undelivered DM work (a non-bounced `dm_outbox` row) involves it
 — through a local conversation member that resolves to it, or addressed to one

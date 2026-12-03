@@ -9934,6 +9934,21 @@ paths:
                       properties:
                         id: { type: string }
                         label: { type: string }
+                  former_member:
+                    type: boolean
+                    description: >-
+                      Left, kicked or banned. Every field but the name is then
+                      empty. Behind the `members.former` capability.
+                  exit:
+                    type: object
+                    description: >-
+                      How the membership ended. Present only for a former
+                      member, and only to a caller who may kick or ban.
+                    properties:
+                      kind: { type: string, enum: [left, kicked, banned] }
+                      at: { type: integer, format: int64 }
+                      by: { type: string, nullable: true }
+                      reason: { type: string, nullable: true, description: The ban reason, while the ban stands }
 
   # ── Federation (discovery + ban list) ─────────────────────────────────────
 
