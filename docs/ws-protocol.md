@@ -831,6 +831,16 @@ current stage with `GET /channels/{id}/voice-pins`. Behind `voice.pins`.
 | `channel_id` | string | |
 | `public_keys` | string[] | pin order |
 
+#### `voice_kicked`
+*Targeted* to the member a moderator took out of a voice room
+(`POST /channels/{id}/voice-kick/{pubkey}`). The connection has already left
+the room when this arrives: close the call UI and do not rejoin on your own.
+The socket stays open and the member may rejoin. Behind `voice.kick`.
+
+| field | type | notes |
+|---|---|---|
+| `channel_id` | string | the room they were taken out of |
+
 #### `voice_move`
 *Targeted* to the member being moved (see the client
 [`voice_move`](#voice_move)). `auto: true` (they claimed a slot or RSVP'd

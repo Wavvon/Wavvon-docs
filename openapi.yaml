@@ -8216,6 +8216,31 @@ paths:
         "204": { description: Not pinned now }
         "403": { description: Unpinning someone else without voice.stage }
 
+  /channels/{channel_id}/voice-kick/{pubkey}:
+    post:
+      operationId: voiceKick
+      summary: Take a member out of this voice room (voice.kick)
+      description: >-
+        The member leaves the room (WebRTC transport and screen share end) and
+        their sockets get `voice_kicked`. Membership is untouched: they stay on
+        the hub and may rejoin at once. Needs `voice.kick` in this channel and
+        a higher role than the member. Publishes `voice.kicked`. Behind the
+        `voice.kick` capability.
+      tags: [Moderation]
+      parameters:
+        - name: channel_id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: pubkey
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "204": { description: Kicked from the room }
+        "403": { description: Missing voice.kick in this channel, or the member's role is not lower }
+        "409": { description: That member is not in this voice channel }
+
   # ── Badges (hub-to-hub attestations) ──────────────────────────────────────
 
   /badges:
