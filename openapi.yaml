@@ -184,6 +184,56 @@ components:
         group_role_priority: { type: integer, format: int64, description: "Priority of group_role; omitted when there is none." }
         birthday: { type: string, nullable: true }
         name_color: { type: string, nullable: true }
+        crest: { $ref: '#/components/schemas/WornCrest' }
+
+    CrestLevel:
+      type: object
+      description: One level's look (hub-crest.md). Level 0 is every member's; levels 1..n follow the linked badge.
+      required: [level, name, kind, colors]
+      properties:
+        level: { type: integer }
+        name: { type: string, description: "The badge level's name; empty for level 0." }
+        kind: { type: string, enum: [editor, image] }
+        icon: { type: string, nullable: true, description: One emoji. }
+        text: { type: string, nullable: true, maxLength: 10 }
+        colors: { type: array, items: { type: string }, maxItems: 2, description: "#rrggbb: a fill, or a gradient." }
+        image_url: { type: string, nullable: true, description: Path relative to the hub's URL. }
+        alt: { type: string, nullable: true }
+
+    Crest:
+      type: object
+      required: [enabled, hub_name, hub_public_key, badge_id, show_join_button, levels]
+      properties:
+        enabled: { type: boolean }
+        hub_name: { type: string }
+        hub_public_key: { type: string }
+        badge_id: { type: string, nullable: true }
+        show_join_button: { type: boolean, description: Whether the hub card opened from a crest invites to join. }
+        levels: { type: array, items: { $ref: '#/components/schemas/CrestLevel' } }
+
+    WornCrest:
+      type: object
+      description: A crest worn on this hub, from another hub, with the look this hub cached. Absent when none, or when the hub's crest policy hides it.
+      required: [hub_url, hub_name, level, level_name, kind, colors, verified]
+      properties:
+        hub_url: { type: string }
+        hub_name: { type: string }
+        level: { type: integer }
+        level_name: { type: string }
+        kind: { type: string, enum: [editor, image] }
+        icon: { type: string }
+        text: { type: string }
+        colors: { type: array, items: { type: string } }
+        image_url: { type: string, description: "This hub's cached copy, /crests/image/{hash}." }
+        alt: { type: string }
+        verified: { type: boolean, description: False while the crest's hub could not be asked. }
+
+    CrestPolicy:
+      type: object
+      required: [policy]
+      properties:
+        policy: { type: string, enum: [all, allies, none] }
+        blocklist: { type: array, items: { type: string }, maxItems: 200 }
 
     MemberAdminInfo:
       type: object
@@ -598,6 +648,7 @@ components:
           type: string
           description: When present, send `/auth/*` here instead of to the hub. Omitted unless set.
         self_tags: { type: array, items: { type: string } }
+        spoken_languages: { type: array, items: { type: string }, description: Language codes spoken on the hub. }
         nsfw: { type: boolean }
         badges:
           type: array
@@ -1530,6 +1581,7 @@ paths:
               type: object
               properties:
                 display_name: { type: string }
+                crest_hub_url: { type: string, description: "The hub whose crest to wear here; empty for none. Refused (400) when that hub says the caller holds none." }
                 avatar: { type: string, nullable: true }
                 bio: { type: string }
                 pronouns: { type: string }
@@ -1603,6 +1655,7 @@ paths:
                 welcome_label: { type: string }
                 welcome_invite_url: { type: string }
                 farewell_label: { type: string }
+                spoken_languages: { type: array, items: { type: string }, maxItems: 5 }
                 default_invite_role_id: { type: string }
                 timezone: { type: string }
                 birthdays_enabled: { type: boolean }
@@ -8696,6 +8749,124 @@ paths:
                 type: array
                 items: { $ref: '#/components/schemas/CertType' }
 
+  /crest:
+    get:
+      operationId: getCrest
+      summary: This hub's crest (public)
+      tags: [Crest]
+      security: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Crest' }
+
+  /crest/{pubkey}:
+    get:
+      operationId: getHeldCrest
+      summary: The crest level a member holds (public)
+      tags: [Crest]
+      security: []
+      parameters:
+        - { name: pubkey, in: path, required: true, schema: { type: string }, description: Roster key or master. }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, required: [level], properties: { level: { type: integer } } }
+        "404": { description: "Not a member, or the hub gives no crest" }
+
+  /crest/image/{level}:
+    get:
+      operationId: getCrestImage
+      summary: A crest level's image (public)
+      tags: [Crest]
+      security: []
+      parameters:
+        - { name: level, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200": { description: "The image, PNG or WebP" }
+        "404": { description: No image for that level }
+
+  /crests/image/{hash}:
+    get:
+      operationId: getCachedCrestImage
+      summary: This hub's copy of another hub's crest image
+      tags: [Crest]
+      parameters:
+        - { name: hash, in: path, required: true, schema: { type: string } }
+      responses:
+        "200": { description: The image }
+        "404": { description: Not cached here }
+
+  /admin/crest:
+    put:
+      operationId: putCrest
+      summary: Define this hub's crest (badges.manage)
+      description: The whole definition at once. An image level without `image` keeps the image it had.
+      tags: [Crest]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [enabled, levels]
+              properties:
+                enabled: { type: boolean }
+                badge_id: { type: string, nullable: true }
+                show_join_button: { type: boolean, default: true }
+                levels:
+                  type: array
+                  items:
+                    type: object
+                    required: [level, kind]
+                    properties:
+                      level: { type: integer }
+                      kind: { type: string, enum: [editor, image] }
+                      icon: { type: string }
+                      text: { type: string, maxLength: 10 }
+                      colors: { type: array, items: { type: string }, maxItems: 2 }
+                      image: { type: string, description: "base64 data: URL; 72 px high, at most 288 px wide, 64 KB" }
+                      alt: { type: string, maxLength: 120 }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Crest' }
+        "400": { description: Invalid definition }
+        "403": { description: Missing badges.manage }
+
+  /admin/crest/policy:
+    get:
+      operationId: getCrestPolicy
+      summary: Which other hubs' crests this hub shows (hub.settings)
+      tags: [Crest]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CrestPolicy' }
+    put:
+      operationId: putCrestPolicy
+      summary: Set which other hubs' crests this hub shows (hub.settings)
+      tags: [Crest]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CrestPolicy' }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CrestPolicy' }
+
   /badges/defs:
     get:
       operationId: listBadgeDefs
@@ -10005,6 +10176,7 @@ paths:
                       at: { type: integer, format: int64 }
                       by: { type: string, nullable: true }
                       reason: { type: string, nullable: true, description: "The ban reason, while the ban stands" }
+                  crest: { $ref: '#/components/schemas/WornCrest' }
 
   # ── Federation (discovery + ban list) ─────────────────────────────────────
 
@@ -10098,6 +10270,8 @@ tags:
   - name: Voice
   - name: Badges
     description: Hub-to-hub badge attestations (issue, accept, revoke).
+  - name: Crest
+    description: The hub crest a member wears on other hubs (hub-crest.md).
   - name: Certifications
     description: Signed user certifications and admission policy.
   - name: Events
