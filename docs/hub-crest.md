@@ -72,6 +72,12 @@ and keeps what was last seen.
 The data comes from hub A **only when the card is opened**: scrolling a list
 never contacts A.
 
+It reads two public routes on A: `/info` (name, icon, description, landing,
+languages, self-tags, how to get in) and `/crest` (the ladder, the join
+button and the counts). The counts appear on `/crest` only while the hub gives
+a crest, members rounded down to ten as the directory shows them: enabling a
+crest is choosing to have a public card.
+
 ### Editing it
 
 General › Identity becomes a WYSIWYG of the card. Name, description,

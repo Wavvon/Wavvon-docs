@@ -210,6 +210,8 @@ components:
         badge_id: { type: string, nullable: true }
         show_join_button: { type: boolean, description: Whether the hub card opened from a crest invites to join. }
         levels: { type: array, items: { $ref: '#/components/schemas/CrestLevel' } }
+        member_count_approx: { type: integer, format: int64, description: "On GET /crest of a hub giving a crest: members, rounded down to ten. For the hub card." }
+        online_count: { type: integer, format: int64, description: "On GET /crest of a hub giving a crest: connected members, not counting invisible ones." }
 
     WornCrest:
       type: object
