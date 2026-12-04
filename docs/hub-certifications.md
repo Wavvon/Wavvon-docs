@@ -395,8 +395,13 @@ store from [home-hub.md](home-hub.md)):
   client knows what to present pre-auth.
 
 **Client** (plan; the clients are now one Wavvon-clients workspace, and Android was removed 2026-07-12):
-- `desktop/src-tauri/src/lib.rs` — store/cache the portfolio in
-  `identity.json`; fetch-and-deposit on the home hub list.
+- Built: each account keeps a local copy of its portfolio, one list per
+  hub it was read from, refreshed in the background from every hub the
+  account connects to. Signing in presents from that copy and asks no other
+  hub, so a hub that is down cannot hold up sign-in. A stale or revoked copy
+  is harmless, because the receiving hub asks the issuer itself (§11).
+  Wavvon-clients: web `platform/commands/certifications.ts`, desktop
+  `src-tauri/src/certs.rs`.
 - Tauri commands: `fetch_my_cert(hub_url)`, `list_my_certs()`,
   `present_certs_for(hub_url)` (selects the subset satisfying that
   hub's advertised `cert_requirement`).
