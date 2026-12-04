@@ -6,6 +6,41 @@ the top. This file holds the most recent entries; older ones are
 relocated verbatim to [decisions-archive.md](decisions-archive.md)
 so this file stays small enough to read whole.
 
+## A crest is worn by choice and drawn by its hub
+
+**Decision** (2026-12-04): a hub can give its members a **crest**, a small mark
+shown next to their name on every hub they are in; a click opens the **hub
+card**. The right to wear it is membership; its levels, if any, are the levels
+of one badge from the hub's catalogue, so the crest has no rules of its own.
+Each level is drawn freely, with a simple editor (emoji, up to 10 characters,
+background) or as the hub's own image capped at 4:1, so a crest never has to
+shrink or vanish: a long name truncates first. A member wears one crest or
+none, chosen once for the account. The hub showing it asks the crest's hub for
+the member's level, caches the answer and the images, and applies its own
+policy (all, allies only, none, plus a block list). The hub card is one
+component, used both for the invite landing and when a crest is clicked, and
+it is edited in place in General › Identity. Hub settings move to an explicit
+Save in one shared notice (clients#567). Design: [hub-crest.md](hub-crest.md).
+
+**Alternatives.** *Discord's server tag, an emoji and four letters*: one fixed
+shape for every hub, nothing to grow into. *A pill with rank pips*: the pips
+were arbitrary and duplicated thresholds the badge already holds. *A shield or
+a banner* (proposals B and D): heavier in a member list and harder to keep
+readable at 18 px. *A signed crest certificate the member presents*: a new
+envelope to version and verify, when the crest's hub can simply be asked, as
+admission already asks issuers for portfolios. *A compact icon for narrow
+columns*: a second asset per level for one place; the 4:1 cap makes it
+unnecessary. *A separate preview per surface* (invite landing and card): two
+things to keep in step showing the same facts.
+
+**Tradeoff.** A displaying hub depends on the crest's hub answering; when it
+does not, the crest stays as last seen, marked unverified, rather than
+disappearing. A look-alike hub can copy a crest's look, so the verified name
+and address of the crest's hub are always one hover away. Spoken languages
+become a new hub setting.
+
+**Outcome.** Designed; not built.
+
 ## Leaving a hub, by choice or not, leaves only the record behind
 
 **Decision** (2026-12-03): leaving, a hub kick and a ban end membership the

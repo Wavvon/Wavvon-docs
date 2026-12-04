@@ -175,6 +175,7 @@ Reading order is for learning the system end-to-end. This section is for
 - **Setting a hub up** — `wavvon-hub setup` on your own machine, or `WAVVON_TEMPLATE_FILE`/`WAVVON_TEMPLATE` on first run — [hub-operator-guide.md](hub-operator-guide.md). The web wizard that once did this is superseded ([hub-creation-wizard.md](hub-creation-wizard.md))
 - **Hub discovery (search, provider listings)** — [hub-discovery.md](hub-discovery.md), [discovery-v2.md](discovery-v2.md), [invite-directory.md](invite-directory.md) (the other direction: an identity listing itself). Uptime probing was built and removed; see [decisions.md](decisions.md)
 - **Server tags & portable badges** — [server-tags.md](server-tags.md); **user-configurable trust roots (designed, not built)** — same doc, Part 4
+- **Hub crest: a member wears their hub's mark everywhere, and the hub card (designed, not built)** — [hub-crest.md](hub-crest.md)
 - **Database abstraction layer (trait-based store; removed, historical)** — [store-trait-design.md](store-trait-design.md)
 - **Apps & integrations (`apps.register`, slash commands, mini-apps, hub events)** — [apps.md](apps.md), [mini-apps.md](mini-apps.md)
 - **Gaming platform** — [gaming.md](gaming.md), [apps.md](apps.md)
