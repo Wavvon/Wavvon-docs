@@ -8793,8 +8793,9 @@ paths:
   /crests/image/{hash}:
     get:
       operationId: getCachedCrestImage
-      summary: This hub's copy of another hub's crest image
+      summary: This hub's copy of another hub's crest image (public, like a sticker: an img sends no token)
       tags: [Crest]
+      security: []
       parameters:
         - { name: hash, in: path, required: true, schema: { type: string } }
       responses:
