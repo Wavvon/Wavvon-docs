@@ -1,8 +1,8 @@
 # Hub crest: a member wears their hub's mark on every hub
 
-**Status**: design (2026-12-04), not built. Issues: Wavvon-server#502;
-Wavvon-clients#568 (display and choice), #569 (crest editor), #570 (hub card),
-#567 (explicit save in hub settings).
+**Status**: built (2026-12-04), unreleased. Wavvon-server#502 (crest routes,
+#504, #505); Wavvon-clients#568 (display and choice), #569 (crest editor),
+#570 (hub card), #567 (explicit save in hub settings).
 
 A **crest** (Italian UI: *stemma*) is a small mark a hub gives its members. A
 member picks one crest and it shows next to their name on every hub they are

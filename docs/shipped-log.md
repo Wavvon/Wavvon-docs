@@ -4,6 +4,18 @@ Full historical record of shipped work, moved out of [ROADMAP.md](../ROADMAP.md)
 to keep the roadmap slim. Newest entries first. Forward-looking work lives in
 the roadmap; design rationale lives in [decisions.md](decisions.md).
 
+- **Hub crest and hub card (2026-12-04)**: a hub can give its members a
+  crest, drawn in an editor or uploaded, with one look per level of a linked
+  badge; a member wears one crest on every hub, beside their name in
+  messages, the member list and the profile, as each hub's policy allows
+  (all, allies only, none, plus a blocklist). A click on a crest opens the
+  hub card, read from that hub only then: banner, icon, verified name and
+  address, counts, languages, self-tags, the crest ladder and a button that
+  follows the way in. The invite landing's left half is the card, and
+  General › Identity edits it in place. Hub settings stopped autosaving: edits
+  are a draft until Save in one shared notice ([hub-crest.md](hub-crest.md),
+  Wavvon-server#502, Wavvon-clients#567–#570).
+
 - **Desktop updater that waits for you (2026-11-17)**: an update now
   downloads in the background with progress (MB of MB, time left), and
   installs only when the user picks "Restart to update" (asking first
