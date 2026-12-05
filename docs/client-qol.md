@@ -142,7 +142,7 @@ lands.
 
 ## 3. Custom emojis — **SHIPPED**
 
-**Decision**: a per-hub emoji library. Holders of `hub.appearance` upload
+**Decision**: a per-hub emoji library. Holders of `emojis.manage` upload
 PNG/WebP/GIF/JPEG emoji (magic bytes checked; SVG refused) stored inline
 as base64 in the database; members use them in messages as `:name:` and
 as reactions. This is community-axis state — it belongs to the hub, not
@@ -164,7 +164,7 @@ attachments moved to disk — [attachments.md](attachments.md) — the
 the storage note at the top.)
 
 **Wire**: `GET /emojis` and `GET /emojis/{id}/image` (public), plus
-`POST`/`DELETE` admin routes gated on `hub.appearance`. Exact paths and
+`POST`/`DELETE` admin routes gated on `emojis.manage`. Exact paths and
 shapes: `openapi.yaml`.
 
 **Reactions**: custom emoji reuse the existing reactions system

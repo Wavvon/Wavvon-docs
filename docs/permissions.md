@@ -430,7 +430,7 @@ would be a permission with nothing left to gate.
 ### Stickers
 
 Dedicated ids, as the soundboard has its own (stickers.md §4). Custom emoji
-borrow `hub.appearance`; stickers do not. `stickers.external` is granted to
+have `emojis.manage`; stickers have `stickers.packs.manage`. `stickers.external` is granted to
 `builtin-everyone` once, by a numbered migration step, so revoking it sticks. An admin revokes it with
 `PATCH /roles/builtin-everyone`, which accepts `permissions` and nothing else.
 
@@ -479,7 +479,8 @@ All of these keep the `max_priority` out-ranking check.
 | Permission | Scope | Replaces | Covers |
 |---|---|---|---|
 | `hub.settings` | H | `admin` | Hub profile, lobby, PoW, channel depth, search reindex |
-| `hub.appearance` | H | `manage_hub_icons`, `admin` on emojis and tags | Icon library, custom emoji, hub tags |
+| `hub.appearance` | H | `manage_hub_icons`, `admin` on tags | Icon library, hub tags, theme |
+| `emojis.manage` | H | `hub.appearance` on emojis | Add and delete custom emoji. A numbered migration step granted it to every role that held `hub.appearance`; capability `emojis.manage` |
 | `hub.admission` | H | `admin` on `list_pending`/`approve_user` | The join queue and admission posture |
 | `invites.manage` | H | `manage_channels` (**wrong today**) | Mint, list and revoke invites |
 

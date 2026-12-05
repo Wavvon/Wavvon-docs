@@ -104,8 +104,8 @@ Storage, normalization, the two disk budgets and every limit are in
 ## 4. Permissions
 
 These are dedicated ids, as the soundboard has `voice.soundboard.manage`
-(`permissions.rs:88-89`). Custom emoji borrow `hub.appearance`; stickers do
-not. Defaults are seeded in a **numbered migration step**: the per-boot
+(`permissions.rs:88-89`). Custom emoji have `emojis.manage`; stickers do
+not borrow it. Defaults are seeded in a **numbered migration step**: the per-boot
 baseline re-grants its rows at every start (`db/migrations.rs:616-630`).
 
 | Id | Scope | Default | Gates |

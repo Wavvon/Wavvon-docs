@@ -6941,7 +6941,7 @@ paths:
   /admin/emojis:
     post:
       operationId: createAdminEmoji
-      summary: Upload a custom emoji (admin)
+      summary: Upload a custom emoji (requires emojis.manage)
       tags: [Emojis]
       requestBody:
         required: true
@@ -6957,11 +6957,13 @@ paths:
       responses:
         "201":
           description: Emoji created
+        "403":
+          description: Missing emojis.manage
 
   /admin/emojis/{id}:
     delete:
       operationId: deleteAdminEmoji
-      summary: Delete a custom emoji (admin)
+      summary: Delete a custom emoji (requires emojis.manage)
       tags: [Emojis]
       parameters:
         - name: id
@@ -6971,6 +6973,8 @@ paths:
       responses:
         "204":
           description: No content
+        "403":
+          description: Missing emojis.manage
 
   # ── Events / calendar ─────────────────────────────────────────────────────
 
