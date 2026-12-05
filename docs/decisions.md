@@ -6,6 +6,42 @@ the top. This file holds the most recent entries; older ones are
 relocated verbatim to [decisions-archive.md](decisions-archive.md)
 so this file stays small enough to read whole.
 
+## A bound invite seats a program approved, and lets it say what it needs
+
+**Decision** (2026-12-05, with the user, for the Programmi page of
+[settings-redesign.md](settings-redesign.md)): a member seated through an
+invite bound to its key may set its app profile and needs (`PUT /me/app/profile`,
+`GET /me/app`) without holding `apps.register`, and redeeming such an invite
+seats it `approved`, skipping `require_approval` and the join application. The
+hub records the seat as `users.bound_invite_seat`, cleared when the membership
+ends. Capability `apps.boundinvite`. This amends "A bot is a client like any
+other", where a member running a program had to hold `apps.register` before it
+could register anything, and "One form engine, two forms", where an invite and
+an application could both be required: for a bound invite they no longer both
+apply.
+
+**Why.** The page adds a program in two steps, its key and then a single-use
+invite bound to it, and promises that it enters with no form and no approval
+and that its needs appear as soon as it does. With the old gates it could not:
+the invite gives no role, so the program could not declare itself and never
+appeared in `GET /admin/apps`; and on a hub with approval on it sat in the
+queue behind a form it cannot fill. The admin who pasted the key has already
+made the decision both gates ask for, which is the same argument that already
+exempts a bound invite from the admission puzzle.
+
+**Alternatives.** *Grant `apps.register` with the invite* (`grant_role_id`):
+hands commands, embeds and launch cards out before the admin has seen what the
+program asks for. *Let every member declare a profile*: anyone could list
+themselves as a program on the admin page. *A separate "program invite"
+kind*: a second admission path, which is what the bot removal took away.
+
+**Tradeoff.** A person given a bound invite also skips the approval queue and
+the application, and may declare a profile that grants nothing. Accepted: the
+admin named that person's key, and nothing they declare holds power until
+Concedi. A ban-evasion match still holds the joiner pending.
+
+**Outcome.** Wavvon-server#541, for Wavvon-clients#590.
+
 ## Settings A2: every setting open on its page, one menu, one Save
 
 **Decision** (2026-12-05, with the user): the user settings and the hub

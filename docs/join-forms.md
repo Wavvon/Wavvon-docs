@@ -75,6 +75,13 @@ The application composes with `invite_only`: an invite and an application can
 both be required, or a public hub can drop the invite and let the application
 be its gate.
 
+An invite **bound to the joiner's key** is the exception (2026-12-05,
+Wavvon-server#541): it seats the joiner approved with no application, as it
+already stands in for the admission puzzle. The admin who pasted that one key
+and minted a single-use invite for it has made the decision a moderator would
+make reading the answers, and a program has no one to fill the form. A bearer
+invite still leads to the application. See [apps.md](apps.md) §1.
+
 ## Privacy
 
 Application answers are personal data the joiner volunteered to one hub. They

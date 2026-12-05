@@ -27,6 +27,15 @@ because the puzzle asks "are you a person" and the honest answer is no. A
 carrying `bound_pubkey` can be redeemed only by that key and stands in for
 the challenge, because the admin who minted it already named the program.
 
+For the same reason it also seats the program **approved** (2026-12-05,
+Wavvon-server#541): a hub with `require_approval` or an enabled join
+application does not queue it and does not ask it to apply, since the admin who
+bound the invite to that key has already decided. A ban-evasion match is the
+one hold that still applies. The hub records that the member was seated this
+way (`users.bound_invite_seat`), and the mark lasts as long as the membership:
+leaving, a kick or a ban clears it. Settings › Programmi adds a program exactly
+like this: its public key, then a single-use invite bound to it.
+
 There used to be a second admission path — `POST /bots` wrote a `users` row
 with `is_bot = TRUE` and the caller asserted `is_bot: true` at verify to skip
 the invite gate. It is gone, and so is the hole underneath it: a stranger's
@@ -39,7 +48,8 @@ no way for them or an admin to see why.
 One permission, granted by a role like every other. It gates:
 
 - `PUT /me/app/profile` — name, avatar, description, webhook URL, homepage,
-  mini-app URL, and an optional game descriptor
+  mini-app URL, an optional game descriptor and the program's `needs`; also
+  open to a member seated through a bound invite (below)
 - `PUT /me/app/commands` — the slash commands this identity answers
 - `PUT /me/app/subscriptions` — the hub events it wants pushed
 - authoring **embeds** and **game launch cards** on a message
@@ -48,6 +58,14 @@ That last one is why the permission exists at all. An embed nobody vouched
 for is a forgery with a nice border, so the hub needs to know which members
 speak for a program. It is not a kind of account: it is revocable by dropping
 the role, visible in the roles UI, and never self-declared.
+
+A member seated through an invite bound to its key may call `PUT /me/app/profile`
+and `GET /me/app` without `apps.register`. Declaring a profile and its needs
+grants nothing, and the admin who bound the invite has already named the
+program, so this is what lets a program that has just arrived appear in
+`GET /admin/apps` with its needs. `apps.register` is then a need like any other
+("Usare i comandi /" on the Programmi page), granted with Concedi. Hubs
+advertise both halves of this as `apps.boundinvite`.
 
 `GET /me/app` reads back the caller's own registration. `GET /apps` lists
 every registered app with its commands, for any member — that is what a

@@ -1685,7 +1685,15 @@ paths:
                 signature:
                   type: string
                   description: Hex-encoded Ed25519 signature over the challenge bytes
-                invite_code: { type: string, description: Required for invite-only hubs }
+                invite_code:
+                  type: string
+                  description: >-
+                    Required for invite-only hubs. An invite bound to the caller's key
+                    (`bound_pubkey`, answering to the presented key, its canonical identity
+                    or its master) also stands in for the admission challenge and seats the
+                    caller `approved`, skipping `require_approval` and the join application;
+                    the member may then declare an app profile without `apps.register`
+                    (capability `apps.boundinvite`). A ban-evasion match is still held pending.
                 security_nonce: { type: integer, format: int64, description: PoW nonce }
                 security_level: { type: integer, description: Claimed PoW level }
                 subkey_cert:
@@ -2411,7 +2419,7 @@ paths:
   /me/app:
     get:
       operationId: getMeApp
-      summary: The caller's own app registration (apps.register)
+      summary: The caller's own app registration (apps.register, or seated through a bound invite)
       tags: [Apps]
       responses:
         "200":
@@ -2419,12 +2427,18 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/AppRegistration" }
+        "403": { description: Caller lacks apps.register and was not seated through an invite bound to its key }
         "404": { description: No app registered for this identity }
 
   /me/app/profile:
     put:
       operationId: setMeAppProfile
-      summary: Register or replace the caller's app profile (apps.register)
+      summary: Register or replace the caller's app profile (apps.register, or seated through a bound invite)
+      description: >-
+        Open to a holder of `apps.register` and to a member seated through an invite
+        bound to its key (capability `apps.boundinvite`): declaring a profile and its
+        needs grants nothing. Commands, subscriptions, embeds and launch cards still
+        need `apps.register`, which a program declares as a need like any other.
       tags: [Apps]
       requestBody:
         required: true
@@ -2461,7 +2475,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/AppRegistration" }
         "400": { description: An unknown permission or channel in needs, or a channel on a hub-wide-only permission }
-        "403": { description: Caller lacks apps.register }
+        "403": { description: Caller lacks apps.register and was not seated through an invite bound to its key }
 
   /me/app/commands:
     put:
@@ -10896,7 +10910,12 @@ paths:
     post:
       operationId: redeemJoinInvite
       summary: Redeem an invite (requires session token)
-      description: Increments the invite's use count and auto-approves the caller, bypassing the approval queue.
+      description: >-
+        Increments the invite's use count and auto-approves the caller, bypassing the
+        approval queue, except while a join application is enabled or a ban-evasion
+        flag holds the caller. An invite bound to the caller's key approves through an
+        application too, and lets the member declare an app profile without
+        `apps.register` (capability `apps.boundinvite`).
       tags: [Invites]
       parameters:
         - name: code
