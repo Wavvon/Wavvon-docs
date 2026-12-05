@@ -511,8 +511,8 @@ is a channel.
 | `alliances.manage` | H | `admin` | Create, accept, decline, leave — designed as `manage_alliances`, see [decisions.md](decisions.md) |
 | `directory.publish` | H | `admin` | Signing for the directory, the public listing |
 
-Per-alliance acts (invite another hub, share/unshare a channel, per-share
-policy) stay on the `alliance_managers(alliance_id, role_id)` grant list from
+Per-alliance acts (invite another hub, share/unshare a channel, edit the
+alliance's roles) stay on the `alliance_managers(alliance_id, role_id)` grant list from
 the 2026-09-14 design, not on this catalog. Sharing a channel additionally
 requires `channels.manage` on that channel.
 
@@ -526,6 +526,18 @@ alliance to a role at or above your own priority. Served on
 `GET /alliances/{id}/managers`, edited with `PUT`/`DELETE
 /alliances/{id}/managers/{role_id}`, behind the `alliance.permissions`
 capability.
+
+### Alliance roles are not in the catalogue
+
+A visitor from an allied hub holds no role here. What they may do in a shared
+channel is the base role "Alleati" plus the alliance roles their hub vouches
+for, folded from that channel's overwrites for those roles
+([alliances.md](alliances.md), "Alliance roles"). Only the catalogue's
+channel-scoped entries may be granted to them, and never
+`moderation.ban.temporary` or `moderation.ban.permanent`; the hub-scoped ones
+(ban, hub kick, roles, invites, settings) are refused with 400. Moderation
+acts by a visitor (delete a message, mute or kick from a room, delete a forum
+post) work exactly when the channel grants the matching permission.
 
 ### Integrations
 

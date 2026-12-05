@@ -94,4 +94,5 @@ alliance carries a shared list of **alliance roles**:
 
 The per-share policies `voice_remote_join` and `forum_remote_write` become
 ordinary channel permissions of these roles. A shared channel is only added or
-removed. Rationale: [decisions.md](decisions.md), "Alliance roles".
+removed. Rationale: [decisions.md](decisions.md), "Alliance roles". The server side
+is built (Wavvon-server#512, capability `alliance.roles`).

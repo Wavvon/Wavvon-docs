@@ -513,10 +513,11 @@ An allied hub becomes a **write path into your forum**. Over
   `hub/src/federation/handlers.rs`, Wavvon-server) and a **federated-write policy**
   the owner controls per shared channel — because the proxied write
   authenticates as a hub, the local `create_posts`/`send_messages` gates
-  don't map to a user. New additive `alliance_shared_channels` column
-  (e.g. `forum_remote_write` ∈ `none` | `replies_only` |
-  `posts_and_replies`, default `replies_only`) lets an announcement forum
-  take allied replies but not allied threads.
+  don't map to a user. What the owner allows is now channel permissions of
+  the alliance roles (`forum.posts.create` for a thread, `messages.send` for a
+  reply or reaction; [alliances.md](alliances.md), "Alliance roles"), which
+  replaced the `forum_remote_write` column, so an announcement forum takes
+  allied replies but not allied threads by not granting the first.
 - **Attribution spoofing.** An origin hub can assert any `author_pubkey`;
   accepted within alliance trust, advisory only, must not feed anything
   assuming a proven identity (reputation certs,
@@ -550,7 +551,8 @@ All three phases SHIPPED 2026-07-19 (server `e424760`, `bdb8083`,
    reads shipped before writes.
 2. **Proxied writes** — create post/reply/reaction carrying
    `author_pubkey` + `author_hub`; additive columns; per-origin rate
-   limit; the `forum_remote_write` policy.
+   limit; the alliance roles' channel permissions (originally a per-share
+   `forum_remote_write` policy).
 3. **Origin-hub retraction** as above; pin/lock stay owner-only.
    Reactions excluded (no `author_hub` column; local-scope removal only).
 - Deferred: live WS push, cross-hub search, signed attribution,
@@ -572,8 +574,7 @@ All Wavvon-server unless noted.
 - `hub/src/federation/client.rs` — matching `FederationClient` methods
   (siblings of `get_messages` / `send_message`).
 - `hub/src/db/migrations.rs` — additive `author_hub` on
-  `posts`/`post_replies`; `forum_remote_write` on
-  `alliance_shared_channels`.
+  `posts`/`post_replies`.
 - `hub/src/routes/posts.rs` — per-origin-hub federated forum write limiter.
 - `hub/src/routes/post_models.rs` — wire types gain optional `author_hub`
   / origin fields (serde defaults so un-upgraded peers parse).

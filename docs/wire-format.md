@@ -709,7 +709,11 @@ payload : serde_json::to_string(&AllianceVoiceGrantPayload), raw bytes
 
 Signed by the origin hub's key, verified by the owning hub; no client
 computes it, which is why the payload is JSON rather than an identity-crate
-encoding (see [alliances.md](alliances.md)). Untagged grants from older hubs
+encoding (see [alliances.md](alliances.md)). The payload may carry
+`alliance_role_ids`: the alliance roles the subject holds on the origin hub,
+omitted when empty so a grant stating none is byte-for-byte the one minted
+before roles existed. A client carries the grant through as opaque JSON and
+never re-serialises it, so no client mirror changes. Untagged grants from older hubs
 are still accepted until a major. Vector (payload `{"alliance_id":"a-1"}`,
 master seed `0x01 … 0x20`):
 

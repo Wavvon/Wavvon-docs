@@ -56,7 +56,12 @@ business.
 **Tradeoff.** A new signed statement from the home hub, mirrored in every
 client, and a role list replicated across member hubs.
 
-**Outcome.** Designed; issues on Wavvon-server and Wavvon-clients.
+**Outcome.** Built in Wavvon-server#512 (capability `alliance.roles`); client
+screens in Wavvon-clients. Two details the decision left open: the home hub's
+statement rides its own authenticated hub session on relayed calls and is part
+of the signed payload in the voice grant, and sharing a channel for the first
+time gives "Alleati" read, write and join-voice there, so a share is usable
+before its owner opens the channel's permissions.
 
 ## No message leaves a hub unannounced
 

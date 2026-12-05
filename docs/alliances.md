@@ -104,7 +104,16 @@ All in `hub/src/routes/alliances/` (Wavvon-server):
 | `GET    /alliances/:id/managers`                     | manager of this alliance, or `roles.manage` | Roles on this alliance's grant list |
 | `PUT    /alliances/:id/managers/:role_id`            | `roles.manage` | Add a role to the grant list     |
 | `DELETE /alliances/:id/managers/:role_id`            | `roles.manage` | Remove one                       |
-| `POST   /alliances/:id/channels`                     | manager **+** `channels.manage` | Share a local space (see below) |
+| `POST   /alliances/:id/channels`                     | manager **+** `channels.manage` | Share a local space: only `channel_id` and `include_descendants` (see below) |
+| `GET    /alliances/:id/roles`                        | any auth | The shared role list with holder counts (see "Alliance roles") |
+| `POST   /alliances/:id/roles`                        | manager of this alliance | Add an alliance role; pushed to every member hub |
+| `PUT    /alliances/:id/roles/:role_id`               | manager of this alliance | Rename or recolour |
+| `DELETE /alliances/:id/roles/:role_id`               | manager of this alliance | Remove (a tombstone) |
+| `GET    /alliances/:id/roles/:role_id/holders`       | `members.read` or manager | This hub's members holding the role |
+| `PUT    /alliances/:id/roles/:role_id/holders/:pubkey` | `roles.manage` | Give the role to one of this hub's members |
+| `DELETE /alliances/:id/roles/:role_id/holders/:pubkey` | `roles.manage` | Take it away |
+| `DELETE /alliances/:id/channels/:ch_id/messages/:msg_id` | member, or a visitor granted `messages.manage` | Delete (relayed to the owning hub) |
+| `GET/POST /federation/alliance-roles`                | peer session | Pull / push the role list between member hubs |
 | `DELETE /alliances/:id/channels/:ch_id`              | manager **+** `channels.manage` | Unshare a space |
 | `GET    /alliances/:id/channels`                     | any auth | Effective shared set (local + remote)|
 | `GET    /alliances/:id/channels/:ch_id/messages`     | any auth | Read messages (local or via peer)    |
@@ -457,29 +466,26 @@ hubs — but the client must not, or the mic is live in two places.
 ### Moderation
 
 - **Owner sovereign**: Hub A can force-leave and ban a visitor; the ban
-  is re-checked at every grant redemption. Additive per-share policy
-  column on `alliance_shared_channels`, mirroring `forum_remote_write`:
-  `voice_remote_join TEXT NOT NULL DEFAULT 'allowed'` ∈ `allowed` |
-  `none`. It is set by re-sharing the channel with the field present
-  (`POST /alliances/:id/channels`), same leave-it-alone semantics as
-  `forum_remote_write`, and read back on the shared-channel list;
-  admin UI is a checkbox on the share row. **Leaf channels only** — that
-  route also rewrites `include_descendants`, so offering it on a
-  category would silently unshare a subtree. A descendant with no direct
-  share row gets one, which is how a single room inside a recursively
-  shared category is closed.
+  is re-checked at every grant redemption. Whether visitors may join a
+  room at all is the `voice.join` permission of "Alleati" and the
+  alliance roles on that channel (see "Alliance roles"); it replaced the
+  per-share `voice_remote_join` column, and a room is closed to allies by
+  denying it there, also on a descendant of a recursively shared category.
 - **Origin hub** can stop minting for its own members. It cannot evict
   an admitted visitor from Hub A's room; the 5-minute grant TTL and the
   session expiry bound that. Cross-hub push revocation is the
   coordination cost this design refuses to pay.
-- **No visitor moderation powers, ever** — structural, via the
-  allowlist, not a check someone can forget.
+- **Visitor moderation is whatever the channel grants.** The visitor scope
+  reaches only `voice-kick` and the channel `voice-mutes` routes, in the
+  one room admitted to, and the handler asks the visit's own record for
+  what that channel grants its roles. Ban and hub kick are never
+  grantable.
 
 ### Threat-model deltas
 
 Over [threat-model.md](threat-model.md): an allied hub becomes an
 **admission path into your voice rooms** — contained by
-`voice_remote_join`, the mint limiter on the origin, a per-origin-hub
+the `voice.join` grant, the mint limiter on the origin, a per-origin-hub
 redemption limiter on the owner, unsharing, or leaving the alliance.
 **Display-name spoofing** is advisory only and must never feed anything
 assuming a proven name — in particular it never touches
@@ -499,6 +505,53 @@ own allowlist entries; additive later.
 admission across two real hubs — grant, redemption, confinement, policy — and
 stops at the relay URL, exactly as the local suites do. Two clients on a real
 network remains the only thing that proves a visitor is audible.
+
+## Alliance roles
+
+Decision: [decisions.md](decisions.md), "Alliance roles: names shared, holders
+vouched by their hub, powers set by the channel's owner". Three owners, kept
+apart:
+
+- **The names belong to the alliance.** `alliance_roles(id, alliance_id, name,
+  colour, updated_at, deleted)` is one list per alliance, replicated to every
+  member hub. Whoever manages the alliance on *any* member hub (`alliances.manage`
+  or the alliance's grant list) adds, renames and removes; the hub pushes the
+  entry to every member (`POST /federation/alliance-roles`). Last write wins by
+  `updated_at`; a removal is a tombstone, so a hub that missed it cannot bring
+  the role back, and a hub that was down catches up by pulling
+  (`GET /federation/alliance-roles`) at join and whenever a local caller reads
+  the list. A role id already used by another alliance is ignored, and a hub
+  outside the alliance cannot push. Names are unique within the alliance, and
+  **Alleati**, the base role every visitor holds, is not a row: its id is
+  `alleati-{alliance_id}`, it cannot be renamed, removed or assigned.
+- **Who holds a role is the holder's home hub's word.** `alliance_role_holders`
+  lists this hub's own members only (`roles.manage` to edit); a partner's
+  holders are never listed, only counted (`holders_total` on the list). When the
+  hub speaks for a member to an allied hub it states the roles the member holds:
+  in the voice grant as `alliance_role_ids` (signed with the rest of the payload,
+  omitted when empty so a grant stating none is byte-identical to the old one),
+  and on relayed calls (messages, forum, deletes) as `X-Wavvon-Alliance` and
+  `X-Wavvon-Alliance-Roles` headers, which ride the hub's own authenticated
+  session. The owning hub ignores any id its copy of the list does not hold.
+  Ending a membership removes the holder rows.
+- **What a role may do is set by the channel's owner**, in
+  `channel_alliance_overwrites`, through the same `PUT /channels/:id/permissions/:role_id`
+  as a local role (the id may be an alliance role id or `alleati-{alliance_id}`).
+  Any channel-scoped permission may be granted, moderation included; a
+  hub-scoped permission, and the two ban permissions, are refused with 400. A
+  visitor's effective permissions in a shared channel are the fold of those rows
+  over the channel's ancestors for "Alleati" plus the vouched roles, from an empty
+  baseline: `@everyone` never enters, so changing it no longer reaches visitors.
+
+The per-share `voice_remote_join` and `forum_remote_write` columns are gone.
+Their meaning is now `voice.join` (joining a room), `forum.posts.create` (a new
+post), `messages.send` (a reply or reaction, as at home) and `messages.read`
+(reading) on the roles. Migration step 31 translated each share into overwrites
+on "Alleati" and dropped the columns. A newly shared channel is given
+`messages.read`, `messages.send` and `voice.join` for "Alleati" once, which is
+what the old defaults allowed, and a channel that already has alliance
+permissions keeps them. An audit entry by a visitor records the hub they came
+from (`origin_hub_pubkey`). Capability: `alliance.roles`.
 
 ## What's not done
 

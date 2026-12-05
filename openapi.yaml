@@ -301,6 +301,26 @@ components:
             channel-scoped, so a move-destination picker can offer only the
             channels that will accept the move (events.md §7.1).
 
+    AllianceRoleEntry:
+      type: object
+      description: An alliance role as replicated between member hubs.
+      required: [id, name, updated_at]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        colour: { type: string, nullable: true }
+        updated_at: { type: integer, format: int64, description: Milliseconds; last write wins }
+        deleted: { type: boolean, description: A removal, kept so it propagates }
+    AllianceRole:
+      type: object
+      required: [id, name, builtin, holders_here, holders_total]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        colour: { type: string, nullable: true }
+        builtin: { type: boolean, description: True for "Alleati" only }
+        holders_here: { type: integer, format: int64 }
+        holders_total: { type: integer, format: int64 }
     Message:
       type: object
       properties:
@@ -2577,6 +2597,29 @@ paths:
                             deny: { type: array, items: { type: string } }
                         inherited: { type: array, items: { type: string } }
                         effective: { type: array, items: { type: string } }
+                  alliance_roles:
+                    description: >-
+                      For each alliance this channel is shared into: the base role
+                      "Alleati" (`builtin`) and the alliance's roles, each with the
+                      same fields as a role above plus `alliance_id` and
+                      `alliance_name`. Visitors from allied hubs get exactly what
+                      these grant, never `@everyone`'s.
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        alliance_id: { type: string }
+                        alliance_name: { type: string }
+                        builtin: { type: boolean }
+                        role_id: { type: string }
+                        role_name: { type: string }
+                        overwrites:
+                          type: object
+                          properties:
+                            allow: { type: array, items: { type: string } }
+                            deny: { type: array, items: { type: string } }
+                        inherited: { type: array, items: { type: string } }
+                        effective: { type: array, items: { type: string } }
 
   /channels/{channel_id}/permissions/{role_id}:
     put:
@@ -2585,7 +2628,11 @@ paths:
       description: >-
         Cannot grant `admin` via an overwrite, cannot edit a role at or
         above the caller's own priority, and can only allow permissions
-        the caller effectively holds on the channel.
+        the caller effectively holds on the channel. `role_id` may also be an
+        alliance role id or the base role of an alliance (`alleati-{alliance_id}`):
+        then only channel-scoped permissions may be named, and never
+        `moderation.ban.temporary` or `moderation.ban.permanent`; a hub-scoped
+        permission is refused with 400.
       tags: [Channels]
       parameters:
         - name: channel_id
@@ -2608,6 +2655,7 @@ paths:
       responses:
         "200":
           description: OK
+        "400": { description: Unknown permission, or one an alliance role cannot be granted }
         "403":
           description: Role at or above caller's priority, or grant exceeds caller's own permissions
     delete:
@@ -4053,6 +4101,201 @@ paths:
         "204":
           description: No content
 
+  /alliances/{alliance_id}/roles:
+    get:
+      operationId: listAllianceRoles
+      summary: The alliance's shared role list, with holder counts
+      description: >-
+        One list for every member hub, "Alleati" first. `holders_here` counts
+        this hub's members holding the role; `holders_total` adds every member
+        hub that answered. A partner hub's holders are never listed, only counted.
+      tags: [Alliances]
+      parameters:
+        - name: alliance_id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: local_only
+          in: query
+          schema: { type: boolean }
+          description: Set by a hub asking a partner for just its own counts.
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/AllianceRole' }
+        "404": { description: Alliance not found }
+    post:
+      operationId: createAllianceRole
+      summary: Add an alliance role (alliance manager)
+      description: >-
+        Needs `alliances.manage` or the alliance's grant list, on any member
+        hub; the new role is pushed to every member hub. Names are unique within
+        the alliance, case-insensitively, and "Alleati" is taken.
+      tags: [Alliances]
+      parameters:
+        - name: alliance_id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string, maxLength: 40 }
+                colour: { type: string, description: "#rrggbb" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AllianceRoleEntry' }
+        "400": { description: Bad name or colour }
+        "403": { description: You do not manage this alliance }
+        "409": { description: Name already taken }
+
+  /alliances/{alliance_id}/roles/{role_id}:
+    put:
+      operationId: updateAllianceRole
+      summary: Rename or recolour an alliance role (alliance manager)
+      description: An empty `colour` clears it. The base role "Alleati" cannot be changed.
+      tags: [Alliances]
+      parameters:
+        - name: alliance_id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: role_id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string, maxLength: 40 }
+                colour: { type: string }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AllianceRoleEntry' }
+        "400": { description: Bad name or colour, or the base role }
+        "403": { description: You do not manage this alliance }
+        "404": { description: Role not found }
+        "409": { description: Name already taken }
+    delete:
+      operationId: deleteAllianceRole
+      summary: Remove an alliance role (alliance manager)
+      description: >-
+        Removes it from every member hub, together with its holders and the
+        channel permissions that named it. The base role "Alleati" cannot be
+        removed.
+      tags: [Alliances]
+      parameters:
+        - name: alliance_id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: role_id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "204": { description: Removed }
+        "400": { description: The base role }
+        "403": { description: You do not manage this alliance }
+        "404": { description: Role not found }
+
+  /alliances/{alliance_id}/roles/{role_id}/holders:
+    get:
+      operationId: listAllianceRoleHolders
+      summary: This hub's members who hold an alliance role
+      description: Needs `members.read` or the alliance's grant list. Never answered to a partner hub.
+      tags: [Alliances]
+      parameters:
+        - name: alliance_id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: role_id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    public_key: { type: string }
+                    display_name: { type: string, nullable: true }
+        "403": { description: Missing permission }
+        "404": { description: Role not found }
+
+  /alliances/{alliance_id}/roles/{role_id}/holders/{pubkey}:
+    put:
+      operationId: addAllianceRoleHolder
+      summary: Give an alliance role to one of this hub's members (roles.manage)
+      description: >-
+        A hub assigns alliance roles to its own members only; it is this hub
+        that vouches for them to allied hubs.
+      tags: [Alliances]
+      parameters:
+        - name: alliance_id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: role_id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: pubkey
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "204": { description: Assigned }
+        "400": { description: The base role cannot be assigned }
+        "403": { description: Missing roles.manage }
+        "404": { description: Role not found, or not a member of this hub }
+    delete:
+      operationId: removeAllianceRoleHolder
+      summary: Take an alliance role from one of this hub's members (roles.manage)
+      tags: [Alliances]
+      parameters:
+        - name: alliance_id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: role_id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: pubkey
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "204": { description: Removed }
+        "403": { description: Missing roles.manage }
+        "404": { description: Role not found }
+
   /alliances/{alliance_id}/voice-grant:
     post:
       operationId: createAllianceVoiceGrant
@@ -4066,7 +4309,10 @@ paths:
         remote channel — the caller is a member here, approved and not muted — and
         resolves the owning hub by asking each alliance member which shared
         channels it owns. Every channel fact is re-checked by the owning hub
-        against its own shared set on redemption.
+        against its own shared set on redemption. The grant states the alliance
+        roles the member holds here (`alliance_role_ids`, omitted when empty);
+        the owning hub admits the visitor only if the channel grants `voice.join`
+        to "Alleati" or to one of them.
       tags: [Alliances]
       parameters:
         - name: alliance_id
@@ -4203,11 +4449,13 @@ paths:
         or the alliance's own grant list) and `channels.manage` on the channel
         being shared — sharing exposes a channel to people outside this hub, so
         managing one federation link must not be enough to do it alone.
-        Also the way the per-share policies are changed: re-sharing a channel
-        with `forum_remote_write` or `voice_remote_join` set updates that
-        policy. An omitted policy is left as it stands, so a re-share to flip
-        `include_descendants` does not silently reset one. `include_descendants`
-        is NOT omit-safe — it always takes the value sent.
+        A shared channel is only added or removed: what visitors from allied
+        hubs may do in it is set in the channel's permissions, on the base role
+        "Alleati" and the alliance roles (`PUT /channels/{channel_id}/permissions/{role_id}`).
+        The first time a channel is shared, "Alleati" is given `messages.read`,
+        `messages.send` and `voice.join` on it, which is what the old defaults
+        allowed; a channel that already has permissions set for the alliance
+        keeps them. `include_descendants` always takes the value sent.
       tags: [Alliances]
       parameters:
         - name: alliance_id
@@ -4229,20 +4477,8 @@ paths:
                   description: >-
                     Share the whole subtree beneath this channel, resolved live
                     at read time rather than snapshotted.
-                forum_remote_write:
-                  type: string
-                  enum: [none, replies_only, posts_and_replies]
-                  description: "Federated forum writes into this channel (forum.md §9). Default replies_only."
-                voice_remote_join:
-                  type: string
-                  enum: [allowed, none]
-                  description: >-
-                    Whether members of allied hubs may join voice here
-                    (alliances.md). Default allowed; `none` refuses the grant
-                    at redemption with `voice_remote_join_disabled`.
       responses:
         "200": { description: Shared }
-        "400": { description: Unknown policy value }
         "403": { description: Caller lacks admin permission }
         "404": { description: Alliance or channel not found }
 
@@ -4325,6 +4561,35 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Message' }
 
+  /alliances/{alliance_id}/channels/{channel_id}/messages/{message_id}:
+    delete:
+      operationId: deleteAllianceChannelMessage
+      summary: Delete a message in an alliance channel
+      description: >-
+        A member of the owning hub deletes as at home. For a partner's channel the
+        call is relayed, and the owning hub allows deleting someone else's message
+        only if the channel grants `messages.manage` to "Alleati" or to an
+        alliance role the visitor's hub vouches for (`X-Wavvon-Alliance-Roles`).
+        The audit entry carries the visitor's hub as `origin_hub_pubkey`.
+      tags: [Alliances]
+      parameters:
+        - name: alliance_id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: channel_id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: message_id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "204": { description: Deleted }
+        "403": { description: Missing messages.manage }
+        "404": { description: Not found }
+
   # Alliance-shared forum channels. Read-through proxies to the owning hub —
   # a locally-owned channel delegates to the local /channels/{id}/posts
   # handlers, a peer-owned one is resolved by walking alliance members and
@@ -4366,8 +4631,9 @@ paths:
       operationId: createAllianceChannelPost
       summary: Create a post in an alliance-shared forum channel
       description: >-
-        Subject to the owning channel's `forum_remote_write` policy —
-        `none`, `replies_only` (rejects this) or `posts_and_replies`.
+        For a partner's channel, needs `forum.posts.create` for the visitor on
+        that channel: granted to "Alleati" or to an alliance role the visitor's
+        hub vouches for.
       tags: [Alliances, Forum]
       parameters:
         - name: alliance_id
@@ -4405,7 +4671,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/PostDetail' }
-        "403": { description: forum_remote_write_disabled / forum_remote_write_posts_disabled }
+        "403": { description: Missing permission on the owning hub's channel }
 
   /alliances/{alliance_id}/channels/{channel_id}/posts/{post_id}:
     get:
@@ -5310,6 +5576,52 @@ paths:
         "200":
           description: OK
 
+  /federation/alliance-roles:
+    get:
+      operationId: getFederationAllianceRoles
+      summary: A member hub asks for this hub's copy of an alliance's role list
+      description: Tombstones included, so a hub that missed a removal does not bring the role back.
+      security: []
+      tags: [Federation, Alliances]
+      parameters:
+        - name: alliance_id
+          in: query
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/AllianceRoleEntry' }
+        "404": { description: Not an alliance both hubs are in }
+    post:
+      operationId: pushFederationAllianceRoles
+      summary: A member hub pushes changed alliance roles
+      description: >-
+        Last write wins by `updated_at`; a `deleted` entry removes the role,
+        its holders and the channel permissions naming it. Only a hub in the
+        alliance may push, and an id belonging to another alliance is ignored.
+      security: []
+      tags: [Federation, Alliances]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [alliance_id, roles]
+              properties:
+                alliance_id: { type: string }
+                roles:
+                  type: array
+                  items: { $ref: '#/components/schemas/AllianceRoleEntry' }
+      responses:
+        "200": { description: Merged }
+        "404": { description: Not an alliance both hubs are in }
+
   /federation/alliance-member:
     delete:
       operationId: deleteFederationAllianceMember
@@ -5473,14 +5785,16 @@ paths:
   # hub on behalf of one of its users, not by a client — authentication is the
   # peer-hub signature, not a member bearer token, and `author_pubkey` is the
   # remote user the calling hub asserts. Every route is gated by the owning
-  # channel's `forum_remote_write` policy: `none`, `replies_only`, or
-  # `posts_and_replies`.
+  # channel's permissions for the alliance roles: the calling hub names the
+  # alliance (`X-Wavvon-Alliance`) and the alliance roles its user holds
+  # (`X-Wavvon-Alliance-Roles`, comma-separated ids); the owning hub computes
+  # the visitor's permissions from "Alleati" plus those roles and nothing else.
 
   /federation/forum/channels/{channel_id}/posts:
     post:
       operationId: createFederationForumChannelPost
       summary: A peer hub creates a post in a shared forum channel
-      description: Requires `forum_remote_write = posts_and_replies`.
+      description: Requires `forum.posts.create` for the visitor on the channel.
       security: []
       tags: [Federation, Forum]
       parameters:
@@ -5506,7 +5820,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/PostDetail' }
         "400": { description: author_pubkey_required / title_required / body_required }
-        "403": { description: channel_not_shared_with_caller / forum_remote_write_disabled / forum_remote_write_posts_disabled }
+        "403": { description: channel_not_shared_with_caller, or a missing permission }
         "409": { description: Channel is not a forum }
         "429": { description: Per-peer federated forum rate limit }
 
@@ -5575,7 +5889,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ReplyView' }
-        "403": { description: forum_remote_write_disabled }
+        "403": { description: Missing `messages.send` for the visitor on the channel }
         "429": { description: Per-peer federated forum rate limit }
 
   /federation/forum/channels/{channel_id}/posts/{post_id}/replies/{reply_id}:
@@ -5637,7 +5951,7 @@ paths:
                 emoji: { type: string }
       responses:
         "201": { description: Reaction applied }
-        "403": { description: forum_remote_write_disabled }
+        "403": { description: Missing `messages.send` for the visitor on the channel }
 
   /metrics:
     get:
@@ -6127,6 +6441,11 @@ paths:
                     target_pubkey: { type: string, nullable: true }
                     channel_id: { type: string, nullable: true }
                     payload: { type: object }
+                    origin_hub_pubkey:
+                      type: string
+                      description: >-
+                        Present on an entry by a visitor from an allied hub: the hub
+                        they acted from.
 
   # ── Unread counts ─────────────────────────────────────────────────────────
 
