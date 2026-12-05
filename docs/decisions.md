@@ -6,7 +6,105 @@ the top. This file holds the most recent entries; older ones are
 relocated verbatim to [decisions-archive.md](decisions-archive.md)
 so this file stays small enough to read whole.
 
+## Settings A2: every setting open on its page, one menu, one Save
+
+**Decision** (2026-12-05, with the user): the user settings and the hub
+settings are redrawn as [settings-redesign.md](settings-redesign.md) shows,
+screen by screen. One grouped menu per side whose labels are the page titles;
+every setting open on its page, with a second level only for one item of a list
+or for expert audio; one draft and one Save notice for every page, Raid lock and
+actions on a person being the only immediate ones. The profile is one card edited
+in place, which absorbs the Stemma e badge page. Emoji, Sticker and Soundboard
+are three pages with three permissions. The crest becomes a section of Badge e
+stemma with its levels edited inline, superseding the third tab and the level
+dialog of [hub-crest.md](hub-crest.md). The welcome banner is removed and its
+two neighbours move: the waiting-room text to Chi può entrare, the farewell
+message to Comportamento.
+
+**Alternatives.** *B, a summary that opens on what needs doing* and *C, a list
+and detail split*: both further from what members already know. *A as first
+drawn*: every page open, but crowded; A2 is A with fewer, calmer sections.
+
+**Tradeoff.** Long pages scroll instead of hiding parts behind "Open"; the
+menu grows to 24 hub entries, which search and grouping carry.
+
+**Outcome.** Building; the images in `assets/settings-redesign/` are the
+requirement, and a pull request lists every element of its screens.
+
+## Alliance roles: names shared, holders vouched by their hub, powers set by the channel's owner
+
+**Decision** (2026-12-05, with the user): a visitor from an allied hub no longer
+gets `@everyone`'s permissions on a shared channel. An alliance has a shared
+list of **alliance roles**, managed by whoever holds `alliances.manage` on any
+member hub. The visitor's home hub states, in what it signs for its member,
+which of those roles they hold. The hub that owns the channel grants each
+alliance role any **channel-scoped** permission in that channel's permissions,
+moderation included; hub-scoped permissions (ban, hub kick, roles, invites,
+settings) are never grantable. Every visitor holds the base role **Alleati**.
+The per-share policies `voice_remote_join` and `forum_remote_write` fold into
+these permissions, so sharing a channel is only add or remove. Extends "Alliance
+permissions: one hub permission plus a per-alliance grant list" below, which
+still decides who manages an alliance; supersedes its per-share policies.
+
+**Alternatives.** *Keep `@everyone`*: a hub cannot let its own members write
+where allies only read. *One "Allies" pseudo-role*: one level for everyone
+from outside. *Roles that carry their own permissions across hubs*: another
+hub's admin would decide what happens in your channels. *A per-role filter of
+which hubs to trust*: rejected by the user, an admin's grants are the admin's
+business.
+
+**Tradeoff.** A new signed statement from the home hub, mirrored in every
+client, and a role list replicated across member hubs.
+
+**Outcome.** Designed; issues on Wavvon-server and Wavvon-clients.
+
+## No message leaves a hub unannounced
+
+**Decision** (2026-12-05, with the user): the **auto-moderation webhook is
+removed**. It POSTed every channel message, before storing it, to an
+operator-chosen URL, and nothing told the members; part (2) of "Moderation
+enhancements" in [decisions-archive.md](decisions-archive.md) is superseded. An
+**outgoing webhook** that receives message content stays, and the hub card says
+so to everyone: "I messaggi di #canale vengono inviati a dominio", derived from
+the subscriptions, not a setting the admin can turn off.
+
+**Alternatives.** *Keep the filter and disclose it*: blocking before
+publication is the only thing lost, and a program with moderation rights
+deletes right after, as a visible member. *Restrict outgoing webhooks to events
+without content*: loses what they are for.
+
+**Outcome.** Wavvon-server#508, #509; Wavvon-clients#577, #578.
+
+## A program says what it needs; the admin grants it in one click
+
+**Decision** (2026-12-05, with the user): a program lists the permissions it
+needs in its app profile. Settings › Programmi shows the list with ✓ or
+Concedi; Concedi adds the permission to a role created for that program and
+named after it. The request grants nothing by itself, so there is still one
+grant system, the roles ("A bot is a client like any other"). Each program gets
+its own role instead of a shared one.
+
+**Alternatives.** *A free-text message from the program*: the admin cannot
+see what is missing. *A Discord-style add link carrying permissions*: more
+machinery than the list needs.
+
+**Outcome.** Wavvon-server#507 and one issue per SDK.
+
+## Clip length and emoji rights are the operator's
+
+**Decision** (2026-12-05, with the user): the soundboard's maximum clip
+duration becomes a hub setting (default 10 s, 1–60 s, the byte cap following
+it), as the clip count already was on 2026-11-22; the client cuts a clip from
+any audio file and uploads only the piece. Custom emoji get their own
+permission, `emojis.manage`, instead of sharing `hub.appearance` with the
+theme, so emoji, stickers and sounds can go to three different people.
+
+**Outcome.** Wavvon-server#510, #511; Wavvon-clients#579.
+
 ## A crest is worn by choice and drawn by its hub
+
+> **Partly superseded 2026-12-05** by "Settings A2" above: the crest is edited
+> in a section of Badge e stemma, not in a third tab with a level dialog.
 
 **Decision** (2026-12-04): a hub can give its members a **crest**, a small mark
 shown next to their name on every hub they are in; a click opens the **hub
