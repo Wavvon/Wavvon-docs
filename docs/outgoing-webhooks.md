@@ -208,7 +208,8 @@ badge. Filterable by event type and success/failure.
 - **Disclosed to members**: every active webhook subscribed to a `message.*`
   event is listed in the public `GET /info` as `message_disclosures` (capability
   `webhooks.disclosure`): the channels it covers and the host of its URL, never
-  the path or query. It is derived from the subscriptions on each read, so an
+  the path or query. A covered channel `@everyone` cannot view is not named, as
+  the entry only counts it in `private_channels`, since `/info` is public. It is derived from the subscriptions on each read, so an
   admin cannot turn it off; webhooks that receive no message content are not
   listed. The hub card renders it as "Messages in #meteo are sent to
   bot.example" (decisions.md, "No message leaves a hub unannounced").

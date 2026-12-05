@@ -686,6 +686,9 @@ components:
                   properties:
                     id: { type: string }
                     name: { type: string }
+              private_channels:
+                type: integer
+                description: Covered channels `@everyone` cannot view. Counted, never named, because this endpoint is unauthenticated. Omitted when zero.
               all_channels:
                 type: boolean
                 description: True when a message subscription is hub-scope, so no channel list narrows it.
