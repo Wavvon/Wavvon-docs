@@ -115,6 +115,27 @@ components:
           maximum: 10000
           description: Joins per minute that raise a raid alert; 0 is off
         auto_lockdown: { type: boolean }
+    LockdownView:
+      allOf:
+        - $ref: '#/components/schemas/LockdownSettings'
+        - type: object
+          required: [last_lockdown]
+          properties:
+            last_lockdown:
+              type: object
+              nullable: true
+              description: >-
+                The most recent lockdown, read from the `hub.lockdown` events (by
+                hand or automatic); null if there never was one. Capability
+                `moderation.pages`.
+              required: [started_at, ended_at]
+              properties:
+                started_at: { type: integer, format: int64 }
+                ended_at:
+                  type: integer
+                  format: int64
+                  nullable: true
+                  description: Null while the lockdown still holds
     WidgetSettings:
       type: object
       required: [mode]
@@ -5999,10 +6020,10 @@ paths:
       tags: [Admin]
       responses:
         "200":
-          description: Current settings.
+          description: Current settings, and when the last lockdown started and ended.
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/LockdownSettings' }
+              schema: { $ref: '#/components/schemas/LockdownView' }
     put:
       operationId: putLockdownSettings
       summary: Replace the raid lockdown settings (moderation.settings)
@@ -6131,6 +6152,16 @@ paths:
                     policy: { type: string, enum: [hard-reject, soft-flag] }
                     added_at: { type: integer, format: int64 }
                     issuer_pubkey: { type: string, nullable: true }
+                    name:
+                      type: string
+                      nullable: true
+                      description: >-
+                        The source hub's name from its `/info`, refreshed on each sync;
+                        null until a sync has reached it. Capability `moderation.pages`.
+                    entry_count:
+                      type: integer
+                      format: int64
+                      description: Entries this source's last sync left. Capability `moderation.pages`.
     post:
       operationId: createAdminBanlistSource
       summary: Add a ban list source and trigger an immediate sync (admin)
@@ -6296,6 +6327,12 @@ paths:
                     id: { type: string }
                     subject_pubkey: { type: string }
                     source_hub_pubkey: { type: string }
+                    source_name:
+                      type: string
+                      nullable: true
+                      description: >-
+                        The followed source's hub name, while it is followed and a sync
+                        has reached it. Capability `moderation.pages`.
                     reason: { type: string, nullable: true }
                     listed_at: { type: integer, format: int64, description: When the source listed them }
                     raised_at: { type: integer, format: int64 }
@@ -6401,6 +6438,11 @@ paths:
                         policy: { type: string }
                         added_at: { type: integer, format: int64 }
                         issuer_pubkey: { type: string, nullable: true }
+                        name:
+                          type: string
+                          nullable: true
+                          description: As in `GET /admin/banlist/sources`
+                        entry_count: { type: integer, format: int64 }
     patch:
       operationId: updateAdminSettingsBanlist
       summary: Toggle whether this hub publishes its ban list (admin)
@@ -6434,6 +6476,18 @@ paths:
           in: query
           schema: { type: string }
           description: Only entries by this public key
+        - name: staff_only
+          in: query
+          schema: { type: boolean, default: false }
+          description: >-
+            Only what administrators and moderators did: `channel.created`,
+            `channel.deleted`, `channel.permission_overwrite.set` / `.cleared`,
+            `forum.post_deleted_by_visitor`, `forum.reply_deleted_by_visitor`,
+            `hub.lockdown`, `hub.updated`, `invite.created`, `member.banned`,
+            `member.kicked`, `message.deleted_by_moderator`,
+            `message.deleted_by_visitor`, `role.appearance_updated`,
+            `role.assigned`, `role.unassigned`, `role_category.created` /
+            `.updated` / `.deleted`, `voice.kicked`. Capability `moderation.pages`.
         - name: since
           in: query
           schema: { type: integer, format: int64 }
@@ -7392,6 +7446,9 @@ paths:
                     message_id: { type: string }
                     message_content: { type: string, nullable: true }
                     channel_id: { type: string }
+                    message_author_pubkey:
+                      type: string
+                      description: Who wrote the reported message. Capability `moderation.pages`.
                     reporter_pubkey: { type: string }
                     reason: { type: string }
                     reported_at: { type: integer, format: int64 }
@@ -7401,6 +7458,12 @@ paths:
     post:
       operationId: reviewAdminReport
       summary: Review a report — dismiss, delete the message, or ban the sender (admin)
+      description: >-
+        `delete_message` publishes `message.deleted_by_moderator` (with
+        `report_id` in the payload). `ban_user` is a permanent ban on the same
+        terms as `POST /moderation/bans`: it needs `moderation.ban.permanent`
+        and a rank above the author's, ends the membership, and publishes
+        `member.banned` (with `report_id`). Capability `moderation.pages`.
       tags: [Moderation]
       parameters:
         - name: id
@@ -7420,6 +7483,8 @@ paths:
       responses:
         "200":
           description: OK
+        "403":
+          description: "`ban_user` without `moderation.ban.permanent`, or against an author ranked at or above the caller"
 
   # ── Search ────────────────────────────────────────────────────────────────
 

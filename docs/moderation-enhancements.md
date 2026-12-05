@@ -54,6 +54,14 @@ added_at, synced_at)` table. Entries that vanish from a source on a later
 sync are removed for that source (the source un-banned them); entries an
 admin has locally overridden are left alone.
 
+Each sync also reads the source's `/info` and stores its `name` on the
+source row, so the admin pages say "listed by Tavola Rotonda" rather than a
+public key. The list's signed payload is left as it is: the name is display
+only, comes from the same address as the list, and a name in the payload would
+reach nobody until every publisher upgraded. `GET /admin/banlist/sources`
+serves it with each source's `entry_count`, and `/moderation/banlist-flags`
+as `source_name`.
+
 The enforcement point is `POST /auth/verify`. If the authenticating
 pubkey — or its master pubkey resolved via the subkey cert, respecting
 the master+subkey model and the legacy single-key fallback
@@ -150,7 +158,11 @@ context. The admin acts via `POST /admin/reports/:id/review` with
 `{ "action": "dismiss" | "delete_message" | "ban_user", "note"?: "..." }`.
 The action applies immediately (reusing the existing
 `hub/src/routes/moderation/` delete/ban paths) and the report flips to
-`reviewed`. Built in `crates/hub/src/routes/reports.rs`, gated by
+`reviewed`. `ban_user` is the ordinary permanent ban: it needs
+`moderation.ban.permanent` and a rank above the author's, ends the
+membership like any other ban, and records `member.banned`;
+`delete_message` records `message.deleted_by_moderator`. The queue
+carries each message's `message_author_pubkey`. Built in `crates/hub/src/routes/reports.rs`, gated by
 `moderation.reports.read` (queue) and `moderation.reports.review` (act).
 
 **Reporter privacy.** Reporters are stored (needed for dedup) but never

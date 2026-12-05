@@ -195,8 +195,26 @@ the `channel_id`; a moderator taking someone out of a room is `voice.kicked`
 (actor, target and `channel_id`), and membership is untouched. A hub advertises `events.member.joined` in its capabilities;
 on an older hub `member.joined` still meant a voice join.
 
+What staff do is recorded too, for the activity log: `role.assigned` /
+`role.unassigned` (actor, the member as target, `payload.role_id` and
+`role_name`), `hub.updated` (`payload.fields`: the `PATCH /hub` fields
+whose stored value actually changed, so saving a whole form unchanged records
+nothing), `invite.created` (`payload.code`, `max_uses`, `expires_at`,
+`grant_role_id`; a bound invite's recipient is the target) and
+`message.deleted_by_moderator` (actor, the author as target, the
+`channel_id`, `payload.message_id`; a report review adds `report_id`). A
+ban from the report queue is `member.banned` like any other.
+
+An event whose payload is itself something only a permission may read is
+delivered only to a subscriber holding it, checked at delivery like channel
+access: `invite.created` carries a code that admits whoever holds it, so a
+program or a webhook's creator receives it only with `invites.manage`.
+
 `GET /admin/audit-log` is the same stream as an admin view, gated on
-`audit.read`.
+`audit.read`. `staff_only=true` narrows it to what administrators and
+moderators did; the set is `STAFF_EVENT_TYPES` in the hub's
+`apps/events.rs`, and an event a new staff action publishes belongs in it.
+A hub advertises all of this as `moderation.pages`.
 
 ## 6. Media
 
