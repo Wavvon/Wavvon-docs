@@ -643,6 +643,32 @@ components:
             The hub's language packs and default language (`hub.languages`),
             the same value as `GET /hub/languages`. Absent while the hub has
             neither.
+        message_disclosures:
+          type: array
+          description: >-
+            Capability `webhooks.disclosure`. One entry per active outgoing
+            webhook subscribed to a `message.*` event: where message content
+            leaves the hub. Derived from the subscriptions, never a setting,
+            so an admin cannot switch it off. Webhooks that receive no message
+            content are not listed. Omitted while the list is empty.
+          items:
+            type: object
+            required: [host, channels]
+            properties:
+              host:
+                type: string
+                description: Host of the webhook URL only; never the path or query, which may carry a token.
+              channels:
+                type: array
+                items:
+                  type: object
+                  required: [id, name]
+                  properties:
+                    id: { type: string }
+                    name: { type: string }
+              all_channels:
+                type: boolean
+                description: True when a message subscription is hub-scope, so no channel list narrows it.
         invite_only: { type: boolean }
         min_security_level: { type: integer }
         challenge_mode: { type: string, enum: ["off", click, puzzle, both] }
