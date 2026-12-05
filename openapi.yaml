@@ -116,26 +116,33 @@ components:
           description: Joins per minute that raise a raid alert; 0 is off
         auto_lockdown: { type: boolean }
     LockdownView:
-      allOf:
-        - $ref: '#/components/schemas/LockdownSettings'
-        - type: object
-          required: [last_lockdown]
+      type: object
+      description: The settings, as in `LockdownSettings`, plus `last_lockdown`.
+      required: [enabled, freeze_minutes, raid_join_threshold, auto_lockdown, last_lockdown]
+      properties:
+        enabled: { type: boolean }
+        freeze_minutes: { type: integer, minimum: 0, maximum: 1440 }
+        raid_join_threshold:
+          type: integer
+          minimum: 0
+          maximum: 10000
+          description: Joins per minute that raise a raid alert; 0 is off
+        auto_lockdown: { type: boolean }
+        last_lockdown:
+          type: object
+          nullable: true
+          description: >-
+            The most recent lockdown, read from the `hub.lockdown` events (by
+            hand or automatic); null if there never was one. Capability
+            `moderation.pages`.
+          required: [started_at, ended_at]
           properties:
-            last_lockdown:
-              type: object
+            started_at: { type: integer, format: int64 }
+            ended_at:
+              type: integer
+              format: int64
               nullable: true
-              description: >-
-                The most recent lockdown, read from the `hub.lockdown` events (by
-                hand or automatic); null if there never was one. Capability
-                `moderation.pages`.
-              required: [started_at, ended_at]
-              properties:
-                started_at: { type: integer, format: int64 }
-                ended_at:
-                  type: integer
-                  format: int64
-                  nullable: true
-                  description: Null while the lockdown still holds
+              description: Null while the lockdown still holds
     WidgetSettings:
       type: object
       required: [mode]
