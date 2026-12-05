@@ -101,9 +101,21 @@ Two permissions in `crates/hub/src/permissions.rs`:
 
 Soundboard popover on the voice bar (grid of emoji+name buttons),
 visible only when in voice and `voice.soundboard.use` is effective in the
-current channel. Manage view in hub admin. Local playback preview
-before/while uploading. Rate-limit client-side (one clip at a time; no
-overlap with your own previous clip).
+current channel. Manage view in hub admin. Rate-limit client-side (one clip
+at a time; no overlap with your own previous clip).
+
+A new clip is cut in the client (Wavvon-clients#579, the settings page
+"Soundboard › Nuovo suono"): any file the platform can decode, a waveform with
+a start and an end handle, "of N s maximum" from `GET /soundboard/settings`
+(10 s on a hub without `soundboard.cliplimit`). The client decodes at 48 kHz,
+keeps only the piece (at most two channels), encodes it with WebCodecs
+`AudioEncoder` (`opus`) and muxes the packets into Ogg itself, so the hub
+still only ever sees Opus-in-Ogg. WebCodecs is the one encoder every target
+has: Chromium and WebView2 since 94, Firefox since 130, Safari (and so
+WKWebView) since 26; where it is missing the page says so and adds nothing.
+The hub counts a clip's length from the last granule position, pre-skip
+included, so the client cuts the audio that much shorter than the limit; a
+piece over the byte cap is encoded again at half the bitrate.
 
 ## 2. Audio injection by a program
 
