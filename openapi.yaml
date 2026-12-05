@@ -6999,6 +6999,36 @@ paths:
         "413": { description: "Over `stickers_max_file_bytes`, before or after conversion, or too large a decode (dimensions, frames)" }
 
   /stickers/packs/{pack_id}/stickers/{sticker_id}:
+    patch:
+      operationId: renamePackSticker
+      summary: Rename a sticker in a pack (stickers.packs.manage)
+      description: >-
+        Edits in place, so the id, the hash and messages that used it stay.
+        The name is cleaned as on upload (control characters dropped, trimmed,
+        at most 32 characters); a blank one is refused. Advertised by the
+        `content.edit` capability.
+      tags: [Stickers]
+      parameters:
+        - { name: pack_id, in: path, required: true, schema: { type: string } }
+        - { name: sticker_id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string, minLength: 1, maxLength: 32 }
+      responses:
+        "200":
+          description: The renamed sticker
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Sticker' }
+        "400": { description: "Blank name" }
+        "403": { description: "Caller lacks stickers.packs.manage" }
+        "404": { description: "Not in this pack" }
     delete:
       operationId: removeStickerFromPack
       summary: Take a sticker out of a pack (stickers.packs.manage)
@@ -7011,6 +7041,28 @@ paths:
         "204": { description: "No content" }
         "403": { description: "Caller lacks stickers.packs.manage" }
         "404": { description: "Not in this pack" }
+
+  /stickers/limits:
+    get:
+      operationId: getStickerPackLimits
+      summary: The per-sticker size limit, for pack managers (stickers.packs.manage)
+      description: >-
+        What a pack upload is held to, so a pack page can say it and refuse a
+        file before sending it. The full sticker settings stay in
+        `GET /hub/settings` behind `hub.settings`. Advertised by the
+        `content.edit` capability.
+      tags: [Stickers]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [stickers_max_file_bytes]
+                properties:
+                  stickers_max_file_bytes: { type: integer, format: int64 }
+        "403": { description: "Caller lacks stickers.packs.manage" }
 
   /stickers/{sha256}:
     get:
@@ -7341,6 +7393,45 @@ paths:
         "403": { description: "Caller lacks voice.soundboard.manage" }
 
   /soundboard/{id}:
+    patch:
+      operationId: updateSoundboardSound
+      summary: Change a clip's icon (voice.soundboard.manage)
+      description: >-
+        Edits in place, so the id and audio stay. `emoji` null or empty
+        clears the icon, as an upload without one. Publishes the hub event
+        `soundboard.clip_updated`. Advertised by the `content.edit` capability.
+      tags: [Soundboard]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [emoji]
+              properties:
+                emoji: { type: string, nullable: true }
+      responses:
+        "200":
+          description: The updated clip
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: { type: string }
+                  name: { type: string }
+                  emoji: { type: string, nullable: true }
+                  uploader: { type: string }
+                  size_bytes: { type: integer, format: int64 }
+                  duration_ms: { type: integer, format: int64 }
+                  created_at: { type: integer, format: int64 }
+        "403": { description: "Caller lacks voice.soundboard.manage" }
+        "404": { description: "No such clip" }
     delete:
       operationId: deleteSoundboardSound
       summary: Delete a soundboard clip (manage_soundboard)
@@ -7590,6 +7681,39 @@ paths:
           description: Missing emojis.manage
 
   /admin/emojis/{id}:
+    patch:
+      operationId: renameAdminEmoji
+      summary: Rename a custom emoji (requires emojis.manage)
+      description: >-
+        Edits in place, so the id and image URL stay. The name is held to
+        what an upload is (non-empty) and stays unique on the hub. Advertised
+        by the `content.edit` capability.
+      tags: [Emojis]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string, minLength: 1 }
+      responses:
+        "204":
+          description: No content
+        "400":
+          description: Empty name
+        "403":
+          description: Missing emojis.manage
+        "404":
+          description: No such emoji
+        "409":
+          description: "`name_taken`: another emoji has that name"
     delete:
       operationId: deleteAdminEmoji
       summary: Delete a custom emoji (requires emojis.manage)
