@@ -3737,6 +3737,8 @@ paths:
       description: >-
         Lifts either kind. It stays on the permanent permission because
         removing a ban is never the escalation the split guards against.
+        Lifting a ban records `member.unbanned` (actor, the unbanned key as
+        target); a key that was not banned records nothing.
       tags: [Moderation]
       parameters:
         - name: pubkey
@@ -6539,7 +6541,7 @@ paths:
             `channel.deleted`, `channel.permission_overwrite.set` / `.cleared`,
             `forum.post_deleted_by_visitor`, `forum.reply_deleted_by_visitor`,
             `hub.lockdown`, `hub.updated`, `invite.created`, `member.banned`,
-            `member.kicked`, `message.deleted_by_moderator`,
+            `member.kicked`, `member.unbanned`, `message.deleted_by_moderator`,
             `message.deleted_by_visitor`, `role.appearance_updated`,
             `role.assigned`, `role.unassigned`, `role_category.created` /
             `.updated` / `.deleted`, `voice.kicked`. Capability `moderation.pages`.

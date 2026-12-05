@@ -203,7 +203,9 @@ nothing), `invite.created` (`payload.code`, `max_uses`, `expires_at`,
 `grant_role_id`; a bound invite's recipient is the target) and
 `message.deleted_by_moderator` (actor, the author as target, the
 `channel_id`, `payload.message_id`; a report review adds `report_id`). A
-ban from the report queue is `member.banned` like any other.
+ban from the report queue is `member.banned` like any other, and lifting a
+ban (`DELETE /moderation/bans/{pubkey}`) is `member.unbanned` (actor, the
+unbanned key as target); unbanning a key that was not banned records nothing.
 
 An event whose payload is itself something only a permission may read is
 delivered only to a subscriber holding it, checked at delivery like channel
