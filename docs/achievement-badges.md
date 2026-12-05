@@ -132,6 +132,16 @@ list to a hub by sending it as that hub's `hidden_badges`, the way it copies the
 rest of the default profile at join; each hub enforces only its own card's list.
 Leaving the hub clears the list with the rest of the card.
 
+**What "a badge on their card" is.** The profile read's `badges` are the
+member's active awards from this hub's catalogue: an award whose certificate is
+neither revoked nor expired, of a badge the admin has not hidden. Each carries
+the catalogue badge's id, so a hidden badge stays hidden when the member climbs
+a level and the certificate behind it is reissued; a program badge carries the
+program's key, so the card can name it. Behind the `badges.earned` capability.
+Badges this hub granted to *other hubs* (`issued_badges`) are not on any
+member's card: they show in the receiving hub's `/info`. Before
+`badges.earned` the profile listed those rows, which no member's key matches.
+
 ## Open questions
 
 - Whether a member can refuse a badge, beyond hiding it from others (below).

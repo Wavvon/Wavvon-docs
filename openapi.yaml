@@ -10962,11 +10962,27 @@ paths:
                         color: { type: string, nullable: true }
                   badges:
                     type: array
+                    description: >-
+                      The member's active catalogue badges on this hub (an award whose
+                      certificate is neither revoked nor expired, of a badge an admin has
+                      not hidden), oldest award first. Behind the `badges.earned`
+                      capability; an older hub listed hub-to-hub badges here, which never
+                      matched a member.
                     items:
                       type: object
                       properties:
-                        id: { type: string }
-                        label: { type: string }
+                        id:
+                          type: string
+                          description: >-
+                            The catalogue badge id (`GET /badges/defs`), stable across
+                            levels: the id `PATCH /me` `hidden_badges` names.
+                        label:
+                          type: string
+                          description: The name of the level held, else the badge's name.
+                        icon: { type: string, description: The badge's icon, when it has one. }
+                        program_pubkey:
+                          type: string
+                          description: The program that owns the badge, when a program made it.
                         hidden:
                           type: boolean
                           description: >-
