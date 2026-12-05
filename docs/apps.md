@@ -54,6 +54,58 @@ every registered app with its commands, for any member — that is what a
 client's slash-command autocomplete reads, and what an app says about itself
 in public needs no permission to read.
 
+### Needs: saying what the program needs
+
+A program can list the permissions it needs, so an admin sees what is missing
+instead of guessing from 403s. The list is part of the profile:
+
+```json
+PUT /me/app/profile
+{
+  "name": "Meteo di bordo",
+  "needs": [
+    { "permission": "messages.read",  "channel_id": "<#meteo id>" },
+    { "permission": "messages.send",  "channel_id": "<#meteo id>" },
+    { "permission": "messages.send" },
+    { "permission": "members.read" }
+  ]
+}
+```
+
+- Each entry is `{ permission, channel_id? }`. `permission` is an id from
+  `GET /permissions`; an unknown one is a 400. `channel_id` is optional and
+  allowed only on a permission whose scope is `hub_and_channel` (a hub-wide-only
+  permission with a channel is a 400, as is a channel that does not exist).
+- `needs` replaces the stored list. Omit it and the list stays as it was; send
+  `[]` to clear it. At most 64 entries; duplicates collapse.
+- It is a declaration. **Nothing is granted from it.** The only thing that
+  grants is a role, as for any member (decisions.md, "A program says what it
+  needs; the admin grants it in one click").
+- `GET /me/app` returns `needs` back with `held` per entry, so a program
+  can tell whether it has what it asked for.
+
+An admin with `roles.manage` sees every program at `GET /admin/apps`: profile,
+commands, its own role, the roles it holds, who added it, and its `needs` with
+`held` per entry (does the program's role set give it that, in that channel
+when one is named). From there:
+
+- `POST /admin/apps/{pubkey}/needs/grant` with `{ permission, channel_id? }`
+  grants one declared need.
+- `POST /admin/apps/{pubkey}/needs/grant-all` grants every need not yet held.
+
+The first grant creates a role named after the program and assigns it to the
+program; later grants add the permission to that role, as a channel overwrite
+when the entry names a channel. If a role with that name already exists, the
+new one is named `<name> (<first six characters of the key>)`. The role is
+an ordinary role afterwards, listed and editable in Roles. Only a declared need
+can be granted, only a permission the admin holds themselves (in that channel,
+for a channel entry), and the role is made beneath the admin's own rank. The
+role is deleted when the program leaves, is kicked or banned, unless someone
+else was given it in the meantime.
+
+Hubs advertise this as the `apps.needs` capability; an SDK or client checks for
+it before declaring or showing needs.
+
 ## 3. Slash commands
 
 An app registers commands with `PUT /me/app/commands`; each carries a name, a

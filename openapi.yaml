@@ -866,7 +866,7 @@ components:
       description: >-
         The caller's own app profile and slash commands (GET /me/app,
         PUT /me/app/profile). Optional fields are omitted when unset, never null.
-      required: [pubkey, name, commands]
+      required: [pubkey, name, commands, needs]
       properties:
         pubkey: { type: string }
         name: { type: string }
@@ -874,6 +874,10 @@ components:
         description: { type: string }
         webhook_url: { type: string }
         homepage_url: { type: string }
+        needs:
+          type: array
+          description: The permissions the program declared, in declaration order, each with whether its roles already give it that.
+          items: { $ref: '#/components/schemas/AppNeedStatus' }
         commands:
           type: array
           items:
@@ -886,6 +890,71 @@ components:
               scope: { type: string }
               privileged: { type: boolean }
               cooldown_seconds: { type: integer, format: int64 }
+
+    AppNeed:
+      type: object
+      description: >-
+        One permission a program says it needs. A declaration only: it grants
+        nothing. `channel_id` is allowed only on a permission with a channel
+        dimension (`scope: hub_and_channel` in GET /permissions).
+      required: [permission]
+      properties:
+        permission: { type: string, description: An id from GET /permissions. }
+        channel_id: { type: string, description: Optional; the need is in that channel only. }
+
+    AppNeedStatus:
+      type: object
+      required: [permission, held]
+      properties:
+        permission: { type: string }
+        channel_id: { type: string }
+        channel_name: { type: string }
+        held: { type: boolean, description: True when the program's roles already give it this permission (in that channel, when one is named). }
+
+    AdminApp:
+      type: object
+      description: One program as the admin page shows it (GET /admin/apps).
+      required: [pubkey, name, commands, roles, added_at, needs]
+      properties:
+        pubkey: { type: string }
+        name: { type: string }
+        avatar_url: { type: string }
+        description: { type: string }
+        commands:
+          type: array
+          items:
+            type: object
+            required: [name, description]
+            properties:
+              name: { type: string }
+              description: { type: string }
+        role:
+          type: object
+          description: The role the grant action made for this program; absent until the first grant.
+          required: [id, name]
+          properties:
+            id: { type: string }
+            name: { type: string }
+        roles:
+          type: array
+          description: Every role the program holds, its own included.
+          items:
+            type: object
+            required: [id, name]
+            properties:
+              id: { type: string }
+              name: { type: string }
+        added_by:
+          type: object
+          description: The identity that made the invite bound to this program's key, when there is one.
+          required: [pubkey]
+          properties:
+            pubkey: { type: string }
+            display_name: { type: string }
+        added_at: { type: integer, format: int64, description: When the program first appeared on the hub. }
+        needs:
+          type: array
+          items: { $ref: '#/components/schemas/AppNeedStatus' }
 
     LobbyStatus:
       type: object
@@ -2164,6 +2233,72 @@ paths:
                           name: { type: string }
                           description: { type: string }
 
+  /admin/apps:
+    get:
+      operationId: adminListApps
+      summary: Every program with what it needs (roles.manage)
+      description: >
+        Each program's profile, commands, own role, the roles it holds, who
+        added it, and its declared needs with whether it already holds each.
+        See apps.md, "Needs".
+      tags: [Apps]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/AdminApp' }
+        "403": { description: Caller lacks roles.manage }
+
+  /admin/apps/{pubkey}/needs/grant:
+    post:
+      operationId: adminGrantAppNeed
+      summary: Grant one of a program's declared needs (roles.manage)
+      description: >
+        The first grant creates a role named after the program and assigns it;
+        later grants add the permission to that role, as a channel overwrite
+        when the need names a channel. The role is an ordinary role afterwards.
+        Only a declared need can be granted, and only a permission the caller
+        holds themselves (here or in the channel). Granting a need already held
+        changes nothing.
+      tags: [Apps]
+      parameters:
+        - { name: pubkey, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AppNeed' }
+      responses:
+        "200":
+          description: The program as it now stands
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminApp' }
+        "400": { description: The program has not declared that need }
+        "403": { description: Caller lacks roles.manage, does not hold the permission, or the rank to make the role }
+        "404": { description: No such program }
+        "409": { description: A role with the program's name already exists and could not be made unique }
+
+  /admin/apps/{pubkey}/needs/grant-all:
+    post:
+      operationId: adminGrantAllAppNeeds
+      summary: Grant every declared need the program does not hold (roles.manage)
+      description: Same rules as granting one, applied to each missing need; all or nothing.
+      tags: [Apps]
+      parameters:
+        - { name: pubkey, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: The program as it now stands
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminApp' }
+        "403": { description: Caller lacks roles.manage, does not hold a permission, or the rank to make the role }
+        "404": { description: No such program }
+
   /me/app:
     get:
       operationId: getMeApp
@@ -2200,6 +2335,13 @@ paths:
                 mini_app_url: { type: string }
                 requires_camera: { type: boolean }
                 game: { $ref: '#/components/schemas/GameLaunchCard' }
+                needs:
+                  type: array
+                  description: >-
+                    The permissions the program needs; replaces the stored list.
+                    Omitted leaves it as it is, an empty list clears it. At most
+                    64 entries; duplicates collapse. Grants nothing.
+                  items: { $ref: '#/components/schemas/AppNeed' }
                 masquerade:
                   allOf: [{ $ref: '#/components/schemas/Masquerade' }]
                   description: Needs `messages.masquerade` in the channel (403 without it, 400 when malformed).
@@ -2209,6 +2351,7 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/AppRegistration" }
+        "400": { description: An unknown permission or channel in needs, or a channel on a hub-wide-only permission }
         "403": { description: Caller lacks apps.register }
 
   /me/app/commands:
