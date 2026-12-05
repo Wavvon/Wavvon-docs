@@ -51,8 +51,16 @@ CREATE TABLE IF NOT EXISTS soundboard_clips (
 
 Audio bytes go through the existing upload storage (`uploads.rs`
 patterns). Format: **Opus-in-Ogg only**, validated server-side; caps:
-**≤10s, ≤512KB per clip**, and no cap on how many clips a hub holds:
+**10s and 512KB per clip by default**, and no cap on how many clips a hub holds:
 that is its operator's call (the 50-clip cap went in Wavvon-server#448).
+How long a clip may be is the operator's call too: the hub setting
+`soundboard_max_clip_secs` (1 to 60, default 10), with the byte cap following
+it at the default's ratio (512KB per 10s), so there is one knob. Whoever holds
+`voice.soundboard.manage` sets it with `PATCH /soundboard/settings`; any member
+reads `GET /soundboard/settings` (`{max_clip_secs, max_clip_bytes}`), which is
+what the client's trimmer shows as "of N s maximum". Lowering it leaves clips
+already uploaded alone. Capability: `soundboard.clip_limit`
+(Wavvon-server#510).
 `GET /soundboard` pages in the hub's list dialect, by name.
 A new hub starts with six clips of its own (Wavvon-server#447: airhorn,
 applause, ding, drum roll, sad trombone, ta-da), synthesised for the

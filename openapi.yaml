@@ -6692,7 +6692,8 @@ paths:
       summary: Upload a soundboard clip (manage_soundboard)
       description: >-
         Multipart upload: `name` (text), optional `emoji` (text), `audio`
-        (Opus-in-Ogg file, ≤512 KB, ≤10s). Hubs cap at 50 clips.
+        (Opus-in-Ogg file). The duration and byte limits are the hub's
+        (`GET /soundboard/settings`; 10 s and 512 KB by default). There is no cap on the number of clips.
       tags: [Soundboard]
       requestBody:
         content:
@@ -6720,7 +6721,50 @@ paths:
                   duration_ms: { type: integer, format: int64 }
                   created_at: { type: integer, format: int64 }
         "400":
-          description: Missing fields, clip too large/long, invalid Opus/Ogg container, or hub clip limit reached
+          description: Missing fields, clip too large/long, or invalid Opus/Ogg container
+
+  /soundboard/settings:
+    get:
+      operationId: getSoundboardSettings
+      summary: The limits an uploaded clip is held to
+      description: Any authenticated member may read. A client that trims a clip to fit reads the maximum here. Advertised by the `soundboard.clip_limit` capability.
+      tags: [Soundboard]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  max_clip_secs: { type: integer, format: int64, minimum: 1, maximum: 60, description: "Longest clip, in seconds; default 10" }
+                  max_clip_bytes: { type: integer, format: int64, description: "Largest clip file, following max_clip_secs at 512 KB per 10 s" }
+    patch:
+      operationId: updateSoundboardSettings
+      summary: Set the maximum clip duration (manage_soundboard)
+      description: Lowering it leaves clips already in the library alone; it applies to later uploads.
+      tags: [Soundboard]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [max_clip_secs]
+              properties:
+                max_clip_secs: { type: integer, format: int64, minimum: 1, maximum: 60 }
+      responses:
+        "200":
+          description: The settings now in force
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  max_clip_secs: { type: integer, format: int64 }
+                  max_clip_bytes: { type: integer, format: int64 }
+        "400": { description: "max_clip_secs outside 1..60" }
+        "403": { description: "Caller lacks voice.soundboard.manage" }
 
   /soundboard/{id}:
     delete:
