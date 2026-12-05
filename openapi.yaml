@@ -6727,7 +6727,7 @@ paths:
     get:
       operationId: getSoundboardSettings
       summary: The limits an uploaded clip is held to
-      description: Any authenticated member may read. A client that trims a clip to fit reads the maximum here. Advertised by the `soundboard.clip_limit` capability.
+      description: Any authenticated member may read. A client that trims a clip to fit reads the maximum here. Advertised by the `soundboard.cliplimit` capability.
       tags: [Soundboard]
       responses:
         "200":

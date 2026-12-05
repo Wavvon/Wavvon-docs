@@ -59,7 +59,7 @@ it at the default's ratio (512KB per 10s), so there is one knob. Whoever holds
 `voice.soundboard.manage` sets it with `PATCH /soundboard/settings`; any member
 reads `GET /soundboard/settings` (`{max_clip_secs, max_clip_bytes}`), which is
 what the client's trimmer shows as "of N s maximum". Lowering it leaves clips
-already uploaded alone. Capability: `soundboard.clip_limit`
+already uploaded alone. Capability: `soundboard.cliplimit`
 (Wavvon-server#510).
 `GET /soundboard` pages in the hub's list dialect, by name.
 A new hub starts with six clips of its own (Wavvon-server#447: airhorn,
