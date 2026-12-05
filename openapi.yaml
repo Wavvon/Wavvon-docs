@@ -1827,6 +1827,10 @@ paths:
         `attachments_warn_percent`, and the blobs evicted for space since the hub started.
         `stream_limits` is the same object as on `/info`, and `landing` the one
         on the invite preview.
+        `lobby_enabled` (boolean, default true) is the waiting-room switch set by
+        `PATCH /admin/settings/lobby`, and `challenge_difficulty` (`easy` or `medium`,
+        default `easy`) the anti-spam difficulty set by `PATCH /admin/settings/challenge`;
+        both are advertised as the `settings.readback` capability. Requires `hub.settings`.
       tags: [Hub]
       responses:
         "200":
@@ -9853,6 +9857,13 @@ paths:
                     status: { type: string }
                     created_at: { type: integer, format: int64 }
                     attestation_count: { type: integer, format: int64 }
+                    threshold:
+                      type: integer
+                      format: int64
+                      description: >-
+                        Attestations the old key's recovery contacts must give, the
+                        number `attestation_count` is measured against; 0 when the old
+                        key has no recovery settings. Capability `settings.readback`.
 
   /admin/recovery/{id}/approve:
     post:
