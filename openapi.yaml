@@ -657,6 +657,12 @@ components:
           properties:
             sha256: { type: string, description: Hex SHA-256 of the package bytes }
             has_preview: { type: boolean }
+            uploaded_at:
+              type: string
+              format: date-time
+              description: >-
+                When the package was uploaded (RFC 3339, UTC). Advertised as
+                `hub_theme.uploaded_at`; absent on hubs that predate it.
         languages:
           allOf: [{ $ref: "#/components/schemas/HubLanguages" }]
           description: >-
@@ -1867,6 +1873,10 @@ paths:
                 properties:
                   sha256: { type: string }
                   has_preview: { type: boolean }
+                  uploaded_at:
+                    type: string
+                    format: date-time
+                    description: When the package was stored (RFC 3339, UTC; `hub_theme.uploaded_at`)
         "400":
           description: The package breaks a rule; the body says which
         "403":
