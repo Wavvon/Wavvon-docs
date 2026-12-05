@@ -118,7 +118,11 @@ member's own card on that hub: `PATCH /me` takes `hidden_badges`, a full
 replacement list, and `GET /me` returns it. A read of the member's profile by
 anyone else (`GET /users/{pubkey}/profile`) leaves those badges out; the
 member's own read keeps them, flagged `hidden: true`, so the card can show the
-closed eye. Behind the `badges.hide` capability.
+closed eye. Behind the `badges.hide` capability. A labelled certificate in the
+member's portfolio (`GET /identity/{pubkey}/certs`) is identity-wide and read
+without a session, so no hub filters it: on those, and on a hub without the
+capability, the eye still hides the badge on this device only
+(`wavvon.hiddenBadges`).
 
 The split between the shared card and a hub's own card follows the profile
 model ([decisions.md](decisions.md), "Profiles: one default per account"): the
