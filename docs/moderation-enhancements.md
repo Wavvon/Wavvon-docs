@@ -5,7 +5,7 @@ constraint: **no central authority, sovereign hub operators**. The
 shipped controls (ban / mute / kick / timeout, channel ban, voice mute,
 talk power) act on a single hub by an admin's hand. These three add (1) cross-hub ban signals
 a hub *chooses* to honor, (2) a programmable allow/block gate the
-operator owns, and (3) a member-driven report queue. None introduces a
+operator owns (removed, see Feature 2), and (3) a member-driven report queue. None introduces a
 global source of truth; each keeps the decision local to the operator.
 
 Authoritative code lives in `Wavvon-server`
@@ -121,76 +121,13 @@ and keeps the positive and negative reputation channels separate.
 
 ---
 
-## Feature 2: Auto-moderation webhook
+## Feature 2: Auto-moderation webhook (removed)
 
-A hub operator configures an external URL; the hub asks it allow/block on
-every message before storing.
-
-**Decision.** Moderation is **synchronous and pre-store**. A message
-arriving at `POST /channels/:id/messages`, if a webhook is configured, is
-POSTed to the operator's URL:
-
-```
-{ "message_id", "channel_id", "sender_pubkey", "content",
-  "attachments_count", "timestamp" }
-```
-
-No raw attachment bytes are sent — only the count — for privacy and
-payload size. The webhook responds within a timeout (default 500ms) with
-`{ "action": "allow" | "block", "reason"?: "<string>" }`. On `block` the
-hub returns `403` to the sender carrying the reason; the message is never
-stored and never fans out. On `allow` the message proceeds normally.
-
-**On timeout or error the hub allows (fail-open).** This is the
-sovereignty default: the operator's own moderation service failing should
-degrade to "no moderation," not to "all members silently blocked." A
-fail-closed default would let a flaky external service take a hub offline,
-which no operator chooses on purpose.
-
-Config lives in `hub_settings`: `moderation_webhook_url TEXT` and
-`moderation_webhook_secret TEXT`, set via `PATCH /admin/settings/moderation`.
-The hub signs each request exactly as it signs an outgoing webhook
-([wire-format.md](wire-format.md#webhook-delivery-x-wavvon-signature-v1)):
-HMAC-SHA256 under the HKDF-derived key, timestamped in
-`X-Wavvon-Signature-V1` beside `X-Wavvon-Timestamp`, so one verifier serves
-both and a replay can be refused. The only difference is the
-raw secret: the operator types this one, so it is the secret's UTF-8 bytes
-rather than a decoded base64url string. Until 2026-10 it was a bare HMAC keyed
-by the secret over the body, with no timestamp (Wavvon-server#169).
-
-**Circuit breaker.** If the webhook returns 5xx on 3 consecutive requests
-within 60 seconds, the hub disables it for a 10-minute backoff, logs a
-warning, and writes an entry to the audit log so the admin is notified. A
-broken moderation service must not degrade hub throughput message after
-message. During backoff the hub behaves as if no webhook is configured
-(fail-open, consistent with the timeout path).
-
-**Alternative considered — async post-store moderation** (store and fan
-out first, delete if the service later says block). Rejected: the message
-reaches WebSocket subscribers before the delete arrives — a race that
-leaks exactly the content moderation was meant to stop, and an edit/delete
-can't unsend a notification. Synchronous pre-store is the only point where
-a block is actually a block.
-
-**Alternative considered — sending attachment bytes to the webhook.**
-Rejected for v1: it multiplies payload size, forces the operator's
-endpoint to handle binary, and widens the privacy surface (attachment
-content leaving the hub to a third party on every message). The count is
-enough for "block messages with attachments" style rules; richer
-attachment scanning is deferred.
-
-**Implementation contract:**
-
-- *Hub* (Wavvon-server): the pre-store dispatch in the message-create
-  path (`crates/hub/src/routes/messages.rs`),
-  HMAC signing, the 500ms timeout, the circuit-breaker state, and the
-  `PATCH /admin/settings` fields. The dispatch shape mirrors bot webhook
-  dispatch ([apps.md](apps.md)) — reuse that HTTP client and signing
-  helper rather than adding a second.
-- *Client* (Wavvon-clients, `packages/ui`): an admin settings panel
-  to set/clear the URL and secret and to see circuit-breaker state. The
-  external moderation service itself is **not** a Wavvon repo — operators
-  bring their own; document the request/response contract above for them.
+**Removed 2026-12-05** (Wavvon-server#508). The hub no longer sends any message
+to an external URL before storing it, and `GET`/`PATCH /admin/settings/moderation`
+are gone. See [decisions.md](decisions.md), "No message leaves a hub
+unannounced". Blocking before publication is lost; a program holding the
+moderation permissions can still delete a message right after it appears.
 
 ---
 
@@ -264,9 +201,6 @@ they do.
   trust (honoring a source's *own* subscriptions); a curated public-list
   directory in Wavvon-discovery; signed *un-ban* receipts. Cross-hub
   propagation of a hub's own bans waits on portable hub-certifications.
-- **Auto-moderation webhook:** webhook-driven message *editing* (redact
-  rather than block); per-channel webhook routing; chaining multiple
-  moderation services; sending attachment content for scanning.
 - **Content reporting:** anonymous reporting via hash commitment;
   content snapshotting at report time (queue shows live content in v1);
   reporter reputation / auto-escalation on report volume; cross-hub

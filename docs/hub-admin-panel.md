@@ -88,7 +88,7 @@ Each section is a thin caller of an existing route family:
   issued certs. See [`federation.md`](federation.md),
   [`alliances.md`](alliances.md).
 - **Settings** — hub name, icon, description, min PoW level, approval
-  mode, invite-only, moderation webhook, and **admin-token rotation**.
+  mode, invite-only, and **admin-token rotation**.
 - **Audit log** — filterable by event type, user, date range.
 - **Backup / restore** — trigger a backup and download the archive;
   upload an archive to restore (requires a hub restart, so the UI shows
