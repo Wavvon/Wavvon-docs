@@ -1038,6 +1038,42 @@ components:
         name: { type: string }
         created_by: { type: string }
         created_at: { type: integer, format: int64 }
+        member_hub_names:
+          type: array
+          items: { type: string }
+          description: >-
+            Names of the alliance's member hubs other than this one, oldest
+            member first. Empty on a just-created alliance. Capability
+            `links.names`.
+
+    PendingAllianceInvite:
+      type: object
+      description: >-
+        An alliance invite another hub pushed here, waiting for an admin.
+        `member_hub_names` and `shared_channel_count` are what the inviter
+        stated when it sent the invite (this hub is not a member yet, so it
+        cannot ask the alliance); null when the inviter did not send them.
+        Capability `links.names`.
+      properties:
+        id: { type: string }
+        alliance_id: { type: string }
+        alliance_name: { type: string }
+        from_hub_url: { type: string }
+        from_hub_name: { type: string }
+        from_hub_public_key: { type: string }
+        invite_token: { type: string }
+        created_at: { type: integer, format: int64 }
+        message: { type: string, nullable: true }
+        member_hub_names:
+          type: array
+          nullable: true
+          items: { type: string }
+          description: Every member hub of the alliance when the invite was sent, oldest first; the inviter is one of them.
+        shared_channel_count:
+          type: integer
+          format: int64
+          nullable: true
+          description: Channels the members share into the alliance (categories not counted), summed over every member the inviter could reach.
 
     BadgePayload:
       type: object
@@ -3974,6 +4010,9 @@ paths:
       responses:
         "200":
           description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/PendingAllianceInvite' } }
 
   /alliances/pending-invites/{invite_id}/accept:
     post:
@@ -5625,6 +5664,15 @@ paths:
                 from_hub_public_key: { type: string }
                 invite_token: { type: string }
                 message: { type: string }
+                member_hub_names:
+                  type: array
+                  items: { type: string }
+                  description: The alliance's member hubs, oldest first, the sender included. At most 256 names of 200 characters.
+                shared_channel_count:
+                  type: integer
+                  format: int64
+                  minimum: 0
+                  description: Channels the members share into the alliance, categories not counted.
       responses:
         "200":
           description: OK
@@ -9088,9 +9136,13 @@ paths:
                     id: { type: string }
                     issuer_pubkey: { type: string }
                     issuer_url: { type: string }
+                    issuer_name:
+                      type: string
+                      nullable: true
+                      description: The issuing hub's name as it sent it with the offer; null when it did not. Capability `links.names`.
                     label: { type: string }
                     payload: { $ref: '#/components/schemas/BadgePayload' }
-                    accepted_at: { type: string }
+                    accepted_at: { type: integer, format: int64 }
 
   /badges/{id}:
     delete:
@@ -9124,10 +9176,14 @@ paths:
                     id: { type: string }
                     from_hub_pubkey: { type: string }
                     from_hub_url: { type: string }
+                    from_hub_name:
+                      type: string
+                      nullable: true
+                      description: The issuing hub's name as it sent it with the offer; null when it did not. Capability `links.names`.
                     label: { type: string }
                     note: { type: string, nullable: true }
                     payload: { $ref: '#/components/schemas/BadgePayload' }
-                    created_at: { type: string }
+                    created_at: { type: integer, format: int64 }
 
   /badges/pending/{id}/accept:
     post:
@@ -9235,6 +9291,9 @@ paths:
               properties:
                 from_hub_pubkey: { type: string }
                 from_hub_url: { type: string }
+                from_hub_name:
+                  type: string
+                  description: The issuer's display name, at most 200 characters. Not signed, like `label`; shown beside the badge, never trusted.
                 label: { type: string }
                 note: { type: string, nullable: true }
                 payload: { type: string, description: Canonical BadgePayload JSON string }

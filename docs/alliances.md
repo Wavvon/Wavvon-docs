@@ -65,8 +65,9 @@ member who was there first, permanently.
 
 - `pending_alliance_invites` — alliance_id, from_hub_pubkey, from_hub_url,
   alliance_name (as labelled by the sender), optional message, invite
-  token, created_at. Holds push-invite cards until the receiving admin
-  accepts or declines.
+  token, created_at, and the alliance's member hub names and shared-channel
+  count as the sender stated them (null from a sender that predates them).
+  Holds push-invite cards until the receiving admin accepts or declines.
 
 ## Where sharing is edited
 
@@ -151,7 +152,9 @@ Hub A admin: Settings → Alliances → pick alliance → Invite tab
 Hub A: POST /alliances/:id/push-invite { target_url, message? }
 Hub A → Hub B: POST /federation/alliance-invite
                { alliance_id, alliance_name (Hub A's local label),
-                 from_hub_url, message?, invite_token (Hub A-signed) }
+                 from_hub_url, from_hub_name, message?,
+                 invite_token (Hub A-minted),
+                 member_hub_names, shared_channel_count }
 Hub B: row in pending_alliance_invites; admins see card in
        Settings → Alliance invites (Accept / Decline)
 Accept → same POST /alliances/:id/join as the pull flow,
@@ -163,15 +166,31 @@ The receiving hub **polls `/alliances/pending-invites` on mount** of
 the Alliance invites tab — no WebSocket push for this. The volume
 (admin-to-admin, rare) doesn't justify a new realtime channel.
 
-### Federation endpoint is unauthenticated
+The invite card names the alliance's members and counts its shared channels
+("con Tavola Rotonda e Vento Freddo · 2 canali condivisi"). Hub B is not a
+member yet, so it cannot ask `GET /alliances/{id}` — every alliance route
+refuses a peer outside the alliance. Hub A states both in the invite instead,
+computed when it is sent: the count walks every member's shared set over
+federation, the same reads `GET /alliances/{id}/channels` does, categories not
+counted. That makes them a snapshot, like `alliance_name` already was, and
+the invite token bounds its age at seven days. Fetching them from Hub A at
+read time would stay fresh, but it needs a new federation route that admits
+a non-member on the strength of an unspent token, and one round trip per
+card on every page load. Capability `links.names`; `GET /alliances` also
+carries `member_hub_names` (its members other than this hub), but not the
+count, which would be one federation fan-out per alliance per list.
 
-`POST /federation/alliance-invite` accepts unauthenticated POSTs. The
-trust comes from the **invite token** inside the payload, an invite Hub A
-minted and stored (the same single-use, seven-day row as the pull flow).
-Anyone can drop a card in Hub B's pending list, but accepting it triggers the
-normal join path — the join only succeeds if Hub A finds the token unspent.
-A fake push invite at worst clutters the pending list; it cannot create
-membership.
+### Federation endpoint trust
+
+`POST /federation/alliance-invite` takes a federation (peer hub) token, and
+`from_hub_public_key` must be the hub that authenticated; a sender may have
+five cards pending at a time. Any hub can obtain such a token, so the trust
+that matters comes from the **invite token** inside the payload, an invite
+Hub A minted and stored (the same single-use, seven-day row as the pull
+flow): accepting a card triggers the normal join path, and the join only
+succeeds if Hub A finds the token unspent. A fake push invite at worst
+clutters the pending list; it cannot create membership. The names and the
+count on a card are the sender's word, shown, never acted on.
 
 Invite tokens were a bare signature over the alliance id until 2026-10-16:
 deterministic, so one token per alliance, valid forever, impossible to revoke,

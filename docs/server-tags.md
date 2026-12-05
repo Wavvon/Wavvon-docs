@@ -188,6 +188,11 @@ Mirrors the alliance push-invite mechanics already decided:
   inserts a pending row). Same trust placement as
   `/federation/alliance-invite` — the signature is the only authority
   that matters, so the transport needn't be separately authed.
+- **Names**: the offer also carries the issuer's display name
+  (`from_hub_name`), outside the signed payload, as unsigned as `label`. It
+  is what the badge rows show ("da Tavola Rotonda"): `from_hub_name` on
+  `GET /badges/pending`, kept as `issuer_name` on `GET /badges`, null from
+  an issuer that did not send it. Capability `links.names`.
 - **Accept/Decline**: Hub B admin sees pending badge offers in
   Settings → Badges, accepts (moves to the active badge set, now served
   on `/info`) or declines.
