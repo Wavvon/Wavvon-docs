@@ -818,6 +818,7 @@ components:
               name: { type: string }
               icon: { type: string, nullable: true }
         show_hubs: { type: boolean }
+        hidden_badges: { type: array, items: { type: string }, description: Badge ids hidden from other members on this card. Hubs advertising `badges.hide`. }
         findable_by_allies: { type: boolean }
         widget_hidden:
           type: boolean
@@ -1709,6 +1710,13 @@ paths:
                 cover: { type: string }
                 favorite_hubs: { type: array, items: { $ref: '#/components/schemas/FavoriteHub' } }
                 show_hubs: { type: boolean }
+                hidden_badges:
+                  type: array
+                  items: { type: string }
+                  description: >-
+                    Ids of badges (the `id` in `GET /users/{pubkey}/profile` badges) to hide from
+                    other members on this hub's card. Full replacement; `[]` unhides all.
+                    At most 200 non-empty ids, else 400. Behind the `badges.hide` capability.
                 findable_by_allies:
                   type: boolean
                   description: >-
@@ -10662,6 +10670,12 @@ paths:
                       properties:
                         id: { type: string }
                         label: { type: string }
+                        hidden:
+                          type: boolean
+                          description: >-
+                            Only present, and true, on the holder's own read of a badge they
+                            hid from others. Everyone else's read omits hidden badges.
+                            Behind the `badges.hide` capability.
                   former_member:
                     type: boolean
                     description: >-

@@ -110,10 +110,27 @@ with its icon, name, how it is earned and how many members hold it, and a
 hand-granted badge. Program badges carry the program's name and can be hidden
 or deleted. Design: the hub-settings canvas, page D.
 
+## Hiding a badge from others
+
+A member can hide any badge on their card from other members (the eye on each
+badge in the profile editor). The hub stores the hidden badge ids on the
+member's own card on that hub: `PATCH /me` takes `hidden_badges`, a full
+replacement list, and `GET /me` returns it. A read of the member's profile by
+anyone else (`GET /users/{pubkey}/profile`) leaves those badges out; the
+member's own read keeps them, flagged `hidden: true`, so the card can show the
+closed eye. Behind the `badges.hide` capability.
+
+The split between the shared card and a hub's own card follows the profile
+model ([decisions.md](decisions.md), "Profiles: one default per account"): the
+shared card is the account's default profile, personal-axis and local to the
+client, so a hub never holds it. The client applies the shared card's hidden
+list to a hub by sending it as that hub's `hidden_badges`, the way it copies the
+rest of the default profile at join; each hub enforces only its own card's list.
+Leaving the hub clears the list with the rest of the card.
+
 ## Open questions
 
-- Whether a member can refuse a badge, beyond hiding it in their own profile
-  as they already can.
+- Whether a member can refuse a badge, beyond hiding it from others (below).
 - How a level change is announced, if at all (a system message, a toast to the
   member, nothing).
 - Whether presence time should count while a member is set to invisible.
