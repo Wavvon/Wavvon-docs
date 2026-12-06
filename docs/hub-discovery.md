@@ -152,12 +152,12 @@ key you lose listing ownership.
 
 ### Signing flow from the admin UI
 
-Hub settings → Overview → **Submit to directory** button. On click:
+Hub settings → Visibilità: switching the hub on in the directory and saving, or saving the hub card while the hub is listed, submits the listing:
 
-1. Desktop client calls a new Tauri command `sign_directory_listing`.
-2. Command POSTs to the hub's own new endpoint
-   `POST /admin/directory-sign` (authenticated, `directory.publish`) with the
-   operator-supplied fields (tags, languages, bio, invite code; the client reads tags, languages and bio from the hub card).
+1. The client (web, or the desktop's `submit_to_directory` command) reads the hub card: description, self-tags and spoken languages.
+2. It POSTs to the hub's own endpoint
+   `POST /admin/directory-sign` (authenticated, `directory.publish`) with
+   the tags, languages, bio (the description) and the invite code chosen in Visibilità.
 3. Hub signs the canonical payload with its private key and returns
    `{ signature, hub_pubkey, canonical_payload }`.
 4. Client POSTs to the directory API `POST /api/hubs` with the signed
