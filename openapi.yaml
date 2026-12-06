@@ -4637,6 +4637,14 @@ paths:
           content:
             application/json:
               schema: { type: array, items: { $ref: '#/components/schemas/Message' } }
+        "403":
+          description: >-
+            alliance_read_not_granted — the channel grants `messages.read` neither
+            to "Alleati" nor to an alliance role the visitor's hub vouches for. The
+            owning hub answers with this code and the visitor's own hub relays it
+            unchanged, so a client can say the channel is closed to them rather
+            than report a failing peer.
+        "502": { description: The owning hub could not be reached or answered something unreadable }
     post:
       operationId: createAllianceChannelMessage
       summary: Post to a federated alliance channel
@@ -4733,7 +4741,13 @@ paths:
               schema:
                 type: array
                 items: { $ref: '#/components/schemas/PostSummary' }
-        "403": { description: "Channel is not shared with the caller, or remote writes are off" }
+        "403":
+          description: >-
+            alliance_read_not_granted — the channel grants `messages.read` neither
+            to "Alleati" nor to an alliance role the visitor's hub vouches for. The
+            owning hub answers with this code and the visitor's own hub relays it
+            unchanged, so a client can say the channel is closed to them rather
+            than report a failing peer.
         "409": { description: Channel is not a forum }
     post:
       operationId: createAllianceChannelPost
@@ -4805,6 +4819,13 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/PostDetail' }
+        "403":
+          description: >-
+            alliance_read_not_granted — the channel grants `messages.read` neither
+            to "Alleati" nor to an alliance role the visitor's hub vouches for. The
+            owning hub answers with this code and the visitor's own hub relays it
+            unchanged, so a client can say the channel is closed to them rather
+            than report a failing peer.
     delete:
       operationId: deleteAllianceChannelPost
       summary: Retract a post the caller's hub authored

@@ -572,6 +572,16 @@ what the old defaults allowed, and a channel that already has alliance
 permissions keeps them. An audit entry by a visitor records the hub they came
 from (`origin_hub_pubkey`). Capability: `alliance.roles`.
 
+A read the roles do not allow is refused by the owning hub with **403
+`alliance_read_not_granted`** (messages, the forum post list and a post with
+its replies), the read-side sibling of the voice grant's
+`voice_join_not_granted`. The visitor's own hub relays every 4xx the owning hub
+answers unchanged, reads and writes alike; only a peer it cannot reach, or one
+that answers something unreadable, becomes a 502. Until 2026-12 the read
+relays parsed the body before looking at the status, so this refusal reached
+the visitor as "Invalid messages response" over an empty channel, which looked
+like a broken partner.
+
 ## What's not done
 
 - ~~Member discovery beyond invite tokens~~ — built
