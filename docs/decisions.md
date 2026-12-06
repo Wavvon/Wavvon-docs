@@ -6,6 +6,32 @@ the top. This file holds the most recent entries; older ones are
 relocated verbatim to [decisions-archive.md](decisions-archive.md)
 so this file stays small enough to read whole.
 
+## The farewell message is removed, like the welcome banner
+
+**Decision** (2026-12-06, with the user, during the settings QA): the
+operator-written farewell (`farewell_label`, shown in the dialog where someone
+removes a hub from their device) is removed: the setting, its field on `/info`
+and `PATCH /hub`, the Comportamento section and the dialog's attributed quote.
+This supersedes the farewell part of "Removing a hub" below and the move of the
+farewell to Comportamento in "Settings A2".
+
+**Why.** It is the welcome banner's twin and outlived it alone. It is read once,
+by someone already on their way out, and as a single line of plain text it did
+little; an empty field already turned it off, but the page did not say so and
+it read as a required field.
+
+**Alternatives.** *Keep it and make it worth having*: a switch, multi-line text,
+a preview of the dialog, and a link back in ("the door is always open").
+Plausible as a way to win back someone leaving, but nobody asked for it, and a
+hub-written message at the moment of leaving is exactly where the old entry
+warned a hub has an incentive to mislead.
+
+**Tradeoff.** A hub loses its one word at the exit. The dialog keeps the app's
+own words, which were always the part that mattered.
+
+**Outcome.** Wavvon-server and Wavvon-clients issues, linked from the
+shipped-log entry once built.
+
 ## A bound invite seats a program approved, and lets it say what it needs
 
 **Decision** (2026-12-05, with the user, for the Programmi page of
@@ -2449,8 +2475,9 @@ had left. The real leave has its own questions (what happens to their messages,
 whether an operator can refuse, whether it is a tombstone or a delete) and
 answering them inside a confirmation-dialog design would have buried them.
 
-**Outcome.** Also settled, since the dialog needs them: the hub may attach an
-operator-written farewell, on the `welcome_label` pattern — a `hub_settings`
+**Outcome.** Also settled, since the dialog needs them (the farewell part
+superseded 2026-12-06: "The farewell message is removed, like the welcome
+banner"): the hub may attach an operator-written farewell, on the `welcome_label` pattern — a `hub_settings`
 key served on `/info`, plain text, length-capped, edited in hub admin. It is
 rendered as **mediated**: attributed to the hub, visually secondary to the
 app's own words, never styled as a warning the client is making, because the

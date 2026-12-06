@@ -60,7 +60,7 @@ Allegati · **COLLEGAMENTI** Alleanze, Altri hub, Programmi, Integrazioni.
 | Screen | What is new |
 |---|---|
 | [Scheda dell'hub](../assets/settings-redesign/H-Scheda.png) | The hub card edited in place, as the invite landing shows it, including the outgoing-webhook disclosure line. |
-| [Comportamento](../assets/settings-redesign/H-Comportamento.png) | Gains the farewell message ("Quando qualcuno toglie l'hub dal suo dispositivo"). |
+| [Comportamento](../assets/settings-redesign/H-Comportamento.png) | Gained the farewell message, then lost it: removed on 2026-12-06 with the welcome banner's reasoning (decisions.md). |
 | [Tema e lingue](../assets/settings-redesign/H-TemaLingue.png), [Visibilità](../assets/settings-redesign/H-Visibilita.png) | Visibilità picks which invite link the directory and the widget use. |
 | [Chi può entrare](../assets/settings-redesign/H-Ingresso.png) | The waiting-room text sits under the "Sala d'attesa" switch. |
 | [Inviti](../assets/settings-redesign/H-Inviti.png), [Questionario](../assets/settings-redesign/H-Questionario.png), [Richieste](../assets/settings-redesign/H-Richieste.png) | "Link d'invito" everywhere; the welcome banner is gone (Wavvon-server#506, Wavvon-clients#576). |
