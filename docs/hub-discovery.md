@@ -104,7 +104,7 @@ Fields stored per listing:
 | `invite_code` | Operator-supplied | Optional; for invite-only hubs |
 | `bio` | Operator-supplied | Long-form description (Markdown) |
 | `tags` | Operator-supplied | Array of strings, e.g. `["gaming","en"]` |
-| `language` | Operator-supplied | BCP-47 code, e.g. `"en"`, `"it"` |
+| `languages` | Hub card (spoken languages) | Up to 5 BCP-47 codes, e.g. `["en","it"]` |
 | `listed_at` | Server-assigned | Submission timestamp |
 | `last_verified_at` | Server-assigned | Last time `/info` was read (on submit/update; the directory never polls) |
 
@@ -123,7 +123,7 @@ not by account:
 {
   "hub_url": "https://hub.example.com",
   "tags": ["gaming", "en"],
-  "language": "en",
+  "languages": ["en"],
   "bio": "...",
   "invite_code": "<only when the listing carries one>",
   "nonce": "<ISO-8601 timestamp, rounded to the minute>"
@@ -157,7 +157,7 @@ Hub settings → Overview → **Submit to directory** button. On click:
 1. Desktop client calls a new Tauri command `sign_directory_listing`.
 2. Command POSTs to the hub's own new endpoint
    `POST /admin/directory-sign` (authenticated, `directory.publish`) with the
-   operator-supplied fields (tags, language, bio, invite code).
+   operator-supplied fields (tags, languages, bio, invite code; the client reads tags, languages and bio from the hub card).
 3. Hub signs the canonical payload with its private key and returns
    `{ signature, hub_pubkey, canonical_payload }`.
 4. Client POSTs to the directory API `POST /api/hubs` with the signed
@@ -188,7 +188,7 @@ All endpoints return `application/json`.
 GET  /api/hubs
      ?q=<search>          substring match (LIKE) on name + bio
      &tag=<tag>           filter by tag (repeatable: &tag=gaming&tag=en)
-     &language=<bcp47>    filter by language
+     &language=<bcp47>    filter by language (repeatable; a hub matches when it speaks any)
      &sort=recent|members|online   default recent; a hub with no count
                           sorts after every hub that has one
      &page=<n>            pagination (default 1)
@@ -199,7 +199,7 @@ GET  /api/hubs/:pubkey
 → HubListing | 404
 
 POST /api/hubs
-     body: { hub_url, tags, language, bio, invite_code?,
+     body: { hub_url, tags, languages, bio, invite_code?,
              canonical_payload, hub_pubkey, signature }
 → 201 { ok: true } | 400 | 403   (upserts; no 409)
 
@@ -226,7 +226,7 @@ interface HubListing {
   invite_code: string | null;
   bio: string;
   tags: string[];
-  language: string;
+  languages: string[];
   listed_at: string;       // ISO-8601
   last_verified_at: string;
   member_count: number | null;  // read at each verification from the

@@ -5821,7 +5821,7 @@ paths:
       summary: Sign a directory entry for the hub discovery service
       description: >-
         Returns `canonical_payload` (sorted keys: bio, hub_url, invite_code
-        when given, language, nonce, tags, and `theme_preview_url` when the hub
+        when given, languages, nonce, tags, and `theme_preview_url` when the hub
         has a default theme with a preview), the hub key and its signature.
       tags: [Federation]
       requestBody:
@@ -5830,11 +5830,11 @@ paths:
           application/json:
             schema:
               type: object
-              required: [hub_url, tags, language, bio]
+              required: [hub_url, tags, languages, bio]
               properties:
                 hub_url: { type: string }
                 tags: { type: array, items: { type: string } }
-                language: { type: string }
+                languages: { type: array, items: { type: string }, maxItems: 5, description: Language codes spoken on the hub; sorted in the payload. }
                 bio: { type: string }
                 invite_code: { type: string }
       responses:
