@@ -338,7 +338,7 @@ components:
         name: { type: string }
         colour: { type: string, nullable: true }
         updated_at: { type: integer, format: int64, description: Milliseconds; last write wins }
-        deleted: { type: boolean, description: A removal, kept so it propagates }
+        deleted: { type: boolean, description: "A removal, kept so it propagates" }
     AllianceRole:
       type: object
       required: [id, name, builtin, holders_here, holders_total]
@@ -967,7 +967,7 @@ components:
         permission: { type: string }
         channel_id: { type: string }
         channel_name: { type: string }
-        held: { type: boolean, description: True when the program's roles already give it this permission (in that channel, when one is named). }
+        held: { type: boolean, description: "True when the program's roles already give it this permission (in that channel, when one is named)." }
 
     AdminApp:
       type: object
@@ -2395,7 +2395,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/AdminApp' }
         "400": { description: The program has not declared that need }
-        "403": { description: Caller lacks roles.manage, does not hold the permission, or the rank to make the role }
+        "403": { description: "Caller lacks roles.manage, does not hold the permission, or the rank to make the role" }
         "404": { description: No such program }
         "409": { description: A role with the program's name already exists and could not be made unique }
 
@@ -2413,7 +2413,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/AdminApp' }
-        "403": { description: Caller lacks roles.manage, does not hold a permission, or the rank to make the role }
+        "403": { description: "Caller lacks roles.manage, does not hold a permission, or the rank to make the role" }
         "404": { description: No such program }
 
   /me/app:
@@ -2474,7 +2474,7 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/AppRegistration" }
-        "400": { description: An unknown permission or channel in needs, or a channel on a hub-wide-only permission }
+        "400": { description: "An unknown permission or channel in needs, or a channel on a hub-wide-only permission" }
         "403": { description: Caller lacks apps.register and was not seated through an invite bound to its key }
 
   /me/app/commands:
@@ -2758,7 +2758,7 @@ paths:
       responses:
         "200":
           description: OK
-        "400": { description: Unknown permission, or one an alliance role cannot be granted }
+        "400": { description: "Unknown permission, or one an alliance role cannot be granted" }
         "403":
           description: Role at or above caller's priority, or grant exceeds caller's own permissions
     delete:
@@ -4299,7 +4299,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/AllianceRoleEntry' }
-        "400": { description: Bad name or colour, or the base role }
+        "400": { description: "Bad name or colour, or the base role" }
         "403": { description: You do not manage this alliance }
         "404": { description: Role not found }
         "409": { description: Name already taken }
@@ -4381,7 +4381,7 @@ paths:
         "204": { description: Assigned }
         "400": { description: The base role cannot be assigned }
         "403": { description: Missing roles.manage }
-        "404": { description: Role not found, or not a member of this hub }
+        "404": { description: "Role not found, or not a member of this hub" }
     delete:
       operationId: removeAllianceRoleHolder
       summary: Take an alliance role from one of this hub's members (roles.manage)
@@ -5958,7 +5958,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/PostDetail' }
         "400": { description: author_pubkey_required / title_required / body_required }
-        "403": { description: channel_not_shared_with_caller, or a missing permission }
+        "403": { description: "channel_not_shared_with_caller, or a missing permission" }
         "409": { description: Channel is not a forum }
         "429": { description: Per-peer federated forum rate limit }
 
@@ -11000,7 +11000,7 @@ paths:
                         label:
                           type: string
                           description: The name of the level held, else the badge's name.
-                        icon: { type: string, description: The badge's icon, when it has one. }
+                        icon: { type: string, description: "The badge's icon, when it has one." }
                         program_pubkey:
                           type: string
                           description: The program that owns the badge, when a program made it.

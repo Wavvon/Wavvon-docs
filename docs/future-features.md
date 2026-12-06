@@ -46,7 +46,9 @@ where an icon comes from (uploaded by the admin, the recommended start, versus
 an external catalogue such as IGDB or Steam, which brings API keys, a third
 party contacted by clients, and other people's trademarks); whether the name
 is normalised like a self-tag so the directory can list "hubs that play X";
-and how many a card shows.
+and how many a card shows. The same catalogue would serve a member's profile, whose
+row of game icons the settings redesign dropped (agreed 2026-12-06 to bring it
+back here rather than as a one-off).
 
 ## Hub menu — entries the reference clients have and this one does not
 
