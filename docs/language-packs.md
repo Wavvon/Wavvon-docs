@@ -7,6 +7,11 @@ the client, and syncing installed packs through the home hub (it comes with
 themes). Rationale in [decisions.md](decisions.md), "Language packs ride the
 theme mechanism, with the security strings locked".
 
+> **Changing (2026-12-06):** the hub's default language is being removed; a
+> hub offers packs and never picks the language (decisions.md, "A hub offers
+> languages, it no longer picks one"). §3 still describes the default until
+> that lands.
+
 The official client ships English, Italian, Spanish and German. A language
 pack adds another one without a release: a hub owner offers it to the people
 on their hub, or a user installs it for themselves. It uses the package

@@ -6,6 +6,32 @@ the top. This file holds the most recent entries; older ones are
 relocated verbatim to [decisions-archive.md](decisions-archive.md)
 so this file stays small enough to read whole.
 
+## A hub offers languages, it no longer picks one
+
+**Decision** (2026-12-06, with the user, during the settings QA): the hub's
+default language is removed (`default_language`, `PUT /hub/languages/default`,
+`default` on `GET /hub/languages` and on `/info`). The client starts in the
+user's browser language, English when it does not ship that one, on every
+build. A hub still uploads packs; they appear in the user's language list, and
+the hub build tells a newcomer once, in their own language, which languages
+the hub offers, with a way to switch. Supersedes the default-language part of
+[language-packs.md](language-packs.md) §3 and of "Language packs ride the
+theme mechanism" below.
+
+**Why.** Someone opening a hub's site for the first time could land in a
+language they cannot read, and the way out (Settings › Aspetto › Lingua) is
+written in that same language. The user's choice already won, but only once
+the user knew how to make it; the first screen is exactly when they do not.
+
+**Alternatives.** *Keep the default and explain it on the settings page*: the
+admin would understand it, the newcomer it lands on still would not. *A
+language switcher on every screen*: permanent chrome for a one-time choice.
+
+**Tradeoff.** A hub whose members mostly speak a pack's language makes each
+of them switch once. The one-time offer keeps that to a click.
+
+**Outcome.** Wavvon-server and Wavvon-clients issues.
+
 ## The farewell message is removed, like the welcome banner
 
 **Decision** (2026-12-06, with the user, during the settings QA): the
