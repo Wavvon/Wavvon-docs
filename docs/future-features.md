@@ -37,6 +37,17 @@ already carry DMs. To design: ringing and presence, group size before a mesh
 needs a relay, the relay fallback when two peers cannot connect directly, and
 key distribution reusing the voice sender keys.
 
+## Games on the hub card
+
+A hub shows the games its community plays on its card, each with a name and an
+icon, the way other platforms show a server's game. Intent settled 2026-12-06
+during the hub card review; kept apart from the card's layout work. To design:
+where an icon comes from (uploaded by the admin, the recommended start, versus
+an external catalogue such as IGDB or Steam, which brings API keys, a third
+party contacted by clients, and other people's trademarks); whether the name
+is normalised like a self-tag so the directory can list "hubs that play X";
+and how many a card shows.
+
 ## Hub menu — entries the reference clients have and this one does not
 
 The gesture and the menu are both built: the chevron beside the hub name and a
