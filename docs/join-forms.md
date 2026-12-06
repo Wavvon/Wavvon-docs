@@ -68,6 +68,16 @@ migrated.
 4. **After a rejection** the joiner stays `pending`, reads the reason, leaves
    the queue, and may apply again after seven days; the previous answers are
    not kept.
+
+   The same rejection works for a joiner held by approval alone, with no
+   application (2026-12-06, capability `admission.rejectany`): `POST
+   /hub/pending/{pubkey}/reject` with an optional reason removes them from the
+   queue, `GET /application/status` answers `rejected` with the reason and
+   `retry_after`, and the same seven-day cooldown applies. With no response to
+   carry the decision it is kept in `admission_rejections`, deleted on
+   approval, on leaving, and after the 30-day retention. When the cooldown
+   ends the joiner is back in the queue; if the hub has meanwhile enabled an
+   application, submitting it is refused with 429 until then.
 5. **After approval**, an onboarding survey, if the hub has one, runs as it
    does today.
 
