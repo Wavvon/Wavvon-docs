@@ -148,13 +148,13 @@ components:
       description: A saved widget, one full configuration.
       required: [id, name, mode, show_banner, avatars, max_names, voice_rooms, invite_code, button_label, accent, theme, lang, width, height, created_at, updated_at]
       properties:
-        id: { type: string, description: Ten URL-safe characters; the widget's public address is `/widget/{id}`. }
-        name: { type: string, minLength: 1, maxLength: 64, description: For the admin's list only. }
+        id: { type: string, description: "Ten URL-safe characters; the widget's public address is `/widget/{id}`." }
+        name: { type: string, minLength: 1, maxLength: 64, description: "For the admin's list only." }
         mode:
           type: string
           enum: [counts, names, voice]
           description: The online count, names too, or names plus who is in which voice room. A widget that should not show is deleted.
-        show_banner: { type: boolean, description: The hub card's banner behind the header, if the hub has one. }
+        show_banner: { type: boolean, description: "The hub card's banner behind the header, if the hub has one." }
         avatars: { type: boolean }
         max_names: { type: integer, minimum: 1, maximum: 100, description: Names listed before the page says "+N more". }
         voice_rooms:
@@ -163,11 +163,11 @@ components:
           items: { type: string }
           description: Null shows every room a plain member could see; otherwise only these channel ids, still filtered by that rule.
         invite_code: { type: string, nullable: true, description: The invite the Join button opens; null shows no button. }
-        button_label: { type: string, nullable: true, maxLength: 32, description: Null uses the page's own word for Join. }
-        accent: { type: string, nullable: true, pattern: '^#[0-9a-f]{6}$', description: Button colour; null is the default amber `#d99a2b`. }
+        button_label: { type: string, nullable: true, maxLength: 32, description: "Null uses the page's own word for Join." }
+        accent: { type: string, nullable: true, pattern: '^#[0-9a-f]{6}$', description: "Button colour; null is the default amber `#d99a2b`." }
         theme: { type: string, enum: [light, dark, auto], description: "`auto` follows CSS `prefers-color-scheme`." }
-        lang: { type: string, enum: [en, it, es, de], description: Language of the page's own words. }
-        width: { type: integer, minimum: 160, maximum: 1200, description: Frame size the client's embed code uses. }
+        lang: { type: string, enum: [en, it, es, de], description: "Language of the page's own words." }
+        width: { type: integer, minimum: 160, maximum: 1200, description: "Frame size the client's embed code uses." }
         height: { type: integer, minimum: 160, maximum: 1200 }
         created_at: { type: integer, format: int64, description: Unix seconds. }
         updated_at: { type: integer, format: int64, description: Unix seconds. }
@@ -189,7 +189,7 @@ components:
           items: { type: string }
           maxItems: 100
           description: Existing channel ids of this hub.
-        invite_code: { type: string, nullable: true, description: Letters, digits, `-` and `_`, at most 64; empty is none. }
+        invite_code: { type: string, nullable: true, description: "Letters, digits, `-` and `_`, at most 64; empty is none." }
         button_label: { type: string, nullable: true, maxLength: 32 }
         accent: { type: string, nullable: true, pattern: '^#[0-9a-fA-F]{6}$' }
         theme: { type: string, enum: [light, dark, auto], default: light }
@@ -204,10 +204,10 @@ components:
       required: [name, online_count, accent]
       properties:
         name: { type: string }
-        icon: { type: string, description: The hub icon, only when it is an inline image. }
-        banner: { type: string, description: The hub card's banner, when the widget shows it and the hub has one. }
+        icon: { type: string, description: "The hub icon, only when it is an inline image." }
+        banner: { type: string, description: "The hub card's banner, when the widget shows it and the hub has one." }
         online_count: { type: integer }
-        more: { type: integer, description: Names left out beyond `max_names`; absent when none. }
+        more: { type: integer, description: "Names left out beyond `max_names`; absent when none." }
         accent: { type: string }
         button_label: { type: string }
         invite_url: { type: string }
