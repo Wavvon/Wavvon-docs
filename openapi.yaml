@@ -143,30 +143,76 @@ components:
               format: int64
               nullable: true
               description: Null while the lockdown still holds
-    WidgetSettings:
+    Widget:
       type: object
-      required: [mode]
+      description: A saved widget, one full configuration.
+      required: [id, name, mode, show_banner, avatars, max_names, voice_rooms, invite_code, button_label, accent, theme, lang, width, height, created_at, updated_at]
       properties:
+        id: { type: string, description: Ten URL-safe characters; the widget's public address is `/widget/{id}`. }
+        name: { type: string, minLength: 1, maxLength: 64, description: For the admin's list only. }
         mode:
           type: string
-          enum: ["off", counts, names, voice]
-          description: off (default), the online count, names too, or names plus who is in which voice room
-        invite_code:
-          type: string
+          enum: [counts, names, voice]
+          description: The online count, names too, or names plus who is in which voice room. A widget that should not show is deleted.
+        show_banner: { type: boolean, description: The hub card's banner behind the header, if the hub has one. }
+        avatars: { type: boolean }
+        max_names: { type: integer, minimum: 1, maximum: 100, description: Names listed before the page says "+N more". }
+        voice_rooms:
+          type: array
           nullable: true
-          description: The invite the widget's Join button opens; empty or absent for none
+          items: { type: string }
+          description: Null shows every room a plain member could see; otherwise only these channel ids, still filtered by that rule.
+        invite_code: { type: string, nullable: true, description: The invite the Join button opens; null shows no button. }
+        button_label: { type: string, nullable: true, maxLength: 32, description: Null uses the page's own word for Join. }
+        accent: { type: string, nullable: true, pattern: '^#[0-9a-f]{6}$', description: Button colour; null is the default amber `#d99a2b`. }
+        theme: { type: string, enum: [light, dark, auto], description: "`auto` follows CSS `prefers-color-scheme`." }
+        lang: { type: string, enum: [en, it, es, de], description: Language of the page's own words. }
+        width: { type: integer, minimum: 160, maximum: 1200, description: Frame size the client's embed code uses. }
+        height: { type: integer, minimum: 160, maximum: 1200 }
+        created_at: { type: integer, format: int64, description: Unix seconds. }
+        updated_at: { type: integer, format: int64, description: Unix seconds. }
+    WidgetInput:
+      type: object
+      description: >-
+        A widget's configuration. Replacing is total: a field left out takes its
+        default. Unknown fields are refused with 422.
+      required: [mode]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 64, description: Required to save; a preview needs none. }
+        mode: { type: string, enum: [counts, names, voice] }
+        show_banner: { type: boolean, default: false }
+        avatars: { type: boolean, default: false }
+        max_names: { type: integer, minimum: 1, maximum: 100, default: 10 }
+        voice_rooms:
+          type: array
+          nullable: true
+          items: { type: string }
+          maxItems: 100
+          description: Existing channel ids of this hub.
+        invite_code: { type: string, nullable: true, description: Letters, digits, `-` and `_`, at most 64; empty is none. }
+        button_label: { type: string, nullable: true, maxLength: 32 }
+        accent: { type: string, nullable: true, pattern: '^#[0-9a-fA-F]{6}$' }
+        theme: { type: string, enum: [light, dark, auto], default: light }
+        lang: { type: string, enum: [en, it, es, de], default: en }
+        width: { type: integer, minimum: 160, maximum: 1200, default: 320 }
+        height: { type: integer, minimum: 160, maximum: 1200, default: 240 }
     WidgetData:
       type: object
       description: >-
-        What the public widget shows. Never a public key; invisible members and members
+        What a public widget shows. Never a public key; invisible members and members
         with `widget_hidden` are not counted.
-      required: [name, online_count]
+      required: [name, online_count, accent]
       properties:
         name: { type: string }
-        icon: { type: string }
+        icon: { type: string, description: The hub icon, only when it is an inline image. }
+        banner: { type: string, description: The hub card's banner, when the widget shows it and the hub has one. }
         online_count: { type: integer }
+        more: { type: integer, description: Names left out beyond `max_names`; absent when none. }
+        accent: { type: string }
+        button_label: { type: string }
+        invite_url: { type: string }
         members:
-          description: In `names` and `voice` modes.
+          description: In `names` and `voice` modes, at most `max_names`; `avatar` only when the widget shows avatars.
           type: array
           items:
             type: object
@@ -1568,52 +1614,36 @@ paths:
                     type: string
                     description: "`ok`, or `error: ` followed by the reason the database did not answer."
 
-  /public/widget.json:
-    get:
-      operationId: getPublicWidget
-      summary: Who is online, for a community's own website
-      description: >-
-        Public, unauthenticated, rate limited per address, cached for ten seconds and
-        served with `Access-Control-Allow-Origin: *`. Capability `hub.widget`.
-      tags: [Hub]
-      security: []
-      responses:
-        "200":
-          description: The widget's data.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/WidgetData' }
-        "404":
-          description: The widget is off.
-  /widget:
+  /widget/{id}:
     get:
       operationId: getWidgetPage
-      summary: The online widget as a page for an iframe
+      summary: A saved widget as a page for an iframe, or as data with a `.json` suffix
       description: >-
-        Script-free HTML whose Content-Security-Policy allows any site to frame it.
-        Capability `hub.widget`.
+        Public, unauthenticated, rate limited per address and cached for ten seconds per
+        widget (dropped when the widget is updated or deleted). `/widget/{id}` is
+        script-free HTML whose Content-Security-Policy allows any site to frame it
+        (`default-src 'none'; style-src 'unsafe-inline'; img-src data: 'self'; frame-ancestors *`).
+        `/widget/{id}.json` is the same widget's data, served with
+        `Access-Control-Allow-Origin: *`. A deleted or unknown id answers 404 on both.
+        Capability `hub.widgets`.
       tags: [Hub]
       security: []
       parameters:
-        - name: theme
-          in: query
-          required: false
-          schema: { type: string, enum: [light, dark] }
-        - name: lang
-          in: query
-          required: false
-          description: >-
-            Language of the page's own words (en, it, es, de; a region such as
-            it-IT reads as its language). Anything else falls back to English.
+        - name: id
+          in: path
+          required: true
+          description: The widget id, with `.json` appended for the data.
           schema: { type: string }
       responses:
         "200":
-          description: The page.
+          description: The page, or the data when the id ends in `.json`.
           content:
             text/html:
               schema: { type: string }
+            application/json:
+              schema: { $ref: '#/components/schemas/WidgetData' }
         "404":
-          description: The widget is off.
+          description: No such widget.
   /info:
     get:
       operationId: getInfo
@@ -6131,35 +6161,118 @@ paths:
               schema: { $ref: '#/components/schemas/LockdownSettings' }
         "400":
           description: A value out of range.
-  /admin/settings/widget:
+  /admin/widgets:
     get:
-      operationId: getWidgetSettings
-      summary: Public online widget settings (hub.settings)
+      operationId: listWidgets
+      summary: Saved widgets, oldest first (hub.settings)
+      description: >-
+        A plain array with no paging: a hub holds at most 50 widgets. Capability `hub.widgets`.
       tags: [Admin]
       responses:
         "200":
-          description: Current settings.
+          description: Every saved widget.
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/WidgetSettings' }
-    put:
-      operationId: putWidgetSettings
-      summary: Replace the public online widget settings (hub.settings)
-      description: Capability `hub.widget`.
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Widget' }
+        "403":
+          description: The caller lacks `hub.settings`.
+    post:
+      operationId: createWidget
+      summary: Save a new widget (hub.settings)
       tags: [Admin]
       requestBody:
         required: true
         content:
           application/json:
-            schema: { $ref: '#/components/schemas/WidgetSettings' }
+            schema: { $ref: '#/components/schemas/WidgetInput' }
       responses:
-        "200":
-          description: The settings now in force.
+        "201":
+          description: The saved widget.
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/WidgetSettings' }
+              schema: { $ref: '#/components/schemas/Widget' }
         "400":
-          description: An unknown mode or a malformed invite code.
+          description: A field out of range or unknown, or a voice room that is not a channel.
+        "403":
+          description: The caller lacks `hub.settings`.
+        "409":
+          description: The hub already holds 50 widgets.
+        "422":
+          description: An unknown field.
+  /admin/widgets/preview:
+    post:
+      operationId: previewWidget
+      summary: The page a configuration would serve, unsaved (hub.settings)
+      description: >-
+        Renders the exact HTML `GET /widget/{id}` would serve for this configuration, from
+        the same renderer, with `Cache-Control: no-store`. Authenticated because the names
+        and voice modes show who is online. `name` is optional here.
+      tags: [Admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/WidgetInput' }
+      responses:
+        "200":
+          description: The page.
+          content:
+            text/html:
+              schema: { type: string }
+        "400":
+          description: A field out of range, or a voice room that is not a channel.
+        "403":
+          description: The caller lacks `hub.settings`.
+        "422":
+          description: An unknown field.
+  /admin/widgets/{id}:
+    put:
+      operationId: updateWidget
+      summary: Replace a saved widget's configuration (hub.settings)
+      tags: [Admin]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/WidgetInput' }
+      responses:
+        "200":
+          description: The widget now in force.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Widget' }
+        "400":
+          description: A field out of range, or a voice room that is not a channel.
+        "403":
+          description: The caller lacks `hub.settings`.
+        "404":
+          description: No such widget.
+        "422":
+          description: An unknown field.
+    delete:
+      operationId: deleteWidget
+      summary: Delete a saved widget (hub.settings)
+      description: Its public page and data answer 404 from then on.
+      tags: [Admin]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "204":
+          description: Deleted.
+        "403":
+          description: The caller lacks `hub.settings`.
+        "404":
+          description: No such widget.
   /admin/settings/listing:
     patch:
       operationId: updateAdminSettingsListing
