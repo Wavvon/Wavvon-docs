@@ -26,6 +26,16 @@ backlog, or project work rather than a feature.
 
 ---
 
+## Members pick any theme their hub offers
+
+A hub keeps several themes and wears one (decisions.md, "A hub keeps several
+themes, and wears one"); today a member who uses hub themes sees only the one
+in use. Intent settled 2026-12-07: a member may pick any theme the hub offers.
+To design: where the picker lives (the hub card, the hub menu or Settings ›
+Aspetto), whether the choice is per hub and travels with the member's
+preferences on the home hub, and what happens when the hub deletes the theme
+a member picked.
+
 ## Private calls without a hub channel
 
 Voice and group calls between people, outside any hub's voice channel —

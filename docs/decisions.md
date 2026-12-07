@@ -6,6 +6,31 @@ the top. This file holds the most recent entries; older ones are
 relocated verbatim to [decisions-archive.md](decisions-archive.md)
 so this file stays small enough to read whole.
 
+## A hub keeps several themes, and wears one
+
+**Decision** (2026-12-07, with the user, while designing the theme editor,
+Wavvon-clients#630): a hub holds a collection of themes instead of one, with
+exactly one **in use**. Members who chose "Use each hub's theme" see the one
+in use, and only that one for now; letting members pick any theme the hub
+offers is in [future-features.md](future-features.md). The hub settings page
+shows the collection as the same tiles as Settings › Aspetto: a pencil opens
+the editor, a ⋯ menu holds Use, Duplicate, Export, Delete, and "+ New theme"
+starts from empty, a theme of one's own or a file. "Replace from file"
+disappears: a file creates a new theme.
+
+**Why.** Nothing in the design asked for one theme; it was how the first
+version was built (`PUT /hub/theme` replaces). With an editor, one slot means
+a seasonal theme overwrites the usual one and has to be rebuilt every year.
+Languages already work as a collection, and the two pages sit side by side.
+
+**Alternatives.** *Keep one theme and let the editor export a backup*: the
+admin carries files around to do what a list does. *Let members choose among
+the hub's themes now*: a second picker per hub before anyone has asked for it.
+
+**Tradeoff.** A list, an in-use marker and a capability on the hub, and a
+client that branches on it; a client without it keeps reading the single
+theme, which is the one in use.
+
 ## A hub offers languages, it no longer picks one
 
 **Decision** (2026-12-06, with the user, during the settings QA): the hub's
