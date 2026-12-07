@@ -765,7 +765,6 @@ components:
         lan_mode: { type: boolean }
         lan_tls: { type: string, description: Omitted unless set. }
         lan_fingerprint: { type: string, description: Omitted unless set. }
-        farewell_label: { type: string, description: Omitted unless set. }
         timezone: { type: string, description: Omitted unless set. }
         birthdays_enabled: { type: boolean }
         max_attachment_bytes: { type: integer, format: int64 }
@@ -1856,7 +1855,6 @@ paths:
                 require_approval: { type: boolean }
                 min_security_level: { type: integer }
                 max_channel_depth: { type: integer }
-                farewell_label: { type: string }
                 spoken_languages: { type: array, items: { type: string }, maxItems: 5 }
                 default_invite_role_id: { type: string }
                 timezone: { type: string }
