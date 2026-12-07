@@ -7,16 +7,16 @@ the client, and syncing installed packs through the home hub (it comes with
 themes). Rationale in [decisions.md](decisions.md), "Language packs ride the
 theme mechanism, with the security strings locked".
 
-> **Changing (2026-12-06):** the hub's default language is being removed; a
-> hub offers packs and never picks the language (decisions.md, "A hub offers
-> languages, it no longer picks one"). §3 still describes the default until
-> that lands.
+> **Changed (2026-12-07):** the hub's default language is removed
+> (Wavvon-server#550, Wavvon-clients#627); a hub offers packs and never picks
+> the language (decisions.md, "A hub offers languages, it no longer picks
+> one").
 
 The official client ships English, Italian, Spanish and German. A language
 pack adds another one without a release: a hub owner offers it to the people
 on their hub, or a user installs it for themselves. It uses the package
 mechanism of [themes.md](themes.md): the same zip loader, install and switch,
-hub default with the user's choice winning, hash-pinned downloads, updates by
+hash-pinned downloads, updates by
 author key and name, and the full backup. A language is a **separate
 package** from a theme, because the two choices are independent: one theme,
 any language.
@@ -79,25 +79,23 @@ whatever the source (Wavvon-clients: `packages/i18n/packs.ts`):
   Language, switches to it and removes it there. Packs live in IndexedDB,
   device-wide, and travel in the full backup as the optional `languages`
   section (restored by name, like themes).
-- **The hub owner** uploads packs and picks the hub's default language in
-  hub settings → Languages (owner only, not a delegable permission: a pack
+- **The hub owner** uploads packs in hub settings → Theme and languages
+  (owner only, not a delegable permission: a pack
   rewrites every word members read). The hub checks the envelope (a zip
   holding `lang.json` alone, format, version, BCP-47 code, name, string-only
   `strings`, 512 KB), keeps **one pack per code** (a new upload replaces it),
   and serves:
-  - `GET /hub/languages` (public): `{ default, packs: [{ code, name, sha256 }] }`,
+  - `GET /hub/languages` (public): `{ packs: [{ code, name, sha256 }] }`,
     the same object as `languages` on `/info` while there is any;
   - `GET /hub/languages/{sha256}`: the package, `immutable`;
-  - `PUT /hub/languages`, `DELETE /hub/languages/{sha256}`,
-    `PUT /hub/languages/default` `{ "code": "sc" | null }`.
-  Capability `hub.languages`. The default is a code: the hub's own pack for
-  that code if it has one, otherwise a language the client ships.
-  The client checks each download against its hash, applies §2 as for any
-  pack, and adds the packs to the language list while that hub is open. The
-  **hub build** registers them before its first paint and uses the default
-  when the user has not chosen a language; the user build and desktop offer
-  the packs but never let a hub pick the language. **The user's own choice
-  always wins.**
+  - `PUT /hub/languages`, `DELETE /hub/languages/{sha256}`.
+  Capability `hub.languages`. The client checks each download against its
+  hash, applies §2 as for any pack, and adds the packs to the language list
+  while that hub is open. **No hub picks the language**: every build starts
+  in the browser language, English when the client does not ship it. The
+  **hub build** tells a newcomer once, in their current language, which
+  languages the hub offers, with a button that switches; after a choice or a
+  dismissal it never asks again.
 - **The directory** has a Languages page next to Themes: signed `wavvon.lang`
   listings with code, name, description, coverage, `client_version`, a
   download URL and its SHA-256, at `/api/languages`. The same author key,

@@ -794,7 +794,6 @@ components:
       type: object
       required: [packs]
       properties:
-        default: { type: string, nullable: true, description: "The default language code, or null" }
         packs:
           type: array
           items: { $ref: "#/components/schemas/HubLanguagePack" }
@@ -2038,34 +2037,6 @@ paths:
               schema: { $ref: "#/components/schemas/HubLanguagePack" }
         "400":
           description: The package breaks a rule; the body says which
-        "403":
-          description: Not the hub owner
-
-  /hub/languages/default:
-    put:
-      operationId: putHubDefaultLanguage
-      summary: Set or clear the hub default language (owner only)
-      description: >-
-        A BCP-47 code: a stored pack's, or a language the client ships. The
-        user's own choice always wins over it.
-      tags: [Hub]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [code]
-              properties:
-                code: { type: string, nullable: true, description: null clears the default }
-      responses:
-        "200":
-          description: The updated list
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/HubLanguages" }
-        "400":
-          description: Not a BCP-47 code
         "403":
           description: Not the hub owner
 
