@@ -1599,6 +1599,13 @@ paths:
           in: query
           required: false
           schema: { type: string, enum: [light, dark] }
+        - name: lang
+          in: query
+          required: false
+          description: >-
+            Language of the page's own words (en, it, es, de; a region such as
+            it-IT reads as its language). Anything else falls back to English.
+          schema: { type: string }
       responses:
         "200":
           description: The page.
