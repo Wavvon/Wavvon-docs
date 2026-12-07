@@ -733,6 +733,10 @@ components:
           type: string
           description: When present, send `/auth/*` here instead of to the hub. Omitted unless set.
         self_tags: { type: array, items: { type: string } }
+        self_tag_emoji:
+          type: object
+          additionalProperties: { type: string }
+          description: Optional emoji per self-tag, keyed by tag; presentation only (`hub.tagemoji`).
         spoken_languages: { type: array, items: { type: string }, description: Language codes spoken on the hub. }
         nsfw: { type: boolean }
         badges:
@@ -6182,13 +6186,21 @@ paths:
                 properties:
                   tags: { type: array, items: { type: string } }
                   nsfw: { type: boolean }
+                  emoji:
+                    type: object
+                    additionalProperties: { type: string }
+                    description: Optional emoji per tag, keyed by tag (`hub.tagemoji`).
     patch:
       operationId: updateAdminSettingsTags
       summary: Replace hub self-tags (admin)
       description: >-
         Max 12 tags, each 1–32 chars of `a-z0-9-` after normalisation.
         Reserved words (verified, certified, official, partner, admin) are
-        rejected. Returns the normalised tag list.
+        rejected. Returns the normalised tag list. `emoji` (`hub.tagemoji`),
+        when present, replaces the per-tag emoji map: each key must be one of
+        `tags`, each value a single emoji, and an empty value clears it; when
+        absent, the emoji of every tag that stays is kept. The emoji is
+        presentation only and never part of the tag.
       tags: [Hub]
       requestBody:
         required: true
@@ -6200,9 +6212,22 @@ paths:
               properties:
                 tags: { type: array, items: { type: string } }
                 nsfw: { type: boolean }
+                emoji:
+                  type: object
+                  additionalProperties: { type: string }
       responses:
         "200":
           description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  tags: { type: array, items: { type: string } }
+                  nsfw: { type: boolean }
+                  emoji:
+                    type: object
+                    additionalProperties: { type: string }
 
   # ── Federated ban list (admin) ─────────────────────────────────────────────
 
