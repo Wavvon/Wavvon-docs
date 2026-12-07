@@ -34,6 +34,7 @@ A `.wavvonlang` file is a zip with `lang.json` at its root and nothing else.
   "author_pubkey": "ed25519:…",
   "description": "…",
   "client_version": "0.10.0",
+  "source_keys": ["settings.title", "…"],
   "strings": { "settings.title": "Impostatziones" }
 }
 ```
@@ -47,8 +48,14 @@ A `.wavvonlang` file is a zip with `lang.json` at its root and nothing else.
   language when there is one, then English, and the language picker shows the
   coverage ("Sardu (78%)"): the share of the translatable keys the pack
   carries after §2's filter.
-- **`client_version`** records which client the pack was made against, so
-  the editor can list the keys added since.
+- **`client_version`** names the release the pack was made against, for the
+  editor's "New since" label.
+- **`source_keys`** lists the translatable English keys the pack was made
+  against. The editor records the whole catalogue when a pack is created and,
+  on every save, writes `source_keys` plus the keys the pack translates, never
+  the whole catalogue; "New since" is the current keys outside it, so a new key
+  stays listed until translated. A pack without it (hand-written, older) has
+  the filter disabled. At most 20000 entries; non-strings are dropped.
 - `name` is 1 to 48 characters; `lang.json` is at most 512 KB unzipped.
 
 ## 2. Text is the dangerous part
