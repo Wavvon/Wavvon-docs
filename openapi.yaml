@@ -765,6 +765,13 @@ components:
         lan_mode: { type: boolean }
         lan_tls: { type: string, description: Omitted unless set. }
         lan_fingerprint: { type: string, description: Omitted unless set. }
+        created_at:
+          type: integer
+          format: int64
+          description: >-
+            When the hub was created, unix seconds. Recorded once; for a hub
+            that predates the field it is the earliest timestamp the database
+            holds. Omitted when unknown (capability `hub.createdat`).
         timezone: { type: string, description: Omitted unless set. }
         birthdays_enabled: { type: boolean }
         max_attachment_bytes: { type: integer, format: int64 }
