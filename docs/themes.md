@@ -117,9 +117,13 @@ server who uses it.
   gallery. Installed themes live on the device and in the full backup;
   syncing them through the home hub comes later. Skins saved today are not
   migrated (alpha: no client data migrations).
-- **The hub owner** uploads a theme in the admin panel. The hub validates it
-  with the same rules, stores it and serves it publicly at a URL that carries
-  its hash, so browsers cache it for good and a change arrives at once. The
+- **The hub owner** keeps a collection of themes in the admin panel and marks
+  one **in use** (see the decision "A hub keeps several themes, and wears one"
+  in [decisions.md](decisions.md)). The hub validates each with the same
+  rules and stores it. The one in use is served publicly at a URL that
+  carries its hash, so browsers cache it for good and a change arrives at
+  once; deleting it leaves the hub with none in use, and members see the
+  default. The
   client served by that hub applies it before first paint; the user build
   applies it while that hub is open if the user turns that on. **The user's
   own choice always wins** over the hub's default. A hub that publishes
