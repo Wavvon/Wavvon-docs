@@ -50,12 +50,15 @@ A `.wavvonlang` file is a zip with `lang.json` at its root and nothing else.
   carries after §2's filter.
 - **`client_version`** names the release the pack was made against, for the
   editor's "New since" label.
-- **`source_keys`** lists the translatable English keys the pack was made
-  against. The editor records the whole catalogue when a pack is created and,
-  on every save, writes `source_keys` plus the keys the pack translates, never
-  the whole catalogue; "New since" is the current keys outside it, so a new key
-  stays listed until translated. A pack without it (hand-written, older) has
-  the filter disabled. At most 20000 entries; non-strings are dropped.
+- **`source_keys`** lists the translatable English keys the pack knew
+  about but has not translated; a translated key is known from `strings`.
+  The editor records every key when a pack is created and, on every save,
+  writes the known keys still untranslated: a translated key leaves the list,
+  a key taken back to English returns to it, and a key the pack never knew is
+  never added. "New since" is the current keys in neither the list nor
+  `strings`, so a new key stays listed until translated. A fully translated
+  pack carries an empty list; a pack without the field (hand-written, older)
+  has the filter disabled. At most 20000 entries; non-strings are dropped.
 - `name` is 1 to 48 characters; `lang.json` is at most 512 KB unzipped.
 
 ## 2. Text is the dangerous part
