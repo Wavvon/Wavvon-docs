@@ -240,7 +240,6 @@ components:
             properties:
               channel: { type: string }
               members: { type: array, items: { type: string } }
-        invite_url: { type: string }
     SignedMemberChange:
       type: object
       description: >-
