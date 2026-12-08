@@ -2,9 +2,9 @@
 
 **Status: built** (2026-11-17): user install (Wavvon-clients#409), hub packs
 and default language (Wavvon-server#401, Wavvon-clients#410), directory
-listings (Wavvon-discovery#30). Not yet: installing from the directory inside
-the client, and syncing installed packs through the home hub (it comes with
-themes). Rationale in [decisions.md](decisions.md), "Language packs ride the
+listings (Wavvon-discovery#30), the in-client gallery with try / keep /
+discard (Wavvon-clients#656, 2026-12-08). Not yet: syncing installed packs
+through the home hub (it comes with themes). Rationale in [decisions.md](decisions.md), "Language packs ride the
 theme mechanism, with the security strings locked".
 
 > **Changed (2026-12-07):** the hub's default language is removed
