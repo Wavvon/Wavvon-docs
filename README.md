@@ -20,7 +20,7 @@ Looking for an open-source, self-hostable alternative to Discord or
 TeamSpeak? See the [feature comparison](COMPARISON.md) for how Wavvon
 stacks up — including its honest limitations.
 
-![Joining a Wavvon hub: create an identity, join, start chatting — in seconds, with no signup](assets/join-flow.gif)
+![A tour of Wavvon: live chat with reactions and events, joining a voice room, switching between hubs, and restyling the whole app in the theme editor](assets/tour.gif)
 
 ![A Wavvon community: pinned hubs in the top bar, channels with who is in voice, members grouped by role with what they are doing](assets/screenshot-channel.png)
 
