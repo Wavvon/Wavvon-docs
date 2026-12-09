@@ -6,6 +6,60 @@ the top. This file holds the most recent entries; older ones are
 relocated verbatim to [decisions-archive.md](decisions-archive.md)
 so this file stays small enough to read whole.
 
+## Notifications are kept by the community hub, counted on its tab, and listed in Activity
+
+**Decision** (2026-12-09, with the user, while closing the web/desktop parity
+audit): every community hub keeps, per member, the notifications addressed to
+them: a mention by name, a reply to their message, and (new) a mention of a
+role they hold or of `@everyone`. `GET /notifications` lists them newest first
+in the usual array-plus-cursor dialect, and `GET /channels/unread` gains a
+per-channel `mention_count`. A notification is read when the member's read
+marker for its channel has passed it, so there is no second read state and
+every device agrees. Rows go with their message, with the membership (the
+`exit.rs` cleanup), and after 30 days. Capability `notifications.inbox`.
+
+The clients show it in three places, identical on web and desktop:
+
+- **Counts, as Discord does.** A red number on a channel, a hub tab, a folder
+  and "Hubs · N" counts only mentions and replies; messages that are not for
+  you show a white dot with no number. The rule of 2026-11-03 holds: a
+  notification is counted in exactly one place in the bar, so the new
+  Activity button carries no number of its own.
+- **Activity**, a fixed button beside the DMs button: one list across every
+  hub, filtered by all / mentions / replies and by unread, with "mark all
+  read". A hub that does not answer is named in the list with a retry, never
+  dropped in silence.
+- **A summary at start**, when anything arrived while the client was closed:
+  a Windows notification on desktop, a browser notification on web when
+  permitted and an in-app notice otherwise.
+
+The design is the canvas "Wavvon — notifiche: numeri sugli hub e pannello
+Attività" (claude.ai artifact, private to the maintainer).
+
+**Why.** A desktop client that is closed hears nothing, and neither does a
+browser that is not running; Web Push only narrows the gap. Discord and Slack
+close it by fetching what was missed at start. Today the client keeps the
+"there is a mention" mark in memory, built from live events only: after a
+reload or a restart a hub shows its unread count and loses the fact that
+somebody asked for you.
+
+**Alternatives.** *Queue them on the home hub*: mentions and replies are
+community state, and the two-axis rule keeps them on the hub where the message
+lives; forwarding them home would ship a member's activity to a second server.
+*Close-to-tray and autostart on desktop instead*: real-time delivery while the
+app runs, still nothing after a quit; it stays a possible later addition, no
+longer the fix. *Only the Activity list*: the user rejected it, because the
+per-hub numbers are where people look. *A number on Activity too*: counts the
+same mention twice in one bar.
+
+**Tradeoff.** One table and a fan-out at send time on each hub, bounded by
+the members a message names; a client asks every joined hub at start, which it
+already does for unread counts. Role and `@everyone` mentions are a feature of
+their own: a role is mentionable only when the admin marks it so, and
+`@everyone` needs a permission, or any member could ping a whole hub.
+
+**Outcome.** Wavvon-server and Wavvon-clients issues.
+
 ## A hub keeps several themes, and wears one
 
 **Decision** (2026-12-07, with the user, while designing the theme editor,
