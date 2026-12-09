@@ -4,8 +4,10 @@
 > UI built; the game-SDK surface below is not. The UI is the **room map**
 > (Wavvon-clients#375, `packages/ui` `VoiceRoomMap`): someone with
 > `channels.manage` turns it on for a voice room, which creates one 2D
-> `linear` zone with `max_radius` 60 over a 0..100 square, and everyone in
-> the room clicks it, or uses the arrow keys, to stand somewhere. The
+> `step` zone over a 0..100 square: full volume within 25, fading to
+> silence at 100 (Wavvon-clients#678). Each client places its own user at
+> an arrival spot around the centre, spread by key, and everyone drags
+> themselves, or uses the arrow keys, to move. The
 > program surface waits for voice in the SDKs ([sdk.md](sdk.md) §8): the
 > hub takes positions only from a member in voice. What differs from this
 > design: zones need `channels.manage` (it absorbed `manage_voice`), with
