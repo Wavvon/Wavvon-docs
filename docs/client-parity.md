@@ -107,7 +107,7 @@ real pin. Covered by `e2e/live/55`.)*
   vector added) — DM crypto is at full parity; both interop directions
   are vector-pinned across the two test suites.
 
-- Soundboard ponytail ceilings: linear resampler, one-clip-at-a-time.
+- Soundboard ceilings: linear resampler, one-clip-at-a-time.
   ~~played-attribution chip not wired on desktop~~ — fixed 2026-08-08 (see
   "Desktop WS event gap class" below).
 - Web camera *mid-call* device switching reuses the disable/enable

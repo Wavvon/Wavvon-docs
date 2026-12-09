@@ -143,7 +143,7 @@ Reuses the **already-shipped hub signaling** that was specified for
     `SK`/`salt`) and re-offers — the departed member cannot decrypt
     future audio.
   - *Unknown `(sender, key_id)` on receive*: drop the packet.
-    <!-- ponytail: no key re-request message; worst case is silence-until-
+    <!-- No key re-request message; worst case is silence-until-
     next-rotation after a lost WS frame (TCP ⇒ ~never). Add a re-request
     message if it ever shows up in practice. -->
 
