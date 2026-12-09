@@ -6,6 +6,27 @@ the top. This file holds the most recent entries; older ones are
 relocated verbatim to [decisions-archive.md](decisions-archive.md)
 so this file stays small enough to read whole.
 
+## Whispers: a short toast, the history in Activity
+
+**Decision** (2026-12-10, user request after seeing the whisper inbox on
+desktop): an inbound whisper shows a short toast ("X is whispering to you")
+that goes away by itself, and the record of it ("X whispered to you · 4 min
+ago") is an entry in the Activity panel. The fixed "Whispers" overlay goes.
+Whisper entries are made by the client from voice events, stay for the
+session only and never reach a hub; they carry no count on any tab, like
+the plain unread dot. This supersedes the inbox part of "Whisper round 2"
+below; its keybinds and the hub-enforced opt-out stand.
+
+*Alternative considered*: keep the overlay and auto-dismiss finished entries
+after five minutes — rejected: a second notification list beside Activity,
+and the point of the overlay (seeing a whisper you missed while away) is
+exactly what Activity is for. *Alternative*: store whispers on the hub with
+the other notifications — rejected: whispers are voice, nothing is kept of
+them, and a hub-side record would be a new log of who whispered to whom.
+
+**Tradeoff**: until Activity ships (clients #705) a missed whisper has only
+the toast. Outcome: built with #705.
+
 ## Notifications are kept by the community hub, counted on its tab, and listed in Activity
 
 **Decision** (2026-12-09, with the user, while closing the web/desktop parity
@@ -4200,7 +4221,8 @@ leave (pre-existing quirk vs web, fixed while touching the same code).
 **Decision** (2026-07-26, user request after trying whisper on web):
 three additions, web-first ([whisper.md](whisper.md) has the details):
 
-- **Whisper inbox** — inbound whispers land in a fixed overlay that
+- **Whisper inbox** (*superseded 2026-12-10 by "Whispers: a short toast,
+  the history in Activity"*) — inbound whispers land in a fixed overlay that
   persists until dismissed (live "is whispering" → "whispered you" +
   time). *Alternative considered*: transient toast — rejected, the whole
   point is catching a whisper you missed while alt-tabbed. Session-only
