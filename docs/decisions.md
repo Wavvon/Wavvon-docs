@@ -9,8 +9,11 @@ so this file stays small enough to read whole.
 ## Whispers: a short toast, the history in Activity
 
 **Decision** (2026-12-10, user request after seeing the whisper inbox on
-desktop): an inbound whisper shows a short toast ("X is whispering to you")
-that goes away by itself, and the record of it ("X whispered to you · 4 min
+desktop): an inbound whisper shows a toast ("X is whispering to you") for as
+long as the whisper lasts; when it stops, a thin bar along the toast's
+bottom edge drains over 2 seconds and the toast closes as it empties. One
+toast per whisperer; a whisper that resumes before the bar empties keeps
+the toast and refills the bar. The record of it ("X whispered to you · 4 min
 ago") is an entry in the Activity panel. The fixed "Whispers" overlay goes.
 Whisper entries are made by the client from voice events, stay for the
 session only and never reach a hub; they carry no count on any tab, like
