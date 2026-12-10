@@ -7051,6 +7051,58 @@ paths:
                   properties:
                     channel_id: { type: string }
                     unread_count: { type: integer, format: int64 }
+                    mention_count:
+                      type: integer
+                      format: int64
+                      description: |
+                        Of the unread, those addressed to the caller (mentions
+                        and replies). Capability `notifications.inbox`.
+
+  /notifications:
+    get:
+      operationId: listNotifications
+      summary: The caller's mentions and replies on this hub, newest first
+      description: |
+        Capability `notifications.inbox`. Only channels the caller can read
+        now are listed. A notification is read once the caller's read marker
+        for its channel has passed it (`POST /channels/{channel_id}/read`).
+        Rows go with their message, when the member leaves, and after 30 days.
+      tags: [Channels]
+      parameters:
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 500, default: 100 }
+        - name: cursor
+          in: query
+          description: The `id` of the last notification of the previous page.
+          schema: { type: string }
+        - name: unread
+          in: query
+          description: Only those the read marker has not passed.
+          schema: { type: boolean, default: false }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [id, kind, channel_id, channel_name, message_id, sender, excerpt, created_at, read]
+                  properties:
+                    id: { type: string }
+                    kind: { type: string, enum: [mention, reply] }
+                    channel_id: { type: string }
+                    channel_name: { type: string }
+                    message_id: { type: string }
+                    sender: { type: string }
+                    sender_name: { type: string, nullable: true }
+                    excerpt: { type: string, description: The first 200 characters of the message }
+                    created_at: { type: integer, format: int64, description: Unix milliseconds }
+                    read: { type: boolean }
+        "400": { description: The cursor is not a notification id }
+        "401": { description: No session }
 
   /channels/{channel_id}/read:
     post:
