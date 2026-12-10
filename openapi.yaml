@@ -5071,6 +5071,97 @@ paths:
       responses:
         "201": { description: Reaction applied }
 
+  /alliances/{alliance_id}/channels/{channel_id}/posts/{post_id}/reactions/{emoji}:
+    delete:
+      operationId: deleteAllianceChannelPostReaction
+      summary: Take back your reaction on a post in an alliance-shared forum channel
+      description: Capability `alliance.forumreactions`.
+      tags: [Alliances, Forum]
+      parameters:
+        - name: alliance_id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: channel_id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: post_id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: emoji
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "204": { description: Reaction removed }
+
+  /alliances/{alliance_id}/channels/{channel_id}/posts/{post_id}/replies/{reply_id}/reactions:
+    post:
+      operationId: createAllianceChannelReplyReaction
+      summary: React to a reply in an alliance-shared forum channel
+      description: Capability `alliance.forumreactions`.
+      tags: [Alliances, Forum]
+      parameters:
+        - name: alliance_id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: channel_id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: post_id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: reply_id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [emoji]
+              properties:
+                emoji: { type: string }
+      responses:
+        "201": { description: Reaction applied }
+
+  /alliances/{alliance_id}/channels/{channel_id}/posts/{post_id}/replies/{reply_id}/reactions/{emoji}:
+    delete:
+      operationId: deleteAllianceChannelReplyReaction
+      summary: Take back your reaction on a reply in an alliance-shared forum channel
+      description: Capability `alliance.forumreactions`.
+      tags: [Alliances, Forum]
+      parameters:
+        - name: alliance_id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: channel_id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: post_id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: reply_id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: emoji
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "204": { description: Reaction removed }
+
   # ── Lobby ─────────────────────────────────────────────────────────────────
 
   /lobby/status:
@@ -6208,6 +6299,107 @@ paths:
       responses:
         "201": { description: Reaction applied }
         "403": { description: Missing `messages.send` for the visitor on the channel }
+
+  /federation/forum/channels/{channel_id}/posts/{post_id}/reactions/{emoji}:
+    delete:
+      operationId: deleteFederationForumChannelPostReaction
+      summary: A peer hub takes back one of its users' reactions on a post
+      description: Removes only a reaction this same peer placed for this same user.
+      security: []
+      tags: [Federation, Forum]
+      parameters:
+        - name: channel_id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: post_id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: emoji
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [author_pubkey]
+              properties:
+                author_pubkey: { type: string }
+      responses:
+        "204": { description: Removed, or there was nothing of this peer's to remove }
+
+  /federation/forum/channels/{channel_id}/posts/{post_id}/replies/{reply_id}/reactions:
+    post:
+      operationId: createFederationForumChannelReplyReaction
+      summary: A peer hub adds one of its users' reactions to a reply
+      security: []
+      tags: [Federation, Forum]
+      parameters:
+        - name: channel_id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: post_id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: reply_id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [author_pubkey, emoji]
+              properties:
+                author_pubkey: { type: string }
+                emoji: { type: string }
+      responses:
+        "201": { description: Reaction applied }
+        "403": { description: Missing `messages.send` for the visitor on the channel }
+
+  /federation/forum/channels/{channel_id}/posts/{post_id}/replies/{reply_id}/reactions/{emoji}:
+    delete:
+      operationId: deleteFederationForumChannelReplyReaction
+      summary: A peer hub takes back one of its users' reactions on a reply
+      description: Removes only a reaction this same peer placed for this same user.
+      security: []
+      tags: [Federation, Forum]
+      parameters:
+        - name: channel_id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: post_id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: reply_id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: emoji
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [author_pubkey]
+              properties:
+                author_pubkey: { type: string }
+      responses:
+        "204": { description: Removed, or there was nothing of this peer's to remove }
 
   /metrics:
     get:
