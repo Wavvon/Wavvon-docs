@@ -240,19 +240,6 @@ components:
             properties:
               channel: { type: string }
               members: { type: array, items: { type: string } }
-    SignedMemberChange:
-      type: object
-      description: >-
-        The actor's signature over a group add or leave (wire-format.md, "Group DM member change").
-        Without it the change holds on this hub only; with it the hub carries the change to the
-        other members' hubs. Only on a hub advertising `dms.group.signedmembers`.
-      required: [issued_at, signature]
-      properties:
-        issued_at: { type: integer, format: int64, description: unix seconds }
-        signature: { type: string }
-        signer_cert:
-          allOf: [{ $ref: '#/components/schemas/SubkeyCert' }]
-          description: When the signing key is not the actor's own, the master-signed cert tying the two.
     UserInfo:
       type: object
       description: A member as listed by `GET /users`.
@@ -937,7 +924,7 @@ components:
 
     DmMessage:
       type: object
-      required: [id, conversation_id, sender, sender_name, content, created_at, attachments, delivery_failed, is_encrypted, encrypted_envelope, group_encrypted_envelope]
+      required: [id, conversation_id, sender, sender_name, content, created_at, attachments, delivery_failed, is_encrypted, encrypted_envelope]
       properties:
         id: { type: string }
         conversation_id: { type: string }
@@ -965,20 +952,6 @@ components:
             v: { type: integer }
             message_index: { type: integer, description: Omitted unless set. }
             prev_count: { type: integer, description: Omitted unless set. }
-            signer_cert: { type: object, description: Device subkey cert when a subkey signed. Omitted unless set. }
-        group_encrypted_envelope:
-          type: object
-          nullable: true
-          description: Group sender-key envelope (docs/wire-format.md).
-          required: [sender_pubkey, conv_id, sender_key_version, iteration, ciphertext_hex, nonce_hex, signature_hex]
-          properties:
-            sender_pubkey: { type: string }
-            conv_id: { type: string }
-            sender_key_version: { type: integer }
-            iteration: { type: integer }
-            ciphertext_hex: { type: string }
-            nonce_hex: { type: string }
-            signature_hex: { type: string }
             signer_cert: { type: object, description: Device subkey cert when a subkey signed. Omitted unless set. }
 
     Conversation:
@@ -1444,18 +1417,6 @@ components:
         description: { type: string }
         thumbnail_url: { type: string }
 
-    GroupEncryptedEnvelope:
-      type: object
-      required: [sender_pubkey, conv_id, sender_key_version, iteration, ciphertext_hex, nonce_hex, signature_hex]
-      properties:
-        sender_pubkey: { type: string }
-        conv_id: { type: string }
-        sender_key_version: { type: integer }
-        iteration: { type: integer }
-        ciphertext_hex: { type: string }
-        nonce_hex: { type: string }
-        signature_hex: { type: string }
-        signer_cert: { $ref: '#/components/schemas/SubkeyCert' }
 
     PollOption:
       type: object
@@ -1472,14 +1433,6 @@ components:
         hub_name: { type: string }
         joined_at: { type: integer, format: int64 }
 
-    SenderKeyRecipientBlob:
-      type: object
-      required: [recipient_pubkey, wrapped_key_hex, wrap_nonce_hex, iteration]
-      properties:
-        recipient_pubkey: { type: string }
-        wrapped_key_hex: { type: string }
-        wrap_nonce_hex: { type: string }
-        iteration: { type: integer }
 
     SubkeyCert:
       type: object
@@ -3116,7 +3069,10 @@ paths:
                 items: { $ref: '#/components/schemas/Conversation' }
     post:
       operationId: createConversation
-      summary: Create a DM conversation
+      summary: Create a 1:1 DM conversation
+      description: >-
+        Direct messages are 1:1 only: `members` holds exactly one other key, and any
+        other count is refused with 400 (decisions.md, "Direct messages are 1:1 only").
       tags: [DMs]
       requestBody:
         required: true
@@ -3191,7 +3147,6 @@ paths:
                 content: { type: string }
                 attachments: { type: array, items: { $ref: '#/components/schemas/Attachment' } }
                 encrypted_envelope: { $ref: '#/components/schemas/EncryptedDmEnvelope' }
-                group_encrypted_envelope: { $ref: '#/components/schemas/GroupEncryptedEnvelope' }
                 plaintext_signature:
                   type: string
                   description: >-
@@ -5854,7 +5809,6 @@ paths:
                 signature: { type: string }
                 created_at: { type: integer, format: int64 }
                 encrypted_envelope: { $ref: '#/components/schemas/EncryptedDmEnvelope' }
-                group_encrypted_envelope: { $ref: '#/components/schemas/GroupEncryptedEnvelope' }
                 sender_hub_url: { type: string }
                 signer_cert: { $ref: '#/components/schemas/SubkeyCert' }
                 mirror: { type: boolean }
@@ -5862,42 +5816,6 @@ paths:
         "200":
           description: OK
 
-  /federation/dm-member-change:
-    post:
-      operationId: createFederationDmMemberChange
-      summary: Receive a signed group membership change from a peer hub
-      description: >-
-        The actor's signature over `wavvon/dm-member-change/v1` (see
-        wire-format.md). Applied only for a group this hub holds, from an
-        actor already on its roster, removing nobody but the actor, and only
-        when newer than the last change applied for that member; an older
-        one answers 200 and changes nothing. A conversation this hub has
-        never seen also answers 200: its first DM brings the current roster.
-      tags: [Federation]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [conversation_id, actor, issued_at, signature]
-              properties:
-                conversation_id: { type: string }
-                actor: { type: string }
-                added: { type: array, items: { type: string } }
-                removed: { type: array, items: { type: string } }
-                issued_at: { type: integer, format: int64, description: unix seconds }
-                signature: { type: string }
-                signer_cert:
-                  allOf: [{ $ref: '#/components/schemas/SubkeyCert' }]
-                  description: >-
-                    When the signing key is not the actor's own, the master-signed cert tying the
-                    two.
-      responses:
-        "200": { description: "Applied, or nothing to apply" }
-        "400": { description: "Not a group, empty change, or issued_at in the future" }
-        "401": { description: Signature or signer_cert does not hold for the actor }
-        "403": { description: "Actor not on the roster, or removing someone else" }
 
   /federation/alliance-invite:
     post:
@@ -11186,111 +11104,6 @@ paths:
       responses:
         "204": { description: No content — idempotent if stream already gone }
 
-  # ── Group DM membership / sender keys ─────────────────────────────────────
-
-  /conversations/{conversation_id}/members:
-    post:
-      operationId: createConversationMember
-      summary: Add a member to a group conversation (members only; not 1-on-1 DMs)
-      tags: [DMs]
-      parameters:
-        - name: conversation_id
-          in: path
-          required: true
-          schema: { type: string }
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [public_key]
-              properties:
-                public_key: { type: string }
-                signed: { $ref: '#/components/schemas/SignedMemberChange' }
-      responses:
-        "204":
-          description: No content
-
-  /conversations/{conversation_id}/members/{pubkey}:
-    delete:
-      operationId: deleteConversationMember
-      summary: Leave a group conversation (callers may only remove themselves)
-      tags: [DMs]
-      parameters:
-        - name: conversation_id
-          in: path
-          required: true
-          schema: { type: string }
-        - name: pubkey
-          in: path
-          required: true
-          schema: { type: string }
-      requestBody:
-        required: false
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/SignedMemberChange"
-      responses:
-        "204":
-          description: No content
-
-  /conversations/{conversation_id}/sender-keys:
-    get:
-      operationId: listConversationSenderKeys
-      summary: Fetch wrapped group sender keys addressed to the caller
-      tags: [DMs]
-      parameters:
-        - name: conversation_id
-          in: path
-          required: true
-          schema: { type: string }
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  type: object
-                  properties:
-                    sender_pubkey: { type: string }
-                    sender_key_version: { type: integer, format: int64 }
-                    iteration: { type: integer, format: int64 }
-                    wrapped_key_hex: { type: string }
-                    wrap_nonce_hex: { type: string }
-                    created_at: { type: integer, format: int64 }
-    put:
-      operationId: setConversationSenderKeys
-      summary: Distribute the caller's group sender key (group conversations only)
-      tags: [DMs]
-      parameters:
-        - name: conversation_id
-          in: path
-          required: true
-          schema: { type: string }
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [sender_key_version, recipients, signature_hex]
-              properties:
-                sender_key_version: { type: integer }
-                recipients: { type: array, items: { $ref: '#/components/schemas/SenderKeyRecipientBlob' } }
-                signature_hex: { type: string, description: Ed25519 signature over canonical bytes }
-                signer_cert:
-                  allOf: [{ $ref: '#/components/schemas/SubkeyCert' }]
-                  description: >-
-                    Present when a paired device's subkey signed the distribution. The signature is
-                    then checked against signer_cert.subkey_pubkey, and the cert's master against
-                    the authenticated session. Absent means the canonical key signed for itself.
-      responses:
-        "204":
-          description: No content
 
   # ── DM block set ──────────────────────────────────────────────────────────
 

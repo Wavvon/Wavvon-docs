@@ -3,8 +3,7 @@
 Canonical byte-level reference for every signed binary envelope produced by
 the `identity` crate (`crates/identity/src/wire.rs` in Wavvon-server). This spec
 spans three feature areas: multi-device identity (SubkeyCert, Pairing*,
-RevocationEntry, HomeHubList), E2E encrypted DMs (EncryptedDmEnvelope,
-GroupEncryptedEnvelope, group key distribution), and identity verification
+RevocationEntry, HomeHubList), E2E encrypted DMs (EncryptedDmEnvelope), and identity verification
 (DhKeyRecord, PublicHubProfile, SignedPrefsBlob).
 
 Client implementations **must** reproduce these exact byte sequences to
@@ -374,79 +373,6 @@ signature (master):
 
 ---
 
-### GroupEncryptedEnvelope
-
-Signing bytes for a group E2E encrypted DM (sender-key scheme). Signed
-by the sender's Ed25519 identity key.
-
-```
-prefix            : "wavvon/group-dm-ciphertext/v1\0"   (30 bytes incl. NUL)
-conv_id           : write_str(conv_id)
-sender_key_version: write_str(decimal string of u32)
-iteration         : write_str(decimal string of u32)
-ciphertext_hex    : write_str(ciphertext_hex)
-nonce_hex         : write_str(nonce_hex)
-```
-
-Note: `sender_key_version` and `iteration` are length-prefixed
-**decimal strings** (e.g. `1` → `01000000 31`), not raw integers.
-
-**Test vector** — conv_id = `"conv123"`, sender_key_version = 1,
-iteration = 2:
-
-```
-signing_bytes:
-  776176766f6e2f67726f75702d646d2d636970686572746578742f7631000700
-  0000636f6e763132330100000031010000003214000000363336393730363836
-  3537323734363537383734180000003031303230333034303530363037303830
-  39306130623063
-
-signature (master):
-  d2788d4211a7fae57b17eae2cb74b56bd8a587ee9a9a57fd1ff0f048d0a86e25
-  6786bbdbc486f7754a6dac4975c2b25a2f9b0a7c73c288056e4b4938d6878b07
-```
-
----
-
-### Sender-key distribution (PushSenderKeyRequest)
-
-Signing bytes for a group sender-key distribution push. Signed by the
-sender's Ed25519 identity key.
-
-```
-prefix            : "wavvon/group-key-dist/v1\0"   (25 bytes incl. NUL)
-conv_id           : write_str(conv_id)
-sender_key_version: write_str(decimal string of u32)
-per recipient     : write_str(recipient_pubkey)
-                    write_str(wrapped_key_hex)
-```
-
-Recipients are sorted by `recipient_pubkey` (byte-wise ascending)
-before encoding, so the signature is independent of submission order.
-There is **no count prefix** before the recipient list.
-
-**Test vector** — conv_id = `"conv123"`, sender_key_version = 1,
-recipients supplied unsorted as
-`[(subkey_pub, "55667788"), (master_pub, "11223344")]`
-(canonical sort puts `master_pub` first):
-
-```
-signing_bytes:
-  776176766f6e2f67726f75702d6b65792d646973742f76310007000000636f6e
-  7631323301000000314000000037396235353632653866653635346639343037
-  3862313132653861393862613739303166383533616536393562656437653065
-  3339313062616430343936363408000000313132323333343440000000653766
-  3136326131306265633535396166656131393565346463653834623639353638
-  6435643263623039363365623434366330363835653262313766326630080000
-  003535363637373838
-
-signature (master):
-  b3edd408f6a0700da3a9445be38cc6de2dcee4a927049b98e9f423e9654ee0b9
-  c6adf9ff9ff4364f8ccd4f629d672b0c9cb517a0bb5b4e4de200f8a66f88fd04
-```
-
----
-
 ### Voice sender-key wrap (voice-transport-v2)
 
 Not a signed envelope — an AEAD construction (sender authenticity comes
@@ -498,7 +424,7 @@ ctr=7, ts=5000:
   f12e9fffa9ba4fb471ca80882171360024
 ```
 
-### E2E DM encryption (dm_key_v1, dr_session, group_ratchet, group_key_wrap)
+### E2E DM encryption (dm_key_v1, dr_session)
 
 Not signed envelopes: the key derivations and AEAD behind the DM envelopes
 above. Canonical impl: `crates/identity/src/dm.rs` (Wavvon-server); scheme in
@@ -513,11 +439,6 @@ dr_session     rk0   = HKDF(X25519(static, static), salt=conv_id, info="wavvon/d
                KDF_RK(rk, dh) = HKDF(ikm=dh, salt=rk, info="wavvon/dr-rk/v2", 64) -> (rk', ck)
                KDF_CK(ck)     = HKDF(ikm=ck, no salt, info="wavvon/dr-ck-step/v2", 64) -> (mk, ck')
                nonce          = HKDF(ikm=mk, no salt, info="wavvon/dr-nonce/v2", 12)
-group_ratchet  msg_key  = HKDF(ck, salt=iteration_be[4], info="wavvon/group-msg/v1")
-               next_ck  = HKDF(ck, salt=iteration_be[4], info="wavvon/group-chain/v1")
-               nonce    = 0[8] || iteration_be[4]
-group_key_wrap key  = HKDF(X25519(me, member), salt=conv_id, info="wavvon/group-key-dist/v1")
-               plaintext = chain_key[32] || iteration_be[4]   (36 bytes)
 ```
 
 The initiator's first sending chain is `KDF_RK(rk0, X25519(eph, their static))`;
@@ -526,8 +447,7 @@ then seeds its own sending chain with a fresh ratchet key. The vectors in
 `wire-vectors.json` carry the fixed inputs (seeds, ephemeral scalars, nonces,
 plaintext) and every intermediate key and ciphertext: `dm_key_v1` (`key`,
 `ciphertext`), `dr_session` (`rk0` through `reply_step_ckr`: message 0, the
-reply, and the initiator's DH-ratchet step on it), `group_ratchet` (iteration 2)
-and `group_key_wrap`.
+reply, and the initiator's DH-ratchet step on it).
 
 ---
 
@@ -670,34 +590,6 @@ signing bytes:
   776176766f6e2f6665646572617465642d646d2f76310006000000636f6e762d3102000000646d0600000068c3a96c6c6f
 signature:
   19cb16f7d84ee382ee5d2b01ac60e340b6011fe912a733f10b53785ce555e5844e4a49eab1f44fd5543c4a0d5b3a5efdc227bb02ced6c72705c9de15f5e49a0a
-```
-
-### Group DM member change
-
-```
-prefix          : "wavvon/dm-member-change/v1\0"   (27 bytes incl. NUL)
-conversation_id : write_str(conversation_id)
-actor           : write_str(actor)          canonical pubkey of who made the change
-added           : write_str_vec(added)
-removed         : write_str_vec(removed)
-issued_at       : write_u64_le(issued_at)   unix seconds
-```
-
-Signed by the actor and sent as `signed` with `POST /conversations/{id}/members`
-(an add) or as the body of `DELETE /conversations/{id}/members/{pubkey}` (a
-leave), with `signer_cert` when the signing key is not the actor's own. The
-hub carries it to every other member's hub at `POST /federation/dm-member-change`,
-which applies it only from an actor already on its roster, removes nobody but
-the actor, and ignores a change no newer than the last it applied for that
-member. Advertised as `dms.group.signedmembers`. Vector (`"conv-1"`,
-`"actor"`, added `["new-a", "new-b"]`, removed `[]`, `1_700_000_000`, master
-seed `0x01 … 0x20`):
-
-```
-signing bytes:
-  776176766f6e2f646d2d6d656d6265722d6368616e67652f76310006000000636f6e762d31050000006163746f7202000000050000006e65772d61050000006e65772d620000000000f1536500000000
-signature:
-  1a141f3f3d17e7aac9ecfb851df6d4cc4ea7d0dd46aa87658a21c4d53e2efd9290578d11f1dafcc51131325fe4e85de005e73e524bda4d2751d68b9e21b35b00
 ```
 
 ### Alliance voice grant

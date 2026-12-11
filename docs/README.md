@@ -48,7 +48,7 @@ had a "recently shipped" section, whatever this line used to claim):
 12. [gaming.md](gaming.md) — game distribution platform: tiers, registry, hub admin install + permissions, six-call SDK, farm-level games
 13. [multi-device.md](multi-device.md) — master+subkey identity, QR pairing protocol
     - [home-hub.md](home-hub.md) — personal-axis state: the home hub list, its replication, and DM canonicalization. Designation, device registry, revocations, pairing state, the encrypted prefs blob and DM mirror-forward are built; the canonical DM inbox the clients read from, and the friend list, are still design
-14. [e2e-encryption.md](e2e-encryption.md) — E2E encrypted DMs: X25519 from Ed25519 seed, static ECDH + AES-GCM, signed envelopes, group sender keys
+14. [e2e-encryption.md](e2e-encryption.md) — E2E encrypted DMs: X25519 from Ed25519 seed, static ECDH + AES-GCM, signed envelopes, Double Ratchet
     - [identity-recovery.md](identity-recovery.md) — recovery UX beyond the phrase: passphrase-wrapped `.wavvon-backup` export/import (Part 1) + per-hub recovery contacts (Part 2, vouch not auto-grant) + the rejected hub-hosted vault ([identity-vault.md](identity-vault.md) — kept as the analysis of what moving key material off-device costs, not as a plan)
     - [recovery-attestation.md](recovery-attestation.md) — completes recovery contacts: the split request/attest flow, the `recovery-attestation/v1` signed envelope, and the signature verification that makes the threshold real (shipped 2026-07-20; note which key signs — roster identity, not master)
     - [wire-format.md](wire-format.md) — canonical byte-level spec for all signed envelopes in the identity crate (multi-device + E2E DM + identity verification); test vectors for client implementors
@@ -91,7 +91,7 @@ had a "recently shipped" section, whatever this line used to claim):
 - [mini-app-bridge.md](mini-app-bridge.md) — **designed, not built**: the one thing a frame may ask its client, `wavvon:setVoicePosition` (own user, only in voice in the mini-app's room, the room map's send path, visible to the user)
 - [sdk.md](sdk.md) — **tier 1 published**: thin SDKs in TypeScript, Rust, Python, C#, Java, Go for any program that talks to a hub, a bot or a new client; mechanism, never policy; tier 1 is auth, REST generated from `openapi.yaml`, hub events, slash commands, webhooks, mini-apps; tier 2 starts with voice and E2E DMs; one shared JSON conformance suite owned by the identity crate
 - [sdk-voice.md](sdk-voice.md) — **designed, not built**: a program in a voice channel (radio, proximity): the join sequence, voice E2E with a published DH key, 20 ms Opus, pacing, positions, smoke test
-- [sdk-dm.md](sdk-dm.md) — **designed, not built**: E2E DMs for a program: the 1:1 (static and double-ratchet) and group envelopes to implement, the `wavvon-identity` functions the Rust SDK reuses, which vectors exist and which are missing
+- [sdk-dm.md](sdk-dm.md) — **designed, not built**: E2E DMs for a program: the 1:1 (static and double-ratchet) envelopes to implement, the `wavvon-identity` functions the Rust SDK reuses, which vectors exist and which are missing
 - [stickers.md](stickers.md) — **built 2026-11-01**: admin-managed sticker packs, and a personal collection kept on the home hub as a list without the images. When you send a sticker, the hub you post on fetches a deduplicated, origin-verified copy from the hub that published it, so a reader never contacts another hub. `stickers.packs.manage`, `stickers.external` and `stickers.moderate`, plus the stored-sticker admin page with hash blocking. There is deliberately no GIF feature (see decisions.md)
     - [sticker-storage.md](sticker-storage.md) — the hub side: normalize to WebP and then hash, dedup on the exact hash, two disk budgets (packs refuse additions at their cap; chat copies evict orphans and then least-recently-used ones, so a send is never refused), and every limit a hub setting with none per member
 - [attachments.md](attachments.md) — **built 2026-11-01** ([Wavvon-server#249](https://github.com/Wavvon/Wavvon-server/issues/249)): attachments leave the `messages` row for disk. One upload route and one table (the existing `POST /channels/{id}/upload`, folded), hub-computed SHA-256 with dedup, magic-byte sniffing, images re-encoded to WebP (EXIF gone) unless sent as a file, everything else (executables and SVG included) always a download under `nosniff` and a sandbox CSP, operator retention, a disk budget that expires the oldest attachments instead of refusing anyone, and the fix for encrypted-DM attachments travelling in the clear
@@ -140,7 +140,7 @@ Reading order is for learning the system end-to-end. This section is for
 - **Typing indicators (channel + DM)** — [client.md](client.md)
 - **Pin / unpin channels** — [client.md](client.md)
 - **Direct messages (federated outbox)** — [federation.md](federation.md), [data-model.md](data-model.md)
-- **E2E encrypted DMs (1:1 + group sender keys)** — [e2e-encryption.md](e2e-encryption.md)
+- **E2E encrypted DMs (1:1 only)** — [e2e-encryption.md](e2e-encryption.md)
 - **Friends (local + cross-hub via stored hub URL)** — [federation.md](federation.md)
 
 ### Voice (in `voice` channels; capability `channels.voice`)

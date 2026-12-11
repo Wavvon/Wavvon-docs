@@ -37,7 +37,7 @@ their WebTransport sessions).
 There's no persistent record of who was in voice when.
 
 ### DMs
-- `conversations`, `conversation_members` — 1:1 and group DM threads
+- `conversations`, `conversation_members` — 1:1 DM threads
 - `dm_messages` — local DM messages (both inbox and sent)
 - `dm_outbox` — pending outbound federated DMs (the worker drains this)
 

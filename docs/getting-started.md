@@ -112,7 +112,7 @@ You can instead set `WAVVON_OWNER_PUBKEY`, or run
 - **No telemetry.** The desktop app and hub server send no data to Wavvon HQ.
 - **No accounts.** Your identity is a local key pair; nothing is registered
   with a central authority.
-- **E2E encryption on DMs.** 1-to-1 DMs use a Double Ratchet; group DMs use
-  sender keys. The hub relays ciphertext only.
+- **E2E encryption on DMs.** DMs are 1:1 and use a Double Ratchet. The hub
+  relays ciphertext only.
 - **Hub data.** All community data lives on the hub operator's server.
   Choose a hub you trust, or run your own.

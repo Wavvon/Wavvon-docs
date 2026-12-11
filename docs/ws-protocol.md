@@ -697,7 +697,9 @@ Typing in a DM conversation (not echoed to the sender).
 | `typing` | boolean | |
 
 #### `dm_member_changed`
-Membership change; delivered to all members including the actor.
+A conversation was created; delivered to both members, the creator included.
+Direct messages are 1:1 only, so `added` holds the two members and
+`removed` is empty.
 
 | field | type | notes |
 |---|---|---|

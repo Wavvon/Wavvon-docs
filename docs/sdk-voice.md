@@ -291,6 +291,6 @@ An attenuation helper; a receive jitter buffer; video and screen share.
 
 DH pins live behind a small store interface (get, put). The SDK ships an
 in-memory default; a program that wants pins across restarts plugs in its own
-storage. The DM ratchet state uses the same store ([sdk-dm.md](sdk-dm.md) §5). Policy (AFK handling, what to do on a changed key beyond skipping,
+storage. The DM ratchet state uses the same store ([sdk-dm.md](sdk-dm.md) §4). Policy (AFK handling, what to do on a changed key beyond skipping,
 stereo or mono) is the program's: the SDK exposes events and mechanisms and
 decides nothing on its behalf.
