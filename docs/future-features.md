@@ -38,14 +38,20 @@ a member picked.
 
 ## Private calls without a hub channel
 
-Voice and group calls between people, outside any hub's voice channel —
-today voice exists only inside channels. Intent settled 2026-11-20; it waits
-on [voice-transport-v3.md](voice-transport-v3.md), whose transport port makes
-it an adapter: peer-to-peer WebRTC data channels between the callers (a mesh
-for small groups), the callers' home hubs carrying only the signaling, as they
-already carry DMs. To design: ringing and presence, group size before a mesh
-needs a relay, the relay fallback when two peers cannot connect directly, and
-key distribution reusing the voice sender keys.
+Voice calls between people outside any hub's voice channel: one to one, or a
+group. Today voice exists only inside channels. Intent settled 2026-11-20,
+narrowed 2026-12-11 with the removal of group DMs
+([decisions.md](decisions.md), "Direct messages are 1:1 only"): a call is
+**peer to peer only, between people who are online now**. The media goes
+directly between the callers (a WebRTC mesh); no hub relays it, and no hub
+holds the group: it exists while the call lasts and leaves nothing behind. Two
+peers who cannot connect directly cannot call each other: there is no relay
+fallback through a hub. It waits on [voice-transport-v3.md](voice-transport-v3.md),
+whose transport port makes it an adapter.
+
+To design: how callers find each other and exchange the connection offer with
+nothing passing through a hub, ringing and presence, the largest group a mesh
+carries, and key exchange between the callers.
 
 ## Games on the hub card
 

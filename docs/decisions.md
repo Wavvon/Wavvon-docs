@@ -39,10 +39,16 @@ SDK for a feature hubs already offer. *Alternative*: MLS (RFC 9420) —
 rejected: large private groups belong on a hub of their own, not on other
 people's hubs.
 
-**Tradeoff**: three or more people can no longer talk privately without a
-hub that hosts them; a private channel on any hub they share, or on one they
-run, is the answer. Outcome: decided, removal issues open on server, clients
-and the SDKs.
+Calls follow the same line (the user, the same day): a private call outside a
+hub's voice channel, one to one or a group, is peer to peer between people who
+are online, and nothing passes through a hub: no relay, no stored group, no
+fallback when a direct connection fails (future-features.md, "Private calls
+without a hub channel").
+
+**Tradeoff**: three or more people can no longer write to each other privately
+without a hub that hosts them; a private channel on any hub they share, or on
+one they run, is the answer. Outcome: done 2026-12-11 (Wavvon-server#578,
+Wavvon-clients#743, the six SDKs).
 
 ## Channel browse: what you see is yours, what you can read is the hub's
 
