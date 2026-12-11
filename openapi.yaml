@@ -7119,6 +7119,10 @@ paths:
                       type: string
                       nullable: true
                       description: The first 200 characters of the message this one answers; null when it is not a reply or that message is gone
+                    role_name:
+                      type: string
+                      nullable: true
+                      description: For kind `role`, the name of the caller's role the message mentions, while the caller still holds it
                     created_at: { type: integer, format: int64, description: Unix milliseconds }
                     read: { type: boolean }
         "400": { description: The cursor is not a notification id }
