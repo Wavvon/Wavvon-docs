@@ -371,6 +371,20 @@ components:
             The caller's own `voice.move_members` on this channel, resolved
             channel-scoped, so a move-destination picker can offer only the
             channels that will accept the move (events.md §7.1).
+        default_shown:
+          type: boolean
+          nullable: true
+          description: >-
+            Shown on arrival, as set on this row (channel-browse.md,
+            capability `channels.browse`). Null on a channel that inherits its
+            category's; a category always has a value.
+        shown:
+          type: boolean
+          description: >-
+            Whether the caller shows this channel in the sidebar: their own
+            choice, else the resolved default. Every readable channel is
+            listed either way; hiding is the client's rendering (capability
+            `channels.browse`).
 
     AllianceRoleEntry:
       type: object
@@ -1465,6 +1479,13 @@ components:
         label: { type: string }
         display_order: { type: integer, format: int64 }
         role_ids: { type: array, items: { type: string } }
+        channel_ids:
+          type: array
+          items: { type: string }
+          description: >-
+            Channels this choice shows to whoever picks it (capability
+            `channels.browse`). Applied at submit even when free text sends
+            the answers to review. Not on an application, and not a category.
 
     SurveyQuestionAdmin:
       type: object
@@ -2637,6 +2658,10 @@ paths:
                 banner_file_id: { type: string }
                 spawner_name_template: { type: string }
                 nsfw: { type: boolean }
+                default_shown:
+                  type: boolean
+                  nullable: true
+                  description: Shown on arrival. Absent or null on a channel inherits its category's; a category takes true when absent.
       responses:
         "201":
           description: Created
@@ -2700,6 +2725,13 @@ paths:
                   type: string
                   enum: [text, voice]
                   description: Switch between text and voice; both keep their chat.
+                default_shown:
+                  type: boolean
+                  nullable: true
+                  description: >-
+                    Shown on arrival (capability `channels.browse`). Null makes
+                    a channel inherit its category's; a category refuses null
+                    with 400. Needs channels.manage.
       responses:
         "200":
           description: OK
@@ -5243,6 +5275,13 @@ paths:
       description: |
         Choice answers auto-apply configured roles. Free-text answers route the
         user to pending approval. Returns the resulting approval state.
+
+        Channels a chosen answer maps to are shown at once, review or not.
+        Answering again (capability `channels.browse`) replaces the previous
+        answers: their channels give way to the new ones (the member's own
+        choices stay), roles the previous answers granted and these do not are
+        removed (never a role given by hand), and a member already approved
+        who answers with free text stays approved with their roles unchanged.
       tags: [Survey]
       requestBody:
         required: true
@@ -6962,10 +7001,53 @@ paths:
 
   # ── Unread counts ─────────────────────────────────────────────────────────
 
+  /channels/{channel_id}/visibility:
+    put:
+      operationId: setChannelVisibility
+      summary: Show or hide a channel for the caller
+      description: |
+        Capability `channels.browse` (channel-browse.md). The caller's own
+        choice, overriding what the hub shows on arrival. Hiding is a
+        preference, not a permission: the channel stays readable. Only a
+        channel the caller can read; a category is shown or hidden through its
+        channels.
+      tags: [Channels]
+      parameters:
+        - name: channel_id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [shown]
+              properties:
+                shown: { type: boolean }
+      responses:
+        "204": { description: Saved }
+        "400": { description: The id names a category }
+        "404": { description: No such channel, or one the caller cannot read }
+    delete:
+      operationId: resetChannelVisibility
+      summary: Back to what the hub shows on arrival
+      tags: [Channels]
+      parameters:
+        - name: channel_id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "204": { description: Cleared }
+        "400": { description: The id names a category }
+        "404": { description: No such channel, or one the caller cannot read }
+
   /channels/unread:
     get:
       operationId: listUnreadChannels
-      summary: Unread message counts for every visible channel
+      summary: Unread message counts for every channel the caller can read
       tags: [Channels]
       responses:
         "200":
@@ -6985,6 +7067,13 @@ paths:
                       description: |
                         Of the unread, those addressed to the caller (mentions
                         and replies). Capability `notifications.inbox`.
+                    shown:
+                      type: boolean
+                      description: |
+                        Whether the caller shows the channel (capability
+                        `channels.browse`). A hidden channel is reported so
+                        Browse channels can mark new activity, but adds
+                        nothing to the hub's total.
 
   /notifications:
     get:

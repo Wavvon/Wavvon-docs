@@ -5,7 +5,7 @@ they can read waits in **Browse channels** until they choose it there or the
 onboarding survey shows it to them. A channel a member cannot read is a
 different thing and stays one: that is a permission, opened by a role.
 
-**Status: designed 2026-12-11, not built.** Work:
+**Status: designed 2026-12-11; hub side built, clients in progress.** Work:
 [Wavvon-server#573](https://github.com/Wavvon/Wavvon-server/issues/573),
 [Wavvon-clients#737](https://github.com/Wavvon/Wavvon-clients/issues/737). Decision record: [decisions.md](decisions.md),
 "Channel browse: what you see is yours, what you can read is the hub's".
@@ -137,7 +137,10 @@ again from Browse channels ("Change my answers"):
   admin gave by hand is never removed by the survey, even when an answer also
   maps to it.
 - A resubmission with free text goes to review like the first one; until it
-  is decided, the previous roles stay.
+  is decided, the previous roles stay. A member already approved is not sent
+  back to pending: pending keeps someone out of the hub entirely, so they stay
+  in, and a moderator reads the new answers in the survey responses and
+  changes roles by hand.
 
 ## Notifications and counts
 
