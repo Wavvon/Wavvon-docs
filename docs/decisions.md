@@ -34,10 +34,11 @@ the member decrypts, so the survey could not apply its answers, and every
 client and SDK would have to filter counts itself. *Alternative*:
 self-assignable roles, unlocked from a button in Browse channels — rejected by
 the user in favour of the survey, so every role grant stays reachable from the
-survey editor or a moderator. *Alternative*: list every locked channel,
-disabled with its reason — rejected as a default: today a channel you cannot
-read never reaches the client, and an upgrade must not publish a hub's staff
-channel names. An operator opts each one in ("List when locked").
+survey editor or a moderator. *Alternative*: list locked channels in Browse
+channels, disabled with the role that opens them (all of them, or those an
+operator opts in) — rejected by the user: a channel you cannot read stays
+out of Browse channels as it is out of everything else, a deliberate
+exception to "disabled, not hidden", since listing it publishes its name.
 
 **Tradeoff**: a hidden channel is not private, and an operator can mistake one
 for the other; the admin switch says so beside it. Outcome: designed, issues

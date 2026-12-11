@@ -89,13 +89,11 @@ in a community is part of your membership there, like your roles.
   always there on a hub with `channels.browse`).
 - It lists every channel grouped by category, each with a Show / Hide switch
   and its topic. A whole category can be switched at once.
-- Channels the member **cannot read** are listed disabled, with the reason
-  ("needs the role Organizer") — the "disabled, not hidden" rule — **but only
-  the ones the operator chose to advertise**: a per-channel switch "List when
-  locked", default **off**. Today a channel you cannot read never reaches the
-  client, and an existing hub must not start publishing the names of its staff
-  channels because it upgraded. `GET /channels/locked` returns the advertised
-  ones: id, name, category, and the roles granting read.
+- Channels the member **cannot read** are not in it at all, as they are not
+  anywhere else today: the hub never sends them. This is a deliberate
+  exception to "disabled, not hidden" (decided 2026-12-11): a locked channel
+  is not an unavailable feature but something the hub keeps to those it
+  opened it for, and listing it would publish its name to everyone.
 - The channel the member is in stays in the sidebar until they leave it, even
   just hidden, so it does not vanish under them.
 - A hidden channel is reachable from a link, a search result or a
