@@ -35,6 +35,9 @@ design docs → the [wiki](docs/README.md).
 Decisions, not plans — here so the same proposal does not come back every few
 months. The reasoning lives in [decisions.md](docs/decisions.md).
 
+- **Group DMs** — removed 2026-12-11; direct messages are 1:1 only. A
+  group that wants privacy makes a channel on a hub, its own if need be
+  ([decisions.md](docs/decisions.md)).
 - **Maintain / converge the old Android client** — removed 2026-07-12;
   clean-slate rewrite if mobile is prioritized
   ([android-rewrite-notes.md](docs/android-rewrite-notes.md)).

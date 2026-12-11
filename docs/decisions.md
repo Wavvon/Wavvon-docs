@@ -6,6 +6,44 @@ the top. This file holds the most recent entries; older ones are
 relocated verbatim to [decisions-archive.md](decisions-archive.md)
 so this file stays small enough to read whole.
 
+## Direct messages are 1:1 only: group DMs are removed
+
+**Decision** (2026-12-11, the user): Wavvon drops group DMs. A direct
+message is a conversation between exactly two people; a group of people who
+want to talk privately makes a channel on a hub, their own if need be. Group
+conversations, their sender-key distribution, the add / leave endpoints, the
+federated member-change route and its outbox, and the `dms.group.*`
+capabilities go from the hub, the clients, the SDKs and the specs. Alpha
+rules apply: existing group conversations are deleted, not migrated, and a
+client shows none.
+
+This came out of Wavvon-clients#546 / Wavvon-server#501: a group's sender key
+was wrapped for whatever member list the reader's own hub served, and that
+list lived as one copy per member hub, each free to disagree or to lie. The
+1:1 half was already closed client-side (exactly one other member, pinned on
+first send). Closing the group half meant either a signed membership chain
+verified by every client, or moving the group into the clients.
+
+*Alternative considered*: keep the group on the hubs and have clients verify a
+signed chain of membership changes (root signed by the creator, each add by a
+current member, each leave by the leaver) — rejected by the user: the group
+stays an object the hubs hold, in as many copies as member hubs, with open
+questions about groups without a chain, foreign hubs that cannot produce one,
+and hub-initiated removals. *Alternative*: one custodian hub per group —
+rejected for the same reason, and it stops the group when that hub is down.
+*Alternative*: groups held by the clients, the hub a mailbox, membership
+changes as signed encrypted messages (Signal's first group design) —
+the user's preferred shape for groups, then dropped as well: it moves
+ordering of concurrent changes and multi-device state into every client and
+SDK for a feature hubs already offer. *Alternative*: MLS (RFC 9420) —
+rejected: large private groups belong on a hub of their own, not on other
+people's hubs.
+
+**Tradeoff**: three or more people can no longer talk privately without a
+hub that hosts them; a private channel on any hub they share, or on one they
+run, is the answer. Outcome: decided, removal issues open on server, clients
+and the SDKs.
+
 ## Channel browse: what you see is yours, what you can read is the hub's
 
 **Decision** (2026-12-11, with the user): a hub marks each channel (or
