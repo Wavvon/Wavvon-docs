@@ -34,6 +34,7 @@ self-hosted, for a reader who has not run one. Then read in this order:
 
 - [lobby-survey.md](lobby-survey.md) — security-level lobby, admission challenge, role questionnaire (built)
 - [join-forms.md](join-forms.md) — one form engine for the pre-join application a moderator reviews and the post-join onboarding survey (hub built)
+- [channel-browse.md](channel-browse.md) — channels shown on arrival, the rest in Browse channels or shown by a survey answer; hidden is a preference, locked is a permission (designed, not built)
 
 ### Built features (design docs)
 

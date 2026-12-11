@@ -6,6 +6,43 @@ the top. This file holds the most recent entries; older ones are
 relocated verbatim to [decisions-archive.md](decisions-archive.md)
 so this file stays small enough to read whole.
 
+## Channel browse: what you see is yours, what you can read is the hub's
+
+**Decision** (2026-12-11, with the user): a hub marks each channel (or
+category) "shown on arrival", default on. A member sees those plus the ones
+they choose in **Browse channels**, and may hide default ones too; the
+onboarding survey can map an answer to channels to show, beside the roles it
+already maps to. Showing is a preference and grants nothing, so a survey
+applies it even when free text sends the submission to review. Opening a
+channel the member cannot read stays a permission, granted by a role; the
+survey is the only way a member earns a role by choice. The member's
+exceptions to the default are stored **on the community hub**, per member,
+with their source (member or survey), and the survey can be answered again.
+Design: [channel-browse.md](channel-browse.md).
+
+This is an explicit exception to the two-axis rule, which puts personal
+preferences on the home hub. Which channels you follow in a community is
+argued to be part of your membership there, like your roles: the survey,
+which runs on the community hub, has to write it; the community hub computes
+unread counts and the notifications inbox and must leave hidden channels out;
+and the hub learns nothing it did not know, since it already sees what you
+read.
+
+*Alternative considered*: keep the shown set in the synced prefs blob, beside
+pinned channels — rejected: the community hub cannot write into a blob only
+the member decrypts, so the survey could not apply its answers, and every
+client and SDK would have to filter counts itself. *Alternative*:
+self-assignable roles, unlocked from a button in Browse channels — rejected by
+the user in favour of the survey, so every role grant stays reachable from the
+survey editor or a moderator. *Alternative*: list every locked channel,
+disabled with its reason — rejected as a default: today a channel you cannot
+read never reaches the client, and an upgrade must not publish a hub's staff
+channel names. An operator opts each one in ("List when locked").
+
+**Tradeoff**: a hidden channel is not private, and an operator can mistake one
+for the other; the admin switch says so beside it. Outcome: designed, issues
+open on server and clients.
+
 ## Whispers: a short toast, the history in Activity
 
 **Decision** (2026-12-10, user request after seeing the whisper inbox on
