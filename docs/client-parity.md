@@ -757,8 +757,8 @@ those in `AccountRoot` and `ManageAccountsTab`. The union would be mostly
 The returned keys line up (seven outright, three more differing only in name),
 but that flatters it: the two hooks sit at **different layers**. Web's
 encryption lives entirely in `platform/commands/dms.ts` and the hook is a
-state container; desktop keeps the whole decision tree inline — group vs 1:1,
-the `no_sender_key` retry, `fetch_dh_key`, `init_dr_session`. Converging the
+state container; desktop keeps the whole decision tree inline — the peer pin,
+`fetch_dh_key`, `init_dr_session`. Converging the
 send means first moving desktop's tree into its own command layer, which is a
 refactor of the DM path rather than a hoist. State, selection, loading and the
 WS arms would converge cheaply and save about as many lines as the shared hook
