@@ -6340,7 +6340,7 @@ paths:
               properties:
                 author_pubkey: { type: string }
       responses:
-        "204": { description: Removed, or there was nothing of this peer's to remove }
+        "204": { description: "Removed, or there was nothing of this peer's to remove" }
 
   /federation/forum/channels/{channel_id}/posts/{post_id}/replies/{reply_id}/reactions:
     post:
@@ -6409,7 +6409,7 @@ paths:
               properties:
                 author_pubkey: { type: string }
       responses:
-        "204": { description: Removed, or there was nothing of this peer's to remove }
+        "204": { description: "Removed, or there was nothing of this peer's to remove" }
 
   /metrics:
     get:
