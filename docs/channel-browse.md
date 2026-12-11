@@ -89,6 +89,10 @@ in a community is part of your membership there, like your roles.
   always there on a hub with `channels.browse`).
 - It lists every channel grouped by category, each with a Show / Hide switch
   and its topic. A whole category can be switched at once.
+- "Every channel" means every channel the member **can read**. A locked
+  channel joins the list the moment a role opens it to them, shown or not by
+  its own default (or by the survey answer that mapped it), and leaves it if
+  the role goes.
 - Channels the member **cannot read** are not in it at all, as they are not
   anywhere else today: the hub never sends them. This is a deliberate
   exception to "disabled, not hidden" (decided 2026-12-11): a locked channel
