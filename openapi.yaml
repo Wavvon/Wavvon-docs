@@ -630,6 +630,12 @@ components:
         permissions: { type: array, items: { type: string } }
         priority: { type: integer, format: int64 }
         display_separately: { type: boolean }
+        mentionable:
+          type: boolean
+          description: |
+            Members may mention it as `@Name` (the whole name,
+            case-insensitive), notifying its holders who can read the
+            channel. Capability `mentions.roles`.
         created_at: { type: integer, format: int64 }
         color: { type: string, nullable: true }
         icon: { type: string, nullable: true }
@@ -3547,6 +3553,7 @@ paths:
                 permissions: { type: array, items: { type: string } }
                 priority: { type: integer, format: int64 }
                 display_separately: { type: boolean }
+                mentionable: { type: boolean, default: false }
                 color: { type: string }
                 icon: { type: string }
                 category_id: { type: string }
@@ -3610,6 +3617,9 @@ paths:
                 permissions: { type: array, items: { type: string } }
                 priority: { type: integer, format: int64 }
                 display_separately: { type: boolean }
+                mentionable:
+                  type: boolean
+                  description: Refused on the built-in everyone role.
                 color: { type: string, nullable: true }
                 icon: { type: string, nullable: true }
                 category_id: { type: string, nullable: true }
@@ -7092,7 +7102,13 @@ paths:
                   required: [id, kind, channel_id, channel_name, message_id, sender, excerpt, created_at, read]
                   properties:
                     id: { type: string }
-                    kind: { type: string, enum: [mention, reply] }
+                    kind:
+                      type: string
+                      enum: [mention, reply, role, everyone]
+                      description: |
+                        Why it is addressed to the caller; one per message,
+                        the most personal reason. `role` and `everyone` need
+                        the capability `mentions.roles`.
                     channel_id: { type: string }
                     channel_name: { type: string }
                     message_id: { type: string }
@@ -7172,10 +7188,11 @@ paths:
       description: |
         Keyed by `endpoint` per identity: a second call updates the keys and
         the notify modes. The hub pushes a mention, a reply to the caller's
-        message or a DM while the caller has no socket open, is not in
-        `dnd`, and the channel (or the hub) is not `silent` in `notify`.
+        message, a mention of a role they hold or of `@everyone`, or a DM
+        while the caller has no socket open, is not in `dnd`, and the
+        channel (or the hub) is not `silent` in `notify`.
         The encrypted payload (RFC 8291) is only
-        `{hub, kind: mention|reply|dm, channel_id | conversation_id}`, never
+        `{hub, kind: mention|reply|role|everyone|dm, channel_id | conversation_id}`, never
         message text. The endpoint must be https and resolve to a public
         address unless the operator set `WAVVON_ALLOW_PRIVATE_WEBHOOKS`; a
         404 or 410 from the push service drops the subscription. At most 20
