@@ -53,6 +53,12 @@ To design: how callers find each other and exchange the connection offer with
 nothing passing through a hub, ringing and presence, the largest group a mesh
 carries, and key exchange between the callers.
 
+**On hold (2026-12-12).** The user is taking time to choose the strategy for
+private calls and anything beyond 1:1 DMs; nothing here is to be designed or
+built until then. One idea noted for that discussion: adding someone directly
+by sharing your own code, shown as a QR code to scan ("this is my code, add
+me"), the way LINE does.
+
 ## Games on the hub card
 
 A hub shows the games its community plays on its card, each with a name and an

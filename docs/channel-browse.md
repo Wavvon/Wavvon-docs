@@ -136,11 +136,10 @@ again from Browse channels ("Change my answers"):
   answers granted and the new ones do not, and adds the new ones. A role an
   admin gave by hand is never removed by the survey, even when an answer also
   maps to it.
-- A resubmission with free text goes to review like the first one; until it
-  is decided, the previous roles stay. A member already approved is not sent
-  back to pending: pending keeps someone out of the hub entirely, so they stay
-  in, and a moderator reads the new answers in the survey responses and
-  changes roles by hand.
+- Free text, first time or again, decides nothing: the survey runs after
+  joining, so it never sends anyone to review (Wavvon-server#580). The text
+  is there for moderators to read; the choices give their roles and show
+  their channels.
 
 ## Notifications and counts
 

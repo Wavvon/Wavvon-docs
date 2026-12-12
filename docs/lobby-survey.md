@@ -2,6 +2,16 @@
 
 Three interlocking onboarding features.
 
+> **Superseded (2026-12-12, Wavvon-server#580)**: the survey no longer
+> decides anything about admission. Since the application and the survey
+> were split ([decisions.md](decisions.md), "One form engine, two forms"),
+> the **application** is the form before joining, read by a moderator, and
+> the **survey** runs after joining. Submitting the survey never changes
+> `approval_status`; free text is stored for moderators to read and earns
+> nothing; the choices give their roles and show their channels whatever
+> else was answered. `next_state` is always `approved`. Passages below that
+> route free text to review describe the single form that came before.
+
 > **Behavior clarification (2026-07-05, server `a503ede`)**: role
 > auto-assignment from survey answers applies **only when every answered
 > question is multiple-choice**. If any answered question is free-text, the
@@ -455,7 +465,9 @@ approve/reject buttons.
   to a different role (or none). Putting the mapping on the question
   would force one role per question. Many-to-many via
   `survey_choice_roles` keeps it flexible.
-- **Free-text always implies manual review.** Even if an admin wants
+- **Free-text always implies manual review.** *(Superseded 2026-12-12: see
+  the note at the top; the application is where answers are reviewed.)*
+  Even if an admin wants
   free-text "just for vibes," the only sane default is review — the
   hub cannot mechanically decide if a free-text answer earns roles.
   Admins who want auto-only should use only choice questions; the UI
