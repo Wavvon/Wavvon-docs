@@ -98,6 +98,10 @@ Settings → Keybinds, so the sheet always shows what the keys do.
   anything with Ctrl, Alt or Cmd fire everywhere.
 - The editor refuses a binding another action holds and the ones the
   browser keeps (Ctrl+W, Ctrl+T, Ctrl+N); an action can be left with none.
+- One combination, one use (Wavvon-clients#748): the shortcuts, the
+  push-to-talk key (while push-to-talk is on) and the whisper keys are one
+  list, and every place that records keys refuses those another action
+  holds, naming it.
 - The overrides ride the synced prefs blob as the `wavvon.keybinds`
   setting, device-wide like the PTT key, on web and desktop alike.
 - `Esc`, `Enter` and the list arrows belong to whatever has focus and are
