@@ -5,7 +5,7 @@ they can read waits in **Browse channels** until they choose it there or the
 onboarding survey shows it to them. A channel a member cannot read is a
 different thing and stays one: that is a permission, opened by a role.
 
-**Status: designed 2026-12-11; hub side built, clients in progress.** Work:
+**Status: built 2026-12-12 on the hub and in both clients; SDKs to follow.** Work:
 [Wavvon-server#573](https://github.com/Wavvon/Wavvon-server/issues/573),
 [Wavvon-clients#737](https://github.com/Wavvon/Wavvon-clients/issues/737). Decision record: [decisions.md](decisions.md),
 "Channel browse: what you see is yours, what you can read is the hub's".
