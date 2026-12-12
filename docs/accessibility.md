@@ -81,6 +81,28 @@ The cheat-sheet (`Ctrl+/`) is a new lightweight modal listing all of
 the above. It is the discoverability surface — we don't document
 shortcuts in a separate help page.
 
+**Every app shortcut is rebindable** (Wavvon-clients#727), and the table
+above is now only the defaults (`Ctrl+K` is "search everywhere" and
+`Ctrl+P` the channel palette since the top bar landed). One table of
+actions and default bindings in `packages/ui/src/keybinds/keybinds.ts` is
+read by both apps' `useAppKeybinds` hooks, by the cheat-sheet and by
+Settings → Keybinds, so the sheet always shows what the keys do.
+
+- A binding is one to three keys held together, any keys, recorded from
+  the keys actually held. Keys are told apart by `KeyboardEvent.code`, so
+  keypad 1 and the 1 above the letters differ and a binding survives a
+  layout change; left and right modifiers count as one key.
+- A binding that types something (a letter, a digit, a keypad key, `/`)
+  does not fire in a text field, nor does one a text field answers itself
+  (Ctrl+A/C/V/X/Z/Y, with or without Shift). F-keys, media keys and
+  anything with Ctrl, Alt or Cmd fire everywhere.
+- The editor refuses a binding another action holds and the ones the
+  browser keeps (Ctrl+W, Ctrl+T, Ctrl+N); an action can be left with none.
+- The overrides ride the synced prefs blob as the `wavvon.keybinds`
+  setting, device-wide like the PTT key, on web and desktop alike.
+- `Esc`, `Enter` and the list arrows belong to whatever has focus and are
+  not rebindable.
+
 ### Focus management for modals
 
 Every modal must:
