@@ -4,6 +4,18 @@ Full historical record of shipped work, moved out of [ROADMAP.md](../ROADMAP.md)
 to keep the roadmap slim. Newest entries first. Forward-looking work lives in
 the roadmap; design rationale lives in [decisions.md](decisions.md).
 
+- **Screen share over WebRTC through the hub (2026-12-14)**: a sharer sends
+  each stream once to the hub, which forwards it to every viewer without
+  decoding it and asks the sharer for a keyframe when a viewer joins or loses
+  packets ([screen-share-sfu.md](screen-share-sfu.md)). It replaces the
+  WebM-chunk relay over the WebSocket, whose out-of-place chunks froze a live
+  for good (Wavvon-clients#486, #753, #761). The relay, its WebM replay, the
+  MSE player and `POST /screenshare/start` are removed; a hub without
+  `streams.webrtc` shows the share control disabled with the reason. On the
+  way out, a sharer whose socket closes now announces the end of its streams;
+  before, viewers kept the tile. Wavvon-server#592, #593;
+  Wavvon-clients#766, #767.
+
 - **Hub crest and hub card (2026-12-04)**: a hub can give its members a
   crest, drawn in an editor or uploaded, with one look per level of a linked
   badge; a member wears one crest on every hub, beside their name in

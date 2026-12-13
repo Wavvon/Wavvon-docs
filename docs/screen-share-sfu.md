@@ -1,7 +1,7 @@
 # Screen share v3: WebRTC through the hub as an SFU
 
-> **Status:** designed 2026-12-13, in progress (Wavvon-server#591,
-> Wavvon-clients#765). Replaces the transport of
+> **Status:** designed and shipped 2026-12-13/14 (Wavvon-server#592, #593;
+> Wavvon-clients#766, #767), unreleased. Replaced the transport of
 > [screen-share.md](screen-share.md) (WebM chunks relayed over the WebSocket)
 > and supersedes the peer-to-peer plan in
 > [screen-share-webrtc.md](screen-share-webrtc.md). What a member sees (the

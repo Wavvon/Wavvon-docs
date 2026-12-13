@@ -36,8 +36,11 @@ larger subsystem than byte relaying; hub egress stays what it is today. The
 hub still sees share media, as it did. A client meeting a hub without
 `streams.webrtc` cannot show its streams, the same break voice accepted when
 it left WebTransport. Programs lose `POST /screenshare/start` until an SDK
-publishes through its WebRTC adapter. **Outcome**: in progress
-(Wavvon-server#591, Wavvon-clients#765).
+publishes through its WebRTC adapter. **Outcome**: shipped 2026-12-14,
+unreleased: the hub forwards streams (Wavvon-server#592), the clients publish
+and view through it (Wavvon-clients#766), and the chunk relay is gone from
+both (Wavvon-server#593, Wavvon-clients#767). The live suite's decoded-frame
+specs pass on it.
 
 ## Private calls are withdrawn until the architecture is redesigned
 
