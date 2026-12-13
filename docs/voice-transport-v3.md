@@ -146,5 +146,6 @@ Unit suites cannot show that audio arrives. Each step is proven with:
 ## Not in scope
 
 **Private calls** (DM and group calls with no hub channel) are what this port
-makes possible: a peer-to-peer adapter where the callers' home hubs only carry
-signaling. Designed separately — see [future-features.md](future-features.md).
+would make possible as another adapter. The feature is withdrawn pending a
+redesign of its architecture ([decisions.md](decisions.md), "Private calls are
+withdrawn until the architecture is redesigned").

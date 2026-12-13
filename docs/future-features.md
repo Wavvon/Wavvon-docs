@@ -36,29 +36,6 @@ Aspetto), whether the choice is per hub and travels with the member's
 preferences on the home hub, and what happens when the hub deletes the theme
 a member picked.
 
-## Private calls without a hub channel
-
-Voice calls between people outside any hub's voice channel: one to one, or a
-group. Today voice exists only inside channels. Intent settled 2026-11-20,
-narrowed 2026-12-11 with the removal of group DMs
-([decisions.md](decisions.md), "Direct messages are 1:1 only"): a call is
-**peer to peer only, between people who are online now**. The media goes
-directly between the callers (a WebRTC mesh); no hub relays it, and no hub
-holds the group: it exists while the call lasts and leaves nothing behind. Two
-peers who cannot connect directly cannot call each other: there is no relay
-fallback through a hub. It waits on [voice-transport-v3.md](voice-transport-v3.md),
-whose transport port makes it an adapter.
-
-To design: how callers find each other and exchange the connection offer with
-nothing passing through a hub, ringing and presence, the largest group a mesh
-carries, and key exchange between the callers.
-
-**On hold (2026-12-12).** The user is taking time to choose the strategy for
-private calls and anything beyond 1:1 DMs; nothing here is to be designed or
-built until then. One idea noted for that discussion: adding someone directly
-by sharing your own code, shown as a QR code to scan ("this is my code, add
-me"), the way LINE does.
-
 ## Games on the hub card
 
 A hub shows the games its community plays on its card, each with a name and an

@@ -6,6 +6,24 @@ the top. This file holds the most recent entries; older ones are
 relocated verbatim to [decisions-archive.md](decisions-archive.md)
 so this file stays small enough to read whole.
 
+## Private calls are withdrawn until the architecture is redesigned
+
+**Decision** (2026-12-13, the user): private calls outside a hub's voice
+channel, one to one or a group, are no longer a planned feature. The entry
+in future-features.md is removed, together with the peer-to-peer-only shape
+settled on 2026-12-11 (below, "Calls follow the same line") and the idea of
+adding someone by sharing your own code as a QR. The user wants to redesign
+the architecture for private calls and anything beyond 1:1 DMs from scratch,
+and to plan that work when the next release cycle is organised.
+
+*Alternative*: keep the entry on hold with its settled shape — rejected: a
+shape kept on file reads as decided, and the redesign should not start from
+it.
+
+**Tradeoff**: nothing in the wiki says what a private call will be until the
+redesign lands; voice stays inside hub channels. **Outcome**: entry removed
+2026-12-13; nothing was built.
+
 ## Direct messages are 1:1 only: group DMs are removed
 
 **Decision** (2026-12-11, the user): Wavvon drops group DMs. A direct
@@ -38,6 +56,9 @@ ordering of concurrent changes and multi-device state into every client and
 SDK for a feature hubs already offer. *Alternative*: MLS (RFC 9420) —
 rejected: large private groups belong on a hub of their own, not on other
 people's hubs.
+
+> **Withdrawn 2026-12-13** — the paragraph on calls below no longer holds; see
+> "Private calls are withdrawn until the architecture is redesigned" above.
 
 Calls follow the same line (the user, the same day): a private call outside a
 hub's voice channel, one to one or a group, is peer to peer between people who
