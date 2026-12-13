@@ -6105,6 +6105,8 @@ paths:
   # alliance (`X-Wavvon-Alliance`) and the alliance roles its user holds
   # (`X-Wavvon-Alliance-Roles`, comma-separated ids); the owning hub computes
   # the visitor's permissions from "Alleati" plus those roles and nothing else.
+  # `X-Wavvon-Alliance-Member` names the user; a relayed forum read answers
+  # `me` on reactions for that key rather than for the calling hub.
 
   /federation/forum/channels/{channel_id}/posts:
     post:

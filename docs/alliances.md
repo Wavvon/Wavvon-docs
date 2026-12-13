@@ -552,6 +552,9 @@ apart:
   and on relayed calls (messages, forum, deletes) as `X-Wavvon-Alliance` and
   `X-Wavvon-Alliance-Roles` headers, which ride the hub's own authenticated
   session. The owning hub ignores any id its copy of the list does not hold.
+  The same calls name the member in `X-Wavvon-Alliance-Member`; the owning
+  hub answers `me` on forum reactions for that key, since a proxied reaction
+  is recorded under the member, never under the relaying hub.
   Ending a membership removes the holder rows.
 - **What a role may do is set by the channel's owner**, in
   `channel_alliance_overwrites`, through the same `PUT /channels/:id/permissions/:role_id`
