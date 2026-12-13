@@ -433,6 +433,42 @@ Stop receiving a stream opened with `stream_subscribe`.
 | `source_channel_id` | string | |
 | `stream_id` | string | |
 
+#### `stream_publish_offer`
+Carries one of the sender's streams to the hub over WebRTC
+([screen-share-sfu.md](screen-share-sfu.md)); hubs with `streams.webrtc`.
+Only the session that sent the stream's `screen_share_start` may send it.
+Send-only: one VP8 video line and, on a stream with `has_audio`, one Opus
+audio line. A second offer for the same stream replaces the first
+connection. Answered with [`stream_publish_answer`](#stream_publish_answer)
+or [`stream_rtc_error`](#stream_rtc_error).
+
+| field | type | notes |
+|---|---|---|
+| `stream_id` | string | the stream from `screen_share_start` |
+| `sdp` | string | the SDP offer |
+
+#### `stream_view_offer`
+Opens a stream for this session, receive-only (`streams.webrtc`). Allowed
+to whoever may read the stream's channel or join its voice, and for a
+room-only stream to the room. The hub asks the publisher for a keyframe when
+the connection comes up and whenever the viewer asks. A second offer from the
+same session for the same stream replaces the first connection. Answered with
+[`stream_view_answer`](#stream_view_answer) or
+[`stream_rtc_error`](#stream_rtc_error).
+
+| field | type | notes |
+|---|---|---|
+| `stream_id` | string | |
+| `sdp` | string | the SDP offer |
+
+#### `stream_view_close`
+Closes this session's viewer connection for a stream. Closing the WebSocket
+closes all of them; a stream that ends closes its connections on its own.
+
+| field | type | notes |
+|---|---|---|
+| `stream_id` | string | |
+
 ### Apps
 
 #### `resume`
@@ -1041,6 +1077,32 @@ Reply to `stream_list`.
 | field | type | notes |
 |---|---|---|
 | `streams` | array of [HubStreamInfo](#hubstreaminfo) | |
+
+#### `stream_publish_answer`
+The hub's SDP answer to [`stream_publish_offer`](#stream_publish_offer),
+with its ICE-lite candidates on the voice UDP port.
+
+| field | type | notes |
+|---|---|---|
+| `stream_id` | string | |
+| `sdp` | string | the SDP answer |
+
+#### `stream_view_answer`
+The hub's SDP answer to [`stream_view_offer`](#stream_view_offer).
+
+| field | type | notes |
+|---|---|---|
+| `stream_id` | string | |
+| `sdp` | string | the SDP answer |
+
+#### `stream_rtc_error`
+A stream offer refused (no such stream, no access, not the sending session)
+or one the hub could not answer. Nothing was opened.
+
+| field | type | notes |
+|---|---|---|
+| `stream_id` | string | |
+| `message` | string | human-readable |
 
 ### Mini-apps
 

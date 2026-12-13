@@ -76,7 +76,7 @@ records. `mime` and `transport` leave `screen_share_start`.
 | Client → hub | Hub → client | Meaning |
 |---|---|---|
 | `stream_publish_offer { stream_id, sdp }` | `stream_publish_answer { stream_id, sdp }` | The stream's sharer, from the session that started it, sends its media. Send-only: one VP8 video track, plus one Opus audio track when `has_audio`. |
-| `stream_view_offer { stream_id, source_channel_id?, sdp }` | `stream_view_answer { stream_id, sdp }` | A viewer opens a stream. Receive-only. The permission checks are today's `subscribe` (same channel) and `stream_subscribe` (a hub-wide live from another channel, `source_channel_id`). |
+| `stream_view_offer { stream_id, sdp }` | `stream_view_answer { stream_id, sdp }` | A viewer opens a stream, receive-only. Allowed to whoever may read the stream's channel or join its voice (the rule of today's hub-wide `stream_subscribe`, #282), and for a room-only stream to the room. A stream id names one stream wherever it is shared, so no channel is sent. |
 | `stream_view_close { stream_id }` | | The viewer closes it. |
 | | `stream_rtc_error { stream_id, message }` | An offer refused or a connection that failed. |
 
