@@ -6,6 +6,39 @@ the top. This file holds the most recent entries; older ones are
 relocated verbatim to [decisions-archive.md](decisions-archive.md)
 so this file stays small enough to read whole.
 
+## Screen share moves to WebRTC with the hub as an SFU
+
+**Decision** (2026-12-13, the user): screen shares stop travelling as
+`MediaRecorder` WebM chunks over the WebSocket. The sharer publishes each
+stream once to the hub over WebRTC, the hub forwards the RTP to each viewer
+without decoding it, and keyframes are requested on demand when a viewer
+joins or loses packets. Video is VP8, audio Opus. The chunk relay, the WebM
+replay, the MSE player and `POST /screenshare/start` are removed in the same
+release, behind the `streams.webrtc` capability. Design:
+[screen-share-sfu.md](screen-share-sfu.md).
+
+*Why now*: the chunk relay cannot recover from a chunk that arrives out of
+place. A viewer opening a stream late gets a replay the hub builds by parsing
+the WebM, live chunks race it, and each race found froze the picture for
+good (Wavvon-clients#486, #753, #761); the last is only contained by a viewer
+that restarts a stalled stream. The condition that justified v1 ("no media
+stack on the hub") stopped holding when voice moved to WebRTC on str0m.
+
+*Alternatives*: keep the chunk relay and keep fixing races — rejected, the
+transport has no notion of loss or keyframes, so the fixes never end.
+Peer-to-peer WebRTC (the plan in screen-share-webrtc.md) — rejected, the
+sharer uploads once per viewer, about 26 Mbps for ten viewers. Segmenting on
+the hub into HLS/CMAF — rejected, it means parsing or transcoding media on
+the hub and seconds of latency, wrong for a voice room.
+
+**Tradeoff**: the hub terminates DTLS and forwards RTP for every share, a
+larger subsystem than byte relaying; hub egress stays what it is today. The
+hub still sees share media, as it did. A client meeting a hub without
+`streams.webrtc` cannot show its streams, the same break voice accepted when
+it left WebTransport. Programs lose `POST /screenshare/start` until an SDK
+publishes through its WebRTC adapter. **Outcome**: in progress
+(Wavvon-server#591, Wavvon-clients#765).
+
 ## Private calls are withdrawn until the architecture is redesigned
 
 **Decision** (2026-12-13, the user): private calls outside a hub's voice

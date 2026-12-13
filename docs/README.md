@@ -67,7 +67,8 @@ had a "recently shipped" section, whatever this line used to claim):
 19. [accessibility.md](accessibility.md) — keyboard navigation, ARIA / screen-reader support, i18n strategy across desktop / web
 20. [forum.md](forum.md) — forum channel type: post-list variant, posts + reply threads, `forum.posts.create`/`forum.posts.manage` permissions, full-text search; §9 alliance federation (read-through proxy, owning hub authoritative — shipped 2026-07-19)
 21. [banner-channels.md](banner-channels.md) — banner channel type: full-width image rows in the hub sidebar (decorative chrome, hub-uploaded or external URL), drag-drop ordered like regular channels
-22. [screen-share-webrtc.md](screen-share-webrtc.md) — screen share v2: WebRTC P2P, hub as SDP/ICE signaler, optional TURN, v1-relay fallback floor, multi-sharer. **Built, then no longer used by any client** — screen share runs over the hub relay
+22. [screen-share-sfu.md](screen-share-sfu.md) — screen share v3: WebRTC through the hub as an SFU, keyframes on demand, VP8/Opus. **In progress**, replaces the chunk relay.
+23. [screen-share-webrtc.md](screen-share-webrtc.md) — screen share v2: WebRTC P2P, hub as SDP/ICE signaler, optional TURN, v1-relay fallback floor, multi-sharer. **Built, then no longer used by any client** — screen share runs over the hub relay
 23. [block-mute-ignore.md](block-mute-ignore.md) — user-level block / ignore / quiet-hours (DND): personal-axis prefs-blob state, client-side filtering, server-enforced DM block
 24. [discovery-v2.md](discovery-v2.md) — Wavvon-discovery enhancements: global search and the skin gallery remain; uptime tracking, farm browsing and aggregate analytics shipped and were removed 2026-08-28
 25. [invite-directory.md](invite-directory.md) — **designed, not built** — listing an identity that wants to be found and invited: one signed document for a person or a program, consent by publishing, and the open question of how the invite reaches them
@@ -158,7 +159,7 @@ Reading order is for learning the system end-to-end. This section is for
 - **Voice transport v2 (WebTransport + E2E, shipped 2026-08-07; transport being replaced by v3, E2E kept)** — [voice-transport-v2.md](voice-transport-v2.md)
 - **Cross-hub voice in alliance channels (shipped: hub 2026-08-22, web 2026-08-29)** — [alliances.md](alliances.md)
 - **Networked voice fix + voice encryption plan** (Phase 1 shipped; Phases 1.5/2 superseded by voice-transport-v2) — [voice-networking-design.md](voice-networking-design.md)
-- **Screen share** — [screen-share.md](screen-share.md) (hub relay, in use), [screen-share-webrtc.md](screen-share-webrtc.md) (v2 WebRTC, no longer used)
+- **Screen share** — [screen-share.md](screen-share.md) (hub relay, in use until v3 lands), [screen-share-sfu.md](screen-share-sfu.md) (v3 WebRTC through the hub, in progress), [screen-share-webrtc.md](screen-share-webrtc.md) (v2 peer-to-peer, superseded)
 - **Screen share unified modal (desktop, partly built)** — [screen-share-modal.md](screen-share-modal.md)
 
 ### Federation

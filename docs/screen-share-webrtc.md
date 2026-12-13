@@ -1,5 +1,8 @@
 # Screen Share Tier 2 — WebRTC Migration
 
+> **Superseded 2026-12-13** by [screen-share-sfu.md](screen-share-sfu.md):
+> shares move to WebRTC through the hub as an SFU, not peer to peer.
+
 > **Status: not used by any client.** Desktop's WebRTC path listened for
 > message names the hub never sent and was removed (Wavvon-clients#195);
 > web never had one. Both clients share over the v1 chunk relay, and the
