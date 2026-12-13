@@ -25,13 +25,6 @@ Upgrade: websocket
 - The token is checked with the same rules as HTTP requests: session expiry,
   revocation, approval status, and bans all apply. Failure rejects the upgrade
   with an HTTP error status before the WebSocket is established.
-- Optional `streams=on_request` (hubs advertising `screenshare.onrequest`):
-  stream bytes reach this connection only for streams it opened with
-  [`stream_subscribe`](#stream_subscribe), in its own channels too. It is
-  still told when a share starts and stops, and no init chunk is replayed
-  until it opens the stream. Without it, every stream of every subscribed
-  channel is pushed. A query parameter, not a message, because in-progress
-  shares are replayed before the hub reads from the socket.
 
 On successful connect the hub immediately:
 
@@ -40,9 +33,8 @@ On successful connect the hub immediately:
 2. Auto-subscribes the connection to **every non-category channel the user is
    not banned from**. You do not need to send `subscribe` for existing
    channels; `subscribe` is needed for channels created after connect.
-3. Replays a [`screen_share_started`](#screen_share_started) message (plus the
-   cached init chunk, if any) for every screen share already in progress in a
-   subscribed channel.
+3. Replays a [`screen_share_started`](#screen_share_started) message for
+   every screen share already in progress in a subscribed channel.
 
 DM conversation membership is loaded at connect time and then kept live: a
 `dm_member_changed` that adds the connection's identity (which creating a
@@ -78,10 +70,9 @@ Conventions:
   sends no error for an unparseable frame.
 - Timestamps are Unix seconds (integer) unless stated otherwise.
 
-**Binary frames** are used only for screen-share chunk data (v1 "chunks"
-transport). A JSON `screen_share_chunk` envelope is always sent first, and the
-very next frame in the same direction is the binary chunk it describes. No
-other binary frames exist in the protocol.
+**No binary frames.** Every frame is JSON text. Screen-share media travels
+over WebRTC through the hub ([screen-share-sfu.md](screen-share-sfu.md)); the
+binary chunk frames of the earlier relay are gone.
 
 ---
 
@@ -92,7 +83,7 @@ other binary frames exist in the protocol.
 #### `subscribe`
 Subscribe to a channel's events (needed only for channels created after
 connect, or to re-subscribe). On a new subscription the hub replays
-`screen_share_started` (+ init chunk) for every active share in that channel.
+`screen_share_started` for every active share in that channel.
 
 | field | type | notes |
 |---|---|---|
@@ -381,27 +372,15 @@ to the channel. Multiple concurrent sharers per channel are allowed; each
 | `channel_id` | string | |
 | `stream_id` | string | client-chosen id, unique per sharer |
 | `kind` | string | e.g. `"screen"` or `"webcam"` |
-| `mime` | string | container/codec MIME of the chunk stream |
+| `mime` | string | what the stream carries, e.g. `"video/vp8"`; informational |
 | `has_audio` | boolean | |
 | `width`, `height`, `fps`, `kbps` | integer, optional | what the sharer intends to send. On hubs advertising `screenshare.limits` a value above the hub's `stream_limits` (see `/info`) is refused with [`error`](#error) context `screen_share_start`; an undeclared value is not checked. |
-| `audience` | string, optional | `"room"` on hubs advertising `screenshare.audience`: the stream is announced, listed in [`hub_streams`](#hub_streams), relayed and subscribable only for the sharer and the members of that voice room; a member who joins the room later is sent its `screen_share_started`. Absent or any other value: the whole hub, as before. |
-
-#### `screen_share_chunk`
-Envelope for one media chunk. **Must be immediately followed by a binary
-frame** containing the chunk bytes. Chunks with `is_init: true` are cached by
-the hub and replayed to late joiners/subscribers.
-
-| field | type | notes |
-|---|---|---|
-| `channel_id` | string | |
-| `stream_id` | string | |
-| `seq` | integer (u32) | chunk sequence number |
-| `is_init` | boolean | `true` for the container init segment |
+| `audience` | string, optional | `"room"` on hubs advertising `screenshare.audience`: the stream is announced, listed in [`hub_streams`](#hub_streams) and viewable only by the sharer and the members of that voice room; a member who joins the room later is sent its `screen_share_started`. Absent or any other value: the whole hub, as before. |
 
 #### `screen_share_stop`
 Remove the stream and broadcast
-[`screen_share_stopped`](#screen_share_stopped); cross-channel subscribers
-receive [`stream_subscription_ended`](#stream_subscription_ended).
+[`screen_share_stopped`](#screen_share_stopped); its WebRTC connections close.
+A sharer whose socket closes ends its streams the same way.
 
 | field | type | notes |
 |---|---|---|
@@ -412,26 +391,6 @@ receive [`stream_subscription_ended`](#stream_subscription_ended).
 Request a snapshot of all active streams in channels visible to this
 connection. No payload fields: `{"type":"stream_list"}`. The hub replies with
 [`hub_streams`](#hub_streams).
-
-#### `stream_subscribe`
-Subscribe to chunks of a stream in a channel the client is not in voice on,
-or, on a `streams=on_request` connection, to any stream it wants to watch.
-Success: a [`stream_subscribed`](#stream_subscribed) ack, then the cached init
-chunk (if any), then live chunks. Failure: [`error`](#error) with context
-`stream_subscribe`.
-
-| field | type | notes |
-|---|---|---|
-| `source_channel_id` | string | |
-| `stream_id` | string | |
-
-#### `stream_unsubscribe`
-Stop receiving a stream opened with `stream_subscribe`.
-
-| field | type | notes |
-|---|---|---|
-| `source_channel_id` | string | |
-| `stream_id` | string | |
 
 #### `stream_publish_offer`
 Carries one of the sender's streams to the hub over WebRTC
@@ -572,7 +531,7 @@ First message after connect.
 #### `error`
 Generic error for a failed client message. `context` is a machine-readable
 hint matching the originating message type (e.g. `voice_join`,
-`stream_subscribe`).
+`screen_share_start`).
 
 | field | type | notes |
 |---|---|---|
@@ -1016,8 +975,9 @@ when non-empty).
 ### Screen share
 
 #### `screen_share_started`
-Broadcast when a share starts; also replayed on connect/subscribe for shares
-already in progress.
+Broadcast when a share starts; also sent on connect and on `subscribe` for
+shares already in progress. Open one with
+[`stream_view_offer`](#stream_view_offer).
 
 | field | type | notes |
 |---|---|---|
@@ -1027,19 +987,6 @@ already in progress.
 | `kind` | string | |
 | `mime` | string | |
 | `has_audio` | boolean | |
-
-#### `screen_share_chunk`
-Chunk envelope; **the next binary frame** is the chunk payload. Delivered to
-channel subscribers (except the sharer) and to cross-channel subscribers of
-the stream.
-
-| field | type | notes |
-|---|---|---|
-| `channel_id` | string | |
-| `stream_id` | string | |
-| `sharer_pubkey` | string | |
-| `seq` | integer (u32) | `0` for replayed init chunks |
-| `is_init` | boolean | |
 
 #### `screen_share_stopped`
 
@@ -1048,28 +995,6 @@ the stream.
 | `channel_id` | string | |
 | `stream_id` | string | |
 | `sharer_pubkey` | string | |
-
-#### `stream_subscribed`
-Ack for `stream_subscribe`. If an init chunk is cached it follows immediately
-(as a `screen_share_chunk` envelope + binary frame).
-
-| field | type | notes |
-|---|---|---|
-| `source_channel_id` | string | |
-| `stream_id` | string | |
-| `sharer_pubkey` | string | |
-| `kind` | string | |
-| `mime` | string | |
-| `has_audio` | boolean | |
-
-#### `stream_subscription_ended`
-*Targeted*: a stream you cross-channel-subscribed to has stopped (sharer
-stopped it or disconnected).
-
-| field | type | notes |
-|---|---|---|
-| `source_channel_id` | string | |
-| `stream_id` | string | |
 
 #### `hub_streams`
 Reply to `stream_list`.

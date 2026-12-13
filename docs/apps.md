@@ -238,16 +238,14 @@ A hub advertises all of this as `moderation.pages`.
 
 ## 6. Media
 
-An app pushes video into a channel the way a person shares a screen. Over the
-WebSocket it is the ordinary screen-share start; over HTTP it is
-`POST /screenshare/start` and `DELETE /screenshare/stop`, for a client with
-no socket to hold. Both check channel-scoped `voice.join`, which used to be
-checked only inside the branch for bots and so applied to nobody else.
-
-Streams started over HTTP are capped hub-wide by
-`WAVVON_HTTP_VIDEO_STREAM_BUDGET` (default 2). The cap counts the route, not
-the caller: a person clicking Share holds a socket, an unattended pusher
-usually does not.
+An app pushes video into a channel the way a person shares a screen: the
+ordinary `screen_share_start` on the WebSocket, then the stream over WebRTC
+to the hub ([screen-share-sfu.md](screen-share-sfu.md)), under the same
+channel-scoped `voice.join` and `voice.screen_share` as everyone else. That
+needs an SDK with a WebRTC adapter, which is later SDK work. The HTTP routes
+that let a program push WebM chunks with no socket (`POST /screenshare/start`,
+`DELETE /screenshare/stop`, capped by `WAVVON_HTTP_VIDEO_STREAM_BUDGET`) went
+with the chunk relay.
 
 Audio works the same way — an app joins voice under the voice permissions
 everyone else has. `DELETE /voice/leave` exists for a client that cannot drop

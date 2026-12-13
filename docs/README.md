@@ -159,7 +159,7 @@ Reading order is for learning the system end-to-end. This section is for
 - **Voice transport v2 (WebTransport + E2E, shipped 2026-08-07; transport being replaced by v3, E2E kept)** — [voice-transport-v2.md](voice-transport-v2.md)
 - **Cross-hub voice in alliance channels (shipped: hub 2026-08-22, web 2026-08-29)** — [alliances.md](alliances.md)
 - **Networked voice fix + voice encryption plan** (Phase 1 shipped; Phases 1.5/2 superseded by voice-transport-v2) — [voice-networking-design.md](voice-networking-design.md)
-- **Screen share** — [screen-share.md](screen-share.md) (hub relay, in use until v3 lands), [screen-share-sfu.md](screen-share-sfu.md) (v3 WebRTC through the hub, in progress), [screen-share-webrtc.md](screen-share-webrtc.md) (v2 peer-to-peer, superseded)
+- **Screen share** — [screen-share.md](screen-share.md) (capture, UI, permissions), [screen-share-sfu.md](screen-share-sfu.md) (the transport: WebRTC through the hub), [screen-share-webrtc.md](screen-share-webrtc.md) (v2 peer-to-peer, superseded)
 - **Screen share unified modal (desktop, partly built)** — [screen-share-modal.md](screen-share-modal.md)
 
 ### Federation

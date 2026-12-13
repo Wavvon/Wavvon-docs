@@ -74,9 +74,9 @@ info:
       expiry / revocation / approval / ban checks as REST.
     - **Framing:** every protocol message is a JSON text frame with a `type`
       discriminator and the payload fields at the same level
-      (e.g. `{"type":"subscribe","channel_id":"..."}`). Binary frames are used
-      only for screen-share chunk data and are always preceded by a
-      `screen_share_chunk` JSON envelope.
+      (e.g. `{"type":"subscribe","channel_id":"..."}`). There are no binary
+      frames: screen-share media travels over WebRTC, signalled with
+      `stream_publish_offer` / `stream_view_offer`.
     - **On connect** the hub sends `{"type":"hello","live_seq":<n>}`,
       auto-subscribes the connection to every non-banned channel, and replays
       `screen_share_started` for shares already in progress.
@@ -11134,71 +11134,6 @@ paths:
                 channel_id: { type: string }
       responses:
         "204": { description: "Left the channel, or was not in it" }
-
-  /screenshare/start:
-    post:
-      operationId: startScreenshare
-      summary: Register a video stream in a channel
-      description: >
-        Registers a new screen-share stream for the calling identity and
-        broadcasts `screen_share_started` to all channel subscribers, for a
-        client (typically an app) that pushes frames without the WS start
-        handshake. After this call the caller pushes `screen_share_chunk`
-        binary envelopes over its WS connection using the returned
-        `stream_id`. Requires `voice.join` in the channel; streams started
-        this way count against a hub-wide budget.
-      tags: [Apps]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [channel_id]
-              properties:
-                channel_id: { type: string }
-                kind: { type: string, default: screen, description: "e.g. screen, webcam, video" }
-                mime: { type: string, default: video/webm }
-                has_audio: { type: boolean, default: false }
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  stream_id: { type: string }
-                  channel_id: { type: string }
-        "403": { description: Caller lacks voice.join in this channel }
-        "404": { description: Channel not found }
-        "429": { description: Hub-wide video stream budget exceeded }
-
-  /screenshare/stop:
-    delete:
-      operationId: stopScreenshare
-      summary: Stop a previously started video stream
-      description: >
-        Deregisters the caller's stream and broadcasts `screen_share_stopped`
-        to all channel subscribers. Notifies any cross-channel subscribers
-        that their subscription ended. Idempotent — safe to call if the stream
-        is already gone.
-      tags: [Apps]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [channel_id, stream_id]
-              properties:
-                channel_id: { type: string }
-                stream_id: { type: string }
-      responses:
-        "204": { description: No content — idempotent if stream already gone }
-
-
-  # ── DM block set ──────────────────────────────────────────────────────────
 
   /identity/dm-blocks:
     get:

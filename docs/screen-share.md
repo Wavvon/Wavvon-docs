@@ -5,12 +5,17 @@ member can share their screen (window or whole monitor) plus an
 optional webcam stream; everyone else in the channel sees the live
 view in a viewer panel alongside the chat.
 
-v1 ships as a **hub-relayed WebSocket chunk stream** — the existing
-WS infrastructure carries WebM chunks from sharer to hub to viewers.
-It is the only transport today. A v2 (WebRTC P2P, hub as SDP/ICE
-signaler) was partly built on desktop and then removed, hub relay
-included ([screen-share-webrtc.md](screen-share-webrtc.md) status).
-Hub handlers: Wavvon-server `crates/hub/src/routes/ws/handlers/screen.rs`.
+The media travels over **WebRTC through the hub**, which forwards each
+stream to its viewers without decoding it (an SFU): the transport is
+[screen-share-sfu.md](screen-share-sfu.md). This document covers what
+sits around it: capture, audio, the sharer's and the viewer's UI,
+permissions. Two transports came before: v1 relayed WebM chunks over the
+WebSocket and was removed when the SFU landed (decisions.md, "Screen share
+moves to WebRTC with the hub as an SFU"); v2, peer-to-peer WebRTC, was
+partly built and removed earlier
+([screen-share-webrtc.md](screen-share-webrtc.md)). Hub handlers:
+Wavvon-server `crates/hub/src/routes/ws/handlers/screen.rs` (announcements)
+and `crates/hub/src/stream_rtc.rs` (forwarding).
 
 ---
 
@@ -19,7 +24,7 @@ Hub handlers: Wavvon-server `crates/hub/src/routes/ws/handlers/screen.rs`.
 | Concept | Lives on |
 |---|---|
 | Capture (sharer's MediaStream) | Client only — never leaves the sharer's machine in raw form |
-| Encoded chunks in flight | Hub WebSocket, fan-out to channel subscribers |
+| Encoded media in flight | Hub, forwarded over WebRTC to each viewer, never decoded |
 | Stream metadata (who's sharing, source type) | Hub runtime state, not persisted |
 | Viewer layout / volume | Client only — per-device prefs |
 
@@ -85,176 +90,19 @@ webcam stream and no screen stream. Useful for video calls.
 
 ---
 
-## Transport — v1 (hub-relayed WS chunks)
+## Transport
 
-### Encoding
+See [screen-share-sfu.md](screen-share-sfu.md). In short: `screen_share_start`
+announces a stream, the sharer sends it once to the hub with
+`stream_publish_offer`, and each viewer opens it with `stream_view_offer`;
+the hub asks the sharer for a keyframe when a viewer joins or loses packets.
+VP8 video, Opus audio.
 
-The sharer's `MediaStream` is fed into a `MediaRecorder` configured
-for WebM containers with VP8 video and Opus audio. VP9 is the future
-upgrade target but VP8 has wider hardware-decode support today.
-
-```
-MediaRecorder({
-  mimeType: "video/webm;codecs=vp8,opus",
-  videoBitsPerSecond: 2_500_000,
-  audioBitsPerSecond:    96_000,
-}).start(<chunk_ms>)
-```
-
-`chunk_ms` (timeslice argument to `start()`) controls how often a
-chunk fires. Tradeoff:
-
-| `chunk_ms` | Latency | Overhead | Choice |
-|---|---|---|---|
-| 100 ms | ~150 ms end-to-end | many small frames, more WS overhead | dev default for testing |
-| 250 ms | ~350 ms end-to-end | balanced | **v1 default** |
-| 1000 ms | ~1.1 s end-to-end | very low overhead, high latency | too laggy for live share |
-
-Each chunk carries one or more keyframes plus deltas. The first
-chunk in a session is special — it carries the WebM init segment
-(EBML header + Segment header) that downstream MSE buffers need
-before they can decode anything.
-
-### Wire format
-
-Two new envelope variants on the existing typed message channel in
-`crates/hub/src/routes/chat_models.rs` (Wavvon-server) — the same enum
-that carries `Subscribe` / `Unsubscribe`. Field-level contract:
-[ws-protocol.md](ws-protocol.md).
-
-```
-// Client → Hub
-ScreenShareStart {
-  channel_id: String,
-  stream_id: String,       // sharer-chosen UUID; distinguishes screen vs webcam
-  kind: "screen" | "webcam",
-  mime: String,            // "video/webm;codecs=vp8,opus"
-  has_audio: bool,
-}
-ScreenShareChunk {
-  channel_id: String,
-  stream_id: String,
-  seq: u32,                // monotonic per stream
-  is_init: bool,           // first chunk carries the init segment
-  // chunk bytes are sent in the **next** binary WS frame
-}
-ScreenShareStop {
-  channel_id: String,
-  stream_id: String,
-}
-
-// Hub → Client (broadcast to channel subscribers)
-ScreenShareStarted { /* same fields as Start, plus sharer_pubkey */ }
-ScreenShareChunkOut { /* same fields as Chunk, plus sharer_pubkey */ }
-ScreenShareStopped  { /* same fields as Stop, plus sharer_pubkey */ }
-```
-
-Chunk bytes are sent as a **binary WS frame immediately following**
-the `ScreenShareChunk` text envelope (so the envelope describes the
-next binary frame). This avoids base64'ing every chunk into JSON.
-The hub correlates them by per-connection sequence.
-
-### Hub routing
-
-The hub keeps an in-memory map per channel:
-
-```
-HashMap<channel_id, ActiveShare {
-  sharer_pubkey,
-  streams: HashMap<stream_id, StreamMeta { kind, mime, has_audio, last_seq }>,
-}>
-```
-
-On `ScreenShareChunk` arrival, the hub looks up the channel's
-current subscriber set (same list it uses for chat broadcast) and
-forwards the envelope + binary frame to each subscriber except the
-sharer. No transcoding, no buffering, no persistence.
-
-### Viewer buffering
-
-Viewers receive chunks and feed them into a `MediaSource` (MSE)
-attached to an HTML `<video>` element:
-
-1. On `ScreenShareStarted`, create a `MediaSource`, attach to a new
-   `<video>` element, add a `SourceBuffer` matching the announced
-   `mime`.
-2. On each `ScreenShareChunkOut` + binary frame, append the bytes
-   to the `SourceBuffer`. The init chunk (`is_init: true`) must be
-   appended **first**; later chunks rely on its header.
-3. If a viewer joins mid-stream, the init segment is not enough:
-   MediaRecorder writes one continuous byte stream, relayed in
-   arbitrary slices, so the next slice starts inside a cluster after
-   frames the viewer never had, and the browser reports a decode
-   error (Wavvon-clients#486). The hub follows each stream's WebM
-   element tree (`Wavvon-server: crates/hub/src/webm_replay.rs`) and
-   keeps the header plus every byte since the newest cluster that
-   opens on a video keyframe. A late joiner is sent those two parts
-   first, then live chunks from where they end (`hub_seq` cutoff, so
-   nothing is sent twice). Sharers ask the recorder for a keyframe
-   every 2 s (`videoKeyFrameIntervalDuration`), which bounds that
-   group; past 8 MiB it is dropped and a joiner waits for the next
-   keyframe. A stream that is not parseable WebM falls back to the
-   cached first chunk. The viewer jumps to the newest buffered range
-   and stays within 3 s of its end.
-4. On `ScreenShareStopped`, the viewer calls
-   `mediaSource.endOfStream()` and tears down the element.
-
-The `<video>` element runs in `autoplay muted` until the user
-interacts (browser autoplay policy) — the volume slider re-engages
-audio on click.
-
-### Latency expectations
-
-- Encode: ~50 ms (one chunk timeslice plus encoder pipeline)
-- Hub relay: ~5–20 ms (WS forward, no transcoding)
-- Network: variable, dominated by client uplink
-- Decode + render: ~50–100 ms (MSE append + paint)
-
-Total end-to-end: **300–500 ms** at the v1 250 ms chunk default.
-Acceptable for "watch what I'm doing"; not acceptable for tight
-gameplay co-op. v2 (WebRTC) targets sub-100 ms for the latter case.
-
-### Bandwidth
-
-At 2.5 Mbps video + 96 kbps audio, the sharer uploads ~2.6 Mbps.
-The hub fans out N×2.6 Mbps for N viewers. With 10 viewers in a
-channel the hub egress is ~26 Mbps per share — within range for a
-well-hosted hub, painful for a home-server hub. This is the
-scaling pain point that motivates v2.
-
----
-
-## Transport — v2 (WebRTC P2P, removed)
-
-> Built partly on desktop, then removed with its hub relay; see
-> [screen-share-webrtc.md](screen-share-webrtc.md). The sketch below is
-> the original rationale.
-
-Trigger conditions for the v1 → v2 migration:
-
-- Single-hub egress regularly saturates uplink during share sessions.
-- Latency complaints from users doing co-op / pair-programming.
-- Webcam adoption pushes per-viewer cost up further (two streams).
-
-Sketch:
-
-1. Sharer creates an `RTCPeerConnection` per viewer. Adds the
-   `MediaStream` tracks directly (no MediaRecorder).
-2. SDP offer/answer + ICE candidates are exchanged over the existing
-   hub WS as new envelopes (`ScreenShareSignal { to_pubkey, sdp,
-   candidate }`). The hub validates that both ends are members of
-   the same channel, then forwards.
-3. Video bytes flow direct between peers; the hub carries zero
-   media data.
-4. Falls back to TURN relay (hub-operated or third-party) for
-   peers behind symmetric NATs.
-
-Cost: sharer uploads N copies for N viewers (no SFU yet). An SFU
-tier — hub-operated media server — is a v3 problem.
-
-The v1 envelope names (`ScreenShareStart` etc.) are reused for v2
-signalling so the client code branches at the transport layer,
-not at the protocol layer.
+The v1 chunk relay (MediaRecorder WebM over the WebSocket, an init-segment
+cache and a WebM replay for late joiners, an MSE player in the viewer) is
+gone: a chunk arriving out of place froze the picture for good, and the
+transport had no notion of loss or keyframes to recover with. Its design is
+in this file's history and in decisions-archive.md, "Screen share v1: hub-relayed WebSocket chunks, not WebRTC P2P".
 
 ---
 
@@ -298,24 +146,15 @@ client prefs.
 
 ---
 
-## Hub-side changes
+## Hub-side state
 
-| Change | Where |
-|---|---|
-| New WS envelopes (`ScreenShareStart`/`Chunk`/`Stop` + `*Started`/`ChunkOut`/`Stopped`) | `crates/hub/src/routes/chat_models.rs` in Wavvon-server |
-| Binary frame correlation (envelope ↔ next binary frame) | `crates/hub/src/routes/ws/handlers/screen.rs` (Wavvon-server) |
-| In-memory `ActiveShare` map, keyed `(channel_id, sharer_pubkey)` | `crates/hub/src/state.rs` (`screen_shares`) |
-| Init-chunk cache per active stream | Same map, fixed-size byte buffer per stream |
-| Permission check on `ScreenShareStart` | `voice.join` on the channel |
-| ~~At-most-one-sharer-per-channel~~ | Dropped: multiple concurrent sharers are allowed |
-
-No DB schema changes. No persistent storage. Active-share state
-dies with the process; on restart, in-flight shares are dropped
-and clients reconnect normally.
-
-The voice channel itself does not change — screen share rides on
-the chat WS, not the voice datagram relay. (Putting it on datagrams would
-require new reliability primitives the WS path gives us for free.)
+An in-memory `ActiveShare` map keyed `(channel_id, sharer_pubkey)`
+(`crates/hub/src/state.rs`, `screen_shares`) holds each stream's metadata;
+the WebRTC peers live in the relay's run loop. Starting a share needs
+`voice.join` and `voice.screen_share` on the channel; several sharers per
+channel are allowed. No DB schema, no persistent storage: active shares die
+with the process. A sharer's socket closing ends its streams and announces
+`screen_share_stopped`.
 
 ---
 
@@ -359,8 +198,8 @@ While sharing:
 
 ### Quality / bandwidth indicator
 
-Reads `MediaRecorder.requestData()` size over time, displays a
-rough kbps figure. Not a precise meter — just enough for the host
+Reads the sending connection's `outbound-rtp` byte count once a
+second and displays a rough kbps figure. Not a precise meter — just enough for the host
 to know if their stream is healthy.
 
 ---
@@ -458,21 +297,13 @@ community hub.
   not in v1. If added later, sharer-side recording (the sharer's
   own `MediaRecorder` output saved to disk) is the lowest-friction
   shape.
-- **Mobile viewing**. Once the mobile client lands, MSE support is
-  uneven (iOS Safari historically gated MSE behind specific
-  contexts). May force the v2 WebRTC migration earlier on mobile.
-- **Codec negotiation**. v1 hardcodes VP8/Opus. If we want VP9 or
-  AV1, the `ScreenShareStart` envelope already carries `mime` so
-  viewers can refuse incompatible streams — but we have no
-  negotiation handshake. Add one if/when a second codec ships.
-- **Init-chunk cache eviction**. The hub holds an init segment per
-  active stream. Cleared on `ScreenShareStop`, but a sharer who
-  crashes without sending Stop leaks the entry until the WS
-  disconnect fires. Use the existing WS disconnect handler to clean up.
+- **Codec choice**. The hub offers VP8 and Opus only. VP9, AV1 or
+  simulcast would go through the same SDP negotiation; out of scope in
+  screen-share-sfu.md.
 - **PoW or rate-limit on `ScreenShareStart`**. Spamming starts is
   cheap. Probably fine while permissions gate sharing to members,
   revisit if abused.
 
 **Shipped since this doc was written**: multiple concurrent sharers
-per channel (no more one-sharer cap), cross-channel stream
-subscription, and OS-level picture-in-picture. See `shipped-log.md`.
+per channel (no more one-sharer cap), watching a stream from another
+channel, and OS-level picture-in-picture. See `shipped-log.md`.

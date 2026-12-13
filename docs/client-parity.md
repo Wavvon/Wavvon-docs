@@ -430,7 +430,9 @@ exist on web.
   existing web viewer renders it unchanged. Covered by
   `e2e/live/15-screen-share.spec.ts` (sharer bar + second client sees the
   panel, both on fake media). *(The unused WebRTC v2 sharer, `webrtc.ts`,
-  was later deleted; see [screen-share.md](screen-share.md).)*
+  was later deleted; see [screen-share.md](screen-share.md). The chunk
+  transport itself was removed when shares moved to WebRTC through the hub,
+  [screen-share-sfu.md](screen-share-sfu.md).)*
 - **Camera video / whisper / hub-streams panel** — all DONE (2026-07-04);
   see items 11–12 below.
 
