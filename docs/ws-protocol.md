@@ -571,6 +571,12 @@ room spawned). Refetch `GET /channels`.
 #### `hub_updated`
 Hub branding or settings changed. Refetch `GET /info`.
 
+#### `roles_updated`
+Roles changed: one was created, edited, deleted or reordered, or someone was
+given or lost one (by an admin, the onboarding survey, a program's role, or an
+approved identity recovery). Refetch `GET /me` for your own roles and
+`GET /roles` for the list the composer offers.
+
 #### `webhook_disabled`
 An outgoing webhook was auto-disabled after too many consecutive delivery
 failures ([outgoing-webhooks.md](outgoing-webhooks.md)). Hub-wide; the admin
