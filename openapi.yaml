@@ -7037,7 +7037,7 @@ paths:
       responses:
         "204": { description: Saved }
         "400": { description: The id names a category }
-        "404": { description: No such channel, or one the caller cannot read }
+        "404": { description: "No such channel, or one the caller cannot read" }
     delete:
       operationId: resetChannelVisibility
       summary: Back to what the hub shows on arrival
@@ -7050,7 +7050,7 @@ paths:
       responses:
         "204": { description: Cleared }
         "400": { description: The id names a category }
-        "404": { description: No such channel, or one the caller cannot read }
+        "404": { description: "No such channel, or one the caller cannot read" }
 
   /channels/unread:
     get:
