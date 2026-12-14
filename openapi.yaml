@@ -64,8 +64,8 @@ info:
     ## WebSocket protocol
 
     All realtime traffic (chat events, typing, DMs, voice presence, proximity
-    voice zones, video and screen-share WebRTC signaling, screen-share chunk
-    relay, forum/poll/pin events, and hub-event push) runs
+    voice zones, video and screen-share WebRTC signaling, forum/poll/pin
+    events, and hub-event push) runs
     over a single WebSocket at `GET /ws`.
 
     - **Connect:** `GET /ws?token=<token>` — the token goes in the **`token`
