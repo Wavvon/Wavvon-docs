@@ -5263,6 +5263,10 @@ paths:
     get:
       operationId: getSurveyCurrent
       summary: Get the active onboarding survey
+      description: |
+        The active onboarding survey, or `null` when none is enabled. On hubs
+        advertising `survey.answered` it carries `answered`: whether the caller
+        has already answered it, so a client prompts only those who have not.
       tags: [Survey]
       responses:
         "200":
