@@ -6,6 +6,44 @@ the top. This file holds the most recent entries; older ones are
 relocated verbatim to [decisions-archive.md](decisions-archive.md)
 so this file stays small enough to read whole.
 
+## Our clients are built on the SDKs
+
+**Decision** (2026-12-16, the user's direction): the web and desktop clients
+stop carrying their own implementation of the protocol and use the SDKs. The
+SDK is the library that holds the functionality; a client is the interface on
+top of it. The clients' TypeScript (web, and the desktop's webview) uses the
+TypeScript SDK (`@wavvon/sdk`); the desktop's Rust shell and native voice use
+the Rust SDK. What goes from Wavvon-clients: the protocol in `packages/core`
+(signing, identity, E2E, pairing, backup, voice keys), the hand-written hub
+calls in `apps/web/src/platform/commands`, and the desktop's wire mirror
+`identity.rs`. `packages/core` keeps only what is not protocol, or goes.
+
+**Why.** The protocol is written three times today — SDK, web client,
+desktop shell — because the clients predate the SDKs (2026-10-17). Every hub
+change is three changes, and the shared vectors catch only the signed bytes,
+not retries, reconnection or event parsing. With the clients on the SDKs,
+what we ship is exactly what a third party building its own client gets, and
+a gap in the SDK shows up in our own clients first.
+
+**Alternatives.** The Rust SDK as the single core, compiled to WebAssembly
+for the browser (one implementation, on the hub's own `wavvon-identity`
+crate; but a wasm bundle, a JS/wasm boundary to debug, and the WebSocket and
+voice media still browser-side). Keeping `packages/core` and syncing it with
+the SDK by tests (what we have; it is the duplication).
+
+**Tradeoff.** The SDKs must first reach what the clients use: the rest of
+tier 2 ([sdk.md](sdk.md) §8: devices, pairing, backup, home hub, prefs), E2E
+DMs in TypeScript, and voice in the browser (`RTCPeerConnection` where it
+exists, `werift` only on Node). Until then the clients cannot move.
+The SDKs are Apache-2.0 and the clients AGPL: code moving from
+`packages/core` into the SDK is ours, so it can be relicensed; the opposite
+direction (an SDK wrapping `packages/core`) stays refused, as on 2026-10-18.
+A client release can now wait on an SDK release.
+
+**Outcome.** Supersedes "The rest of tier 2 … waits" in sdk.md §8: tier 2
+in the TypeScript and Rust SDKs is now the priority. Tracked in issues on the
+SDK repos and Wavvon-clients.
+
 ## Status colours are a layer over any theme
 
 **Decision** (2026-12-15, designed by Claude from the user's request to keep
