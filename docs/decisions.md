@@ -10,12 +10,17 @@ so this file stays small enough to read whole.
 
 **Decision** (2026-12-15, the user): the single list of "trust roots" that
 turned an unverified badge solid is replaced by **two lists of hubs**, kept by
-the viewer: *trusted* and *distrusted*. A profile card shows the hubs its
-badges were signed by, and marks each against the viewer's lists, with a
-notice at the top when one of them is distrusted ("Shows badges from
-Cattivissimi X, a hub you distrust"). The viewer decides what to do about it
-with the actions that already exist (ignore, block, leave).
+the viewer: *trusted* and *distrusted*. A profile card shows the badges its
+owner chose to show, as it does today, each naming its hub; the viewer's lists
+mark each badge by the hub that signed it, with a notice at the top when one
+of them comes from a distrusted hub ("Shows badges from Cattivissimi X, a hub
+you distrust"). The viewer decides what to do about it with the actions that
+already exist (ignore, block, leave).
 
+- **The lists are the viewer's alone.** They are never published, never sent
+  to the hubs on them, and never shown on the viewer's own profile.
+- **Nothing new is shown about the profile's owner.** No extra list of hubs:
+  only the badges the owner already shows, marked.
 - **Keyed by hub key, labelled by the viewer.** A hub's name is self-declared
   and can change or be copied; the lists hold `{pubkey, label}`, as the trust
   roots did, in the encrypted prefs blob's `settings` map.
@@ -28,8 +33,8 @@ with the actions that already exist (ignore, block, leave).
   never "is a member of" or "is only in".
 - **Rendering only.** Neither list hides anyone, blocks anyone or clears any
   hub's entry bar (that stays the admin's `cert_trusted_issuers`).
-- **Where:** marking happens on the hub's chip in a profile card (one popover:
-  trust, distrust, clear); Settings › Privacy lists both, with remove and
+- **Where:** marking happens from a badge in a profile card (its popover:
+  trust this hub, distrust this hub, clear); Settings › Privacy lists both, with remove and
   add by address or key. Both web builds: the hub build shows only its own
   hub, but its members carry badges from others.
 
