@@ -57,7 +57,7 @@ Every block is optional except `format`, `version`, `name` and `colors`.
   `close`, `chevron`, `expand`, `fullscreen`, `reset`, `forum`, `bell`,
   `bell-off`, `lock`,
   `paperclip`, `speaker`, `clock`, `whisper`, `cake`, `calendar`, `wave`,
-  `reaction-add`, `messages`, `discover`, `mention`, `bookmark`, `menu`, `more`; the four channel types
+  `reaction-add`, `messages`, `discover`, `mention`, `bookmark`, `menu`, `more`, `send`; the four channel types
   `channel-text`, `channel-voice`, `channel-forum`, `channel-spawner`; and 27
   channel glyphs, each `channel-` plus one of `chat`, `mic`, `headphones`,
   `speaker`, `video`, `music`, `game`, `film`, `book`, `star`, `heart`,
