@@ -51,7 +51,12 @@ Mobile is not "web in a small window." The convergence plan for desktop
 mobile UI/interaction layer should be designed for touch/small-screen from
 scratch. Reuse: the platform-adapter pattern (each app supplies the
 callbacks `packages/ui` components take; there is no `packages/platform`),
-the shared `core`/`i18n` packages, and the `voice` crate (WebTransport since
-voice transport v2, so no raw-UDP socket to port) — plus the NDK build
+the shared `core`/`i18n` packages, and the `voice` crate (a WebRTC data
+channel since 2026-11, so no raw-UDP socket to port) — plus the NDK build
 knowledge above. Do not
 reuse the old React component copies.
+
+One gap the old client left that the rewrite must not repeat: it paired a
+device by pasting text only. Desktop and web pair by scanning a QR code
+([multi-device.md](multi-device.md)), and a phone is the device most likely
+to be the one holding the camera.
