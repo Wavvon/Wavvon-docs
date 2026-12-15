@@ -336,7 +336,14 @@ As built; code (`crates/hub/src/db/migrations.rs`, `routes/tags.rs`,
 
 ## Part 4 — User-configurable trust roots
 
-**Status**: **shipped 2026-08-30**. Web client only in the end — the hub
+**Status**: **superseded 2026-12-15.** The resolver lost its last caller
+when the profile redesign removed the certifications panel (Wavvon-clients#595),
+so trust roots stopped working in December 2026. They are replaced by
+trusted and distrusted hubs: see [decisions.md](decisions.md), "A profile says
+which hubs its badges come from" (Wavvon-clients#794). What follows is the
+2026-08-30 build, kept for its reasoning.
+
+Originally **shipped 2026-08-30**. Web client only in the end — the hub
 side turned out to be nothing at all, because the `settings` map already
 carries arbitrary keys, so the trust roots ride in it with no hub change
 whatever.

@@ -6,6 +6,46 @@ the top. This file holds the most recent entries; older ones are
 relocated verbatim to [decisions-archive.md](decisions-archive.md)
 so this file stays small enough to read whole.
 
+## A profile says which hubs its badges come from, and you mark hubs trusted or distrusted
+
+**Decision** (2026-12-15, the user): the single list of "trust roots" that
+turned an unverified badge solid is replaced by **two lists of hubs**, kept by
+the viewer: *trusted* and *distrusted*. A profile card shows the hubs its
+badges were signed by, and marks each against the viewer's lists, with a
+notice at the top when one of them is distrusted ("Shows badges from
+Cattivissimi X, a hub you distrust"). The viewer decides what to do about it
+with the actions that already exist (ignore, block, leave).
+
+- **Keyed by hub key, labelled by the viewer.** A hub's name is self-declared
+  and can change or be copied; the lists hold `{pubkey, label}`, as the trust
+  roots did, in the encrypted prefs blob's `settings` map.
+- **Every badge shown is one whose signature checks out**, so the
+  verified/unverified styling goes: what the viewer thinks of the issuing hub
+  is the list, not the badge.
+- **Proof runs one way.** A badge proves its holder was given it by that hub;
+  a missing badge proves nothing, since badges can be hidden
+  (`badges.hide`) and a hub can be left. The copy says "shows badges from",
+  never "is a member of" or "is only in".
+- **Rendering only.** Neither list hides anyone, blocks anyone or clears any
+  hub's entry bar (that stays the admin's `cert_trusted_issuers`).
+- **Where:** marking happens on the hub's chip in a profile card (one popover:
+  trust, distrust, clear); Settings › Privacy lists both, with remove and
+  add by address or key. Both web builds: the hub build shows only its own
+  hub, but its members carry badges from others.
+
+**Alternatives**: keep the one-way trust list (the 2026-08-22 design) —
+rejected by the user: "trust this badge" answers a question nobody asks, while
+"this person shows badges from hub X" is the fact people act on. Hiding or
+collapsing profiles linked to a distrusted hub — rejected: the viewer decides,
+the client informs. Matching hubs by name — rejected, names are not unique.
+
+**Tradeoff**: someone can hide a badge from a distrusted hub, so the notice
+can be avoided by the person it is about; it is information, not a filter.
+**Outcome**: designed, not built (Wavvon-clients#794). Supersedes the
+rendering half of "Trust roots are a personal preference" below; its storage
+choice and its "never clears an admin's bar" rule stand. Alpha: the old key
+is dropped, no migration.
+
 ## Screen share moves to WebRTC with the hub as an SFU
 
 **Decision** (2026-12-13, the user): screen shares stop travelling as
@@ -3523,6 +3563,11 @@ same key as `Vec<String>`, its write also **overwrites an admin's configured
 issuers**. Another `unwrap_or_default()` over a shape mismatch saying nothing.
 
 ## Trust roots are a personal preference in the prefs blob, and never clear an admin's bar
+
+> **Partly superseded 2026-12-15** by "A profile says which hubs its badges
+> come from, and you mark hubs trusted or distrusted": one trust list becomes
+> two (trusted, distrusted) and badges no longer render verified/unverified.
+> Storage in the prefs blob and the separation from admission stand.
 
 **Decision** (2026-08-22): user-configurable trust roots — `{pubkey, label}`
 entries that make a badge or cert from an otherwise-unknown issuer render as
