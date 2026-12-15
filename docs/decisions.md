@@ -31,18 +31,34 @@ crate; but a wasm bundle, a JS/wasm boundary to debug, and the WebSocket and
 voice media still browser-side). Keeping `packages/core` and syncing it with
 the SDK by tests (what we have; it is the duplication).
 
-**Tradeoff.** The SDKs must first reach what the clients use: the rest of
-tier 2 ([sdk.md](sdk.md) §8: devices, pairing, backup, home hub, prefs), E2E
-DMs in TypeScript, and voice in the browser (`RTCPeerConnection` where it
-exists, `werift` only on Node). Until then the clients cannot move.
-The SDKs are Apache-2.0 and the clients AGPL: code moving from
-`packages/core` into the SDK is ours, so it can be relicensed; the opposite
-direction (an SDK wrapping `packages/core`) stays refused, as on 2026-10-18.
-A client release can now wait on an SDK release.
+**How.** Area by area, not in three global phases: for each area the code
+moves into the SDK (taken from the client that has it — the web client's
+TypeScript into the TypeScript SDK, the desktop shell's Rust into the Rust
+SDK), is checked against what the client did, and the client switches to the
+SDK and deletes its copy in the same stretch of work. Six areas: (1) login
+and session, (2) hubs, channels and messages, (3) E2E DMs, (4) devices,
+pairing and backup, (5) home hub and prefs, (6) voice. Login goes first: while
+a client is half on the SDK, both halves must share one session with the hub,
+so the SDK owns it from the start. Before the first area, both clients take
+the SDKs as dependencies without using them (step 0). "Checked" means a table
+per area — client function to SDK method — plus the SDKs' smoke tests
+against a real hub and the clients' live suite running through the SDK.
+During the work the clients take the SDKs from GitHub at a pinned commit
+(`github:Wavvon/Wavvon-sdk-js#<sha>`, a cargo `git` + `rev` dependency, as
+the Rust SDK already does with `wavvon-identity`): an area is a commit, not a
+registry release, and the SDKs are published once per clients release.
+What stays in the desktop's Rust shell is what a browser cannot do: native
+audio (the `voice` crate), files on disk, windows, the updater.
+
+**Tradeoff.** For a while a client is half on the SDK and half on its own
+code. Code moves from the clients (AGPL) into the SDKs (Apache-2.0): every
+commit in Wavvon-clients is the maintainer's or dependabot's, so it can be
+relicensed; the opposite direction (an SDK wrapping `packages/core`) stays
+refused, as on 2026-10-18. A clients release now waits on an SDK release.
 
 **Outcome.** Supersedes "The rest of tier 2 … waits" in sdk.md §8: tier 2
-in the TypeScript and Rust SDKs is now the priority. Tracked in issues on the
-SDK repos and Wavvon-clients.
+in the TypeScript and Rust SDKs is now the priority. Tracked in issues on
+Wavvon-clients, Wavvon-sdk-js and Wavvon-sdk-rust.
 
 ## Status colours are a layer over any theme
 
