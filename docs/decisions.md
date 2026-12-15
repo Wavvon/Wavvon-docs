@@ -25,7 +25,7 @@ every destructive button too.
 **Tradeoff**: four layers of colour (built-in, theme, palette, custom) to
 reason about; the order is fixed and the user's own choice is always last.
 
-**Outcome**: designed, not built (Wavvon-clients#796).
+**Outcome**: built 2026-12-15 (Wavvon-clients#830, unreleased).
 
 ## The widget's words are the admin's, its layout is a few fixed choices
 
