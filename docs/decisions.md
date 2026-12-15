@@ -12,10 +12,17 @@ so this file stays small enough to read whole.
 turned an unverified badge solid is replaced by **two lists of hubs**, kept by
 the viewer: *trusted* and *distrusted*. A profile card shows the badges its
 owner chose to show, as it does today, each naming its hub; the viewer's lists
-mark each badge by the hub that signed it, with a notice at the top when one
-of them comes from a distrusted hub ("Shows badges from Cattivissimi X, a hub
-you distrust"). The viewer decides what to do about it with the actions that
-already exist (ignore, block, leave).
+mark each badge by the hub that signed it. The viewer decides what to do about
+it with the actions that already exist (ignore, block, leave).
+
+- **One template for all three cases.** A badge from a hub on neither list
+  looks as it does today. A trusted hub's badge is outlined in green, a
+  distrusted hub's badge is filled with a red wash and outlined in red; no
+  icons. Under the badges, one line per list, only when it has a match:
+  "You trust: Angeli", "You distrust: Cattivissimi". Neutral hubs get no line.
+- **Colour is never the only signal.** Outlined against filled tells the two
+  apart in greyscale, the lines say it in words, and a screen reader hears the
+  state on the badge itself.
 
 - **The lists are the viewer's alone.** They are never published, never sent
   to the hubs on them, and never shown on the viewer's own profile.
@@ -33,9 +40,9 @@ already exist (ignore, block, leave).
   never "is a member of" or "is only in".
 - **Rendering only.** Neither list hides anyone, blocks anyone or clears any
   hub's entry bar (that stays the admin's `cert_trusted_issuers`).
-- **Where:** marking happens from a badge in a profile card (its popover:
-  trust this hub, distrust this hub, clear); Settings › Privacy lists both, with remove and
-  add by address or key. Both web builds: the hub build shows only its own
+- **Where:** a badge in a profile card becomes clickable and opens a small
+  menu (trust this hub, distrust this hub, clear); Settings › Privacy lists
+  both, with remove and add by address or key. Both web builds: the hub build shows only its own
   hub, but its members carry badges from others.
 
 **Alternatives**: keep the one-way trust list (the 2026-08-22 design) —
@@ -44,8 +51,11 @@ rejected by the user: "trust this badge" answers a question nobody asks, while
 collapsing profiles linked to a distrusted hub — rejected: the viewer decides,
 the client informs. Matching hubs by name — rejected, names are not unique.
 
-**Tradeoff**: someone can hide a badge from a distrusted hub, so the notice
+**Tradeoff**: someone can hide a badge from a distrusted hub, so the mark
 can be avoided by the person it is about; it is information, not a filter.
+The two colours are the theme's `--success` and `--danger` for now; choosing
+them, and colour-blind palettes in general, is separate work (see the
+Wavvon-clients#796).
 **Outcome**: designed, not built (Wavvon-clients#794). Supersedes the
 rendering half of "Trust roots are a personal preference" below; its storage
 choice and its "never clears an admin's bar" rule stand. Alpha: the old key
