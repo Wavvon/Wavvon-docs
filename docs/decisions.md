@@ -59,7 +59,7 @@ as the size changes; fixed choices hold at any size.
 
 **Tradeoff**: a site in another language gets English until its admin writes
 the labels. Embeds that pass `?lang=` turn English; alpha, no migration.
-**Outcome**: designed, not built (Wavvon-server#602, Wavvon-clients#804). The widgets list also drops its "Last modified" column.
+**Outcome**: built 2026-12-15 (Wavvon-server#602, Wavvon-clients#821, unreleased). The widgets list also drops its "Last modified" column.
 
 ## A profile says which hubs its badges come from, and you mark hubs trusted or distrusted
 
@@ -111,7 +111,7 @@ can be avoided by the person it is about; it is information, not a filter.
 The two colours are the theme's `--success` and `--danger` for now; choosing
 them, and colour-blind palettes in general, is separate work (see the
 Wavvon-clients#796).
-**Outcome**: designed, not built (Wavvon-clients#794). Supersedes the
+**Outcome**: built 2026-12-15 (Wavvon-clients#829, unreleased). Supersedes the
 rendering half of "Trust roots are a personal preference" below; its storage
 choice and its "never clears an admin's bar" rule stand. Alpha: the old key
 is dropped, no migration.
