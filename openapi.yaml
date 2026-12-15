@@ -157,7 +157,7 @@ components:
     Widget:
       type: object
       description: A saved widget, one full configuration.
-      required: [id, name, mode, show_banner, avatars, max_names, voice_rooms, invite_code, button_label, accent, theme, lang, width, height, created_at, updated_at]
+      required: [id, name, mode, show_banner, avatars, max_names, voice_rooms, invite_code, button_label, online_label, more_label, accent, theme, order, align, button_place, density, note, width, height, created_at, updated_at]
       properties:
         id: { type: string, description: "Ten URL-safe characters; the widget's public address is `/widget/{id}`." }
         name: { type: string, minLength: 1, maxLength: 64, description: "For the admin's list only." }
@@ -174,10 +174,22 @@ components:
           items: { type: string }
           description: Null shows every room a plain member could see; otherwise only these channel ids, still filtered by that rule.
         invite_code: { type: string, nullable: true, description: The invite the Join button opens; null shows no button. }
-        button_label: { type: string, nullable: true, maxLength: 32, description: "Null uses the page's own word for Join." }
+        button_label: { type: string, nullable: true, maxLength: 32, description: Null shows "Join". }
+        online_label: { type: string, nullable: true, maxLength: 32, description: The word after the online count; null shows "online". }
+        more_label: { type: string, nullable: true, maxLength: 32, description: The word after "+N" when names are left out; null shows "more". }
         accent: { type: string, nullable: true, pattern: '^#[0-9a-f]{6}$', description: "Button colour; null is the default amber `#d99a2b`." }
         theme: { type: string, enum: [light, dark, auto], description: "`auto` follows CSS `prefers-color-scheme`." }
-        lang: { type: string, enum: [en, it, es, de], description: "Language of the page's own words." }
+        order:
+          type: array
+          items: { type: string, enum: [header, who, button] }
+          description: "The three parts top to bottom: header (name and online count), who is there, the Join button. Each once."
+        align: { type: string, enum: [left, center] }
+        button_place:
+          type: string
+          enum: [below_full, below_compact, header]
+          description: "Under the parts at full width or at its own width, or on the header row beside the hub's name (then its place in `order` is ignored)."
+        density: { type: string, enum: [compact, normal, roomy], description: The space around and between the parts. }
+        note: { type: string, nullable: true, maxLength: 200, description: "The admin's own note on what the widget is for. Returned only here, never by `/widget/{id}`." }
         width: { type: integer, minimum: 160, maximum: 1200, description: "Frame size the client's embed code uses." }
         height: { type: integer, minimum: 160, maximum: 1200 }
         created_at: { type: integer, format: int64, description: Unix seconds. }
@@ -201,10 +213,20 @@ components:
           maxItems: 100
           description: Existing channel ids of this hub.
         invite_code: { type: string, nullable: true, description: "Letters, digits, `-` and `_`, at most 64; empty is none." }
-        button_label: { type: string, nullable: true, maxLength: 32 }
+        button_label: { type: string, nullable: true, maxLength: 32, description: Trimmed; empty is none. }
+        online_label: { type: string, nullable: true, maxLength: 32, description: Trimmed; empty is none. }
+        more_label: { type: string, nullable: true, maxLength: 32, description: Trimmed; empty is none. }
         accent: { type: string, nullable: true, pattern: '^#[0-9a-fA-F]{6}$' }
         theme: { type: string, enum: [light, dark, auto], default: light }
-        lang: { type: string, enum: [en, it, es, de], default: en }
+        order:
+          type: array
+          items: { type: string, enum: [header, who, button] }
+          default: [header, who, button]
+          description: Capability `hub.widgets.layout`, as are the fields below and the two labels above.
+        align: { type: string, enum: [left, center], default: left }
+        button_place: { type: string, enum: [below_full, below_compact, header], default: below_compact }
+        density: { type: string, enum: [compact, normal, roomy], default: normal }
+        note: { type: string, nullable: true, maxLength: 200, description: Trimmed; empty is none. }
         width: { type: integer, minimum: 160, maximum: 1200, default: 320 }
         height: { type: integer, minimum: 160, maximum: 1200, default: 240 }
     WidgetData:
@@ -1615,6 +1637,7 @@ paths:
         (`default-src 'none'; style-src 'unsafe-inline'; img-src data: 'self'; frame-ancestors *`).
         `/widget/{id}.json` is the same widget's data, served with
         `Access-Control-Allow-Origin: *`. A deleted or unknown id answers 404 on both.
+        The page's own words are English; the widget's labels replace them.
         Capability `hub.widgets`.
       tags: [Hub]
       security: []
