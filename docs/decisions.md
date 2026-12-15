@@ -6,6 +6,40 @@ the top. This file holds the most recent entries; older ones are
 relocated verbatim to [decisions-archive.md](decisions-archive.md)
 so this file stays small enough to read whole.
 
+## The widget's words are the admin's, its layout is a few fixed choices
+
+**Decision** (2026-12-15, the user): a saved widget stops carrying a language.
+The hub's page translations (en/it/es/de, Wavvon-server#552) and the `lang`
+field go. Instead:
+
+- **The admin writes the labels**: the word after the online count, the Join
+  button (already editable), and the word after "+N" when names are cut off.
+  The number stays in front ("12 peons", "+3 peons"), so there is no
+  placeholder syntax to get wrong. An empty label falls back to **English**,
+  and only English. The member-name fallback and "Not found" stay fixed
+  English text.
+- **Layout is a set of choices, not free positioning**: the order of the three
+  parts (header, who's there, button), alignment (left or centred), where the
+  button sits (below, full width or compact, or on the header row), and
+  density (compact, normal, roomy). The default spacing becomes roomier than
+  today's.
+- **An admin note**: a short private description of what a widget is for,
+  shown in the widgets list and never rendered on the page.
+
+All of it is edited from the preview: labels in each part's popover, order by
+dragging the parts, the rest in the bar under the preview.
+
+**Alternatives**: keep the per-widget language — rejected: a menu on every
+widget for five words. Follow the visitor's `Accept-Language` — considered,
+then dropped by the user in favour of the admin's own words with English as
+the only default. Free positioning of each part — rejected: widgets range from
+160 to 1200 pixels a side, and hand-placed parts overlap or fall out as soon
+as the size changes; fixed choices hold at any size.
+
+**Tradeoff**: a site in another language gets English until its admin writes
+the labels. Embeds that pass `?lang=` turn English; alpha, no migration.
+**Outcome**: designed, not built (Wavvon-server#602, Wavvon-clients#804). The widgets list also drops its "Last modified" column.
+
 ## A profile says which hubs its badges come from, and you mark hubs trusted or distrusted
 
 **Decision** (2026-12-15, the user): the single list of "trust roots" that
