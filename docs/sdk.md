@@ -232,6 +232,9 @@ languages it still waits: it is most of the remaining `wire-format.md`
 reimplemented per language, and nothing in tier 1, voice or DMs depends on it. Tier 1 already makes a program a full participant in
 cleartext, as apps.md describes for any client with no DH key.
 
+What each SDK still lacks before a client can move, area by area:
+[clients-on-sdks.md](clients-on-sdks.md).
+
 ## 9. Rollout
 
 0. **Wavvon-server and Wavvon-docs first**: the vector JSON export, the
