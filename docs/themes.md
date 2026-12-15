@@ -51,12 +51,13 @@ Every block is optional except `format`, `version`, `name` and `colors`.
   images (`<img>` or a CSS mask), never inlined: inline SVG can run script.
   State styling (muted, deafened, live) stays the client's, so a replaced
   glyph never hides a state. The set as built (`iconRegistry.ts` in the
-  clients repo) is 36 interface icons: `phone-off`, `mic`, `mic-off`,
+  clients repo) is 39 interface icons: `phone-off`, `mic`, `mic-off`,
   `deafen`, `screen-share`, `camera`, `camera-off`, `pin`, `search`,
   `members`, `link`, `flag`, `reply`, `edit`, `trash`, `settings`, `plus`,
-  `close`, `chevron`, `expand`, `reset`, `forum`, `bell-off`, `lock`,
+  `close`, `chevron`, `expand`, `fullscreen`, `reset`, `forum`, `bell`,
+  `bell-off`, `lock`,
   `paperclip`, `speaker`, `clock`, `whisper`, `cake`, `calendar`, `wave`,
-  `reaction-add`, `messages`, `discover`, `mention`, `bookmark`; the four channel types
+  `reaction-add`, `messages`, `discover`, `mention`, `bookmark`, `menu`, `more`; the four channel types
   `channel-text`, `channel-voice`, `channel-forum`, `channel-spawner`; and 27
   channel glyphs, each `channel-` plus one of `chat`, `mic`, `headphones`,
   `speaker`, `video`, `music`, `game`, `film`, `book`, `star`, `heart`,
