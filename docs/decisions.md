@@ -6,6 +6,27 @@ the top. This file holds the most recent entries; older ones are
 relocated verbatim to [decisions-archive.md](decisions-archive.md)
 so this file stays small enough to read whole.
 
+## Status colours are a layer over any theme
+
+**Decision** (2026-12-15, designed by Claude from the user's request to keep
+colour-blind support and custom colours as separate work): the status colours
+get tokens of their own, and a *Colour vision* choice in Appearance (theme
+colours, red–green, blue–yellow) plus per-token custom colours apply over
+whichever theme is on. They follow the identity through the prefs blob. Full
+design: [themes.md](themes.md), "Status colours and colour vision".
+
+**Alternatives**: a colour-blind variant of each theme — rejected, it
+multiplies every theme by the number of deficiencies and loses the user's
+choice when they switch theme. Custom colours only, no palettes — rejected,
+most people want a sensible preset, not a colour picker. Recolouring
+`--danger` for the trusted/distrusted badges — rejected, it would recolour
+every destructive button too.
+
+**Tradeoff**: four layers of colour (built-in, theme, palette, custom) to
+reason about; the order is fixed and the user's own choice is always last.
+
+**Outcome**: designed, not built (Wavvon-clients#796).
+
 ## The widget's words are the admin's, its layout is a few fixed choices
 
 **Decision** (2026-12-15, the user): a saved widget stops carrying a language.

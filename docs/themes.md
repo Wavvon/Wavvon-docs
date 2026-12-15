@@ -109,6 +109,42 @@ server who uses it.
   `panel_opacity` and `blur`; with "reduce motion" it drops animations. A user
   setting also turns blur or the background off on a slow device.
 
+### Status colours and colour vision
+
+Designed 2026-12-15 (Wavvon-clients#796; decisions.md, "Status colours are
+a layer over any theme"). Status is told apart mostly by hue, and red against
+green is the pair the commonest deficiencies merge.
+
+- **The status tokens** are `--success`, `--warning`, `--danger`, the
+  presence colours `--status-online`, `--status-away`, `--status-dnd`, and
+  the hub marks `--trusted` and `--distrusted`. The last five default to the
+  first three, so a theme that sets only those still works; they are their
+  own tokens so that recolouring a badge never recolours every destructive
+  button. Washes and hovers (`--danger-bg`, `--danger-hover`,
+  `--distrusted-bg`) are derived with `color-mix`, never set apart.
+- **A layer, not a theme variant.** Appearance gets a *Colour vision* choice
+  beside the theme: *Theme colours* (default), *Red–green* (protanopia,
+  deuteranopia: blue against orange) and *Blue–yellow* (tritanopia: teal
+  against red), values from the Okabe–Ito set, one per mode. It applies over
+  whichever theme is on, so no theme needs a variant per deficiency.
+- **Custom colours.** Under the choice, *Customize* lists each status token
+  with a colour picker for the mode on screen, starting from the palette's
+  values; *Reset* drops one. Order of precedence: built-in, then the theme,
+  then the palette, then the user's own colours. Stored in the prefs blob's
+  `settings` map as `wavvon.statusColours` = `{palette, custom: {dark,
+  light}}`, so it follows the identity to every device.
+- **Themes may set the status tokens** like any other colour, which is how a
+  colour-blind theme in the gallery ships right; a palette or a custom colour
+  the user chose still wins.
+- **Distinguishability.** The theme editor and the Customize panel simulate
+  protanopia, deuteranopia and tritanopia (Machado 2009) on the pairs that
+  must stay apart (success/danger, trusted/distrusted, online/dnd,
+  online/away) and warn when a simulated pair falls below ΔE₀₀ 15. A
+  warning, not a block, like the contrast check.
+- **Colour is still never the only signal**: the shapes and words that carry
+  each state stay (trusted outline against distrusted fill, the status words
+  in menus).
+
 ## 4. Where a theme comes from
 
 - **The user** imports a file, installs one from the directory, or builds one
