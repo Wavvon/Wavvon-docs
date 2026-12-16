@@ -224,15 +224,14 @@ program sets the policy"). Specs: [sdk-voice.md](sdk-voice.md) and
 E2E DMs need no transport beyond REST and the WebSocket every SDK already
 holds, so voice is never what holds them back.
 
-The rest of tier 2 (devices, pairing, backup, home hub list, prefs) is now the
-priority in the TypeScript and Rust SDKs: our own clients are built on them
-(decisions.md, "Our clients are built on the SDKs"), and cannot move off
-their copy of the protocol until the SDK holds all of it. In the other
+The rest of tier 2 (devices, pairing, backup, home hub list, prefs) is built
+in the TypeScript and Rust SDKs, and our own clients now run on them
+(decisions.md, "Our clients are built on the SDKs"). In the other
 languages it still waits: it is most of the remaining `wire-format.md`
 reimplemented per language, and nothing in tier 1, voice or DMs depends on it. Tier 1 already makes a program a full participant in
 cleartext, as apps.md describes for any client with no DH key.
 
-What each SDK still lacks before a client can move, area by area:
+How the clients moved, and what is still open:
 [clients-on-sdks.md](clients-on-sdks.md).
 
 ## 9. Rollout

@@ -1,129 +1,61 @@
-# Clients on the SDKs: what each SDK still lacks
+# Clients on the SDKs
 
-> **Status (2026-12-16): planned, step 0 in progress.** The web client moves
-> onto the TypeScript SDK ([Wavvon-sdk-js](https://github.com/Wavvon/Wavvon-sdk-js)),
-> the desktop's Rust shell onto the Rust SDK
+> **Status (2026-12-16): all six areas landed on both clients.** The web
+> client runs on the TypeScript SDK ([Wavvon-sdk-js](https://github.com/Wavvon/Wavvon-sdk-js)),
+> the desktop's Rust shell on the Rust SDK
 > ([Wavvon-sdk-rust](https://github.com/Wavvon/Wavvon-sdk-rust)). Why, and
 > why area by area: [decisions.md, "Our clients are built on the SDKs"](decisions.md#our-clients-are-built-on-the-sdks).
 > Parent: [sdk.md](sdk.md) §8.
 
-This page is the working checklist for that migration: for each area, what
-the SDK still lacks before the client can delete its own copy. Each area has
-one issue in Wavvon-clients and one per SDK; the issues track progress, this
-page tracks the gap. When an area lands, cut its section down to a line.
+Until a clients release, both clients take the SDKs from GitHub at a pinned
+commit (`node scripts/pin-sdk.mjs <sha>` in Wavvon-clients); the SDKs are
+published once per clients release.
 
-## Step 0: take the SDKs as dependencies
+## What landed
 
-[Wavvon-clients#856](https://github.com/Wavvon/Wavvon-clients/issues/856).
-Prerequisites:
+| Area | Clients | TypeScript SDK | Rust SDK |
+|---|---|---|---|
+| 0. SDKs as dependencies | [#856](https://github.com/Wavvon/Wavvon-clients/issues/856) | build on install | `native-roots` feature |
+| 1. Login and session | [#857](https://github.com/Wavvon/Wavvon-clients/issues/857) | [#50](https://github.com/Wavvon/Wavvon-sdk-js/issues/50) | [#47](https://github.com/Wavvon/Wavvon-sdk-rust/issues/47) |
+| 2. Hubs, channels, messages | [#858](https://github.com/Wavvon/Wavvon-clients/issues/858) | [#51](https://github.com/Wavvon/Wavvon-sdk-js/issues/51) | [#48](https://github.com/Wavvon/Wavvon-sdk-rust/issues/48) |
+| 3. E2E DMs | [#859](https://github.com/Wavvon/Wavvon-clients/issues/859) | [#52](https://github.com/Wavvon/Wavvon-sdk-js/issues/52) | [#49](https://github.com/Wavvon/Wavvon-sdk-rust/issues/49) |
+| 4. Devices, pairing, recovery, backup | [#860](https://github.com/Wavvon/Wavvon-clients/issues/860) | [#53](https://github.com/Wavvon/Wavvon-sdk-js/issues/53) | [#50](https://github.com/Wavvon/Wavvon-sdk-rust/issues/50) |
+| 5. Home hub and prefs | [#861](https://github.com/Wavvon/Wavvon-clients/issues/861) | [#54](https://github.com/Wavvon/Wavvon-sdk-js/issues/54) | [#51](https://github.com/Wavvon/Wavvon-sdk-rust/issues/51) |
+| 6. Voice | [#862](https://github.com/Wavvon/Wavvon-clients/issues/862) | [#55](https://github.com/Wavvon/Wavvon-sdk-js/issues/55), [#70](https://github.com/Wavvon/Wavvon-sdk-js/issues/70) | [#52](https://github.com/Wavvon/Wavvon-sdk-rust/issues/52) |
 
-- [Wavvon-sdk-js#46](https://github.com/Wavvon/Wavvon-sdk-js/issues/46) —
-  build on install, so a git dependency works. **Done.**
-- [Wavvon-sdk-rust#46](https://github.com/Wavvon/Wavvon-sdk-rust/issues/46) —
-  native TLS roots. The desktop supports hubs behind a corporate CA; the
-  SDK's WebSocket trusts the webpki roots only.
+The desktop's `identity.rs` mirror of the hub's identity crate was replaced
+by a dependency on `wavvon-identity` along the way, removing one of the
+three wire mirrors.
 
-## Area 1: login and session
+## Behaviour that changed for users
 
-[Wavvon-clients#857](https://github.com/Wavvon/Wavvon-clients/issues/857) ·
-[Wavvon-sdk-js#50](https://github.com/Wavvon/Wavvon-sdk-js/issues/50) ·
-[Wavvon-sdk-rust#47](https://github.com/Wavvon/Wavvon-sdk-rust/issues/47).
+- Received DMs survive a reload: the plaintext is kept locally (web:
+  `localStorage`, desktop: the account's store). The desktop imports its old
+  ratchet files on first start and keeps them as `.bak`.
+- A write is never repeated after a 5xx; a REST 401 triggers one re-login.
+- A desktop or paired-device identity that presents a cert logs in at the
+  hub, not at the farm.
+- Pairing tokens are 16 bytes.
+- Web voice seals and sends audio from the encode worker, not the main
+  thread (the data channel is transferred to it at creation).
 
-Missing in both SDKs:
+## Still open
 
-- construct a client from an existing token, and report new tokens to the caller;
-- `canonical_pubkey`;
-- paired-device login: sign with a subkey and present its `SubkeyCert`; the
-  DH key is the master's ([multi-device.md](multi-device.md));
-- the proof-of-work fields `security_nonce` / `security_level`;
-- `challenge_token` (the lobby);
-- `alliance_voice_grant`;
-- auth against `/info.farm_url` when the hub is farm-hosted;
-- following a key rotation (TypeScript only).
-
-Rust also: accept an injected `reqwest` client.
-
-## Area 2: hubs, channels, messages
-
-[Wavvon-clients#858](https://github.com/Wavvon/Wavvon-clients/issues/858) ·
-[Wavvon-sdk-js#51](https://github.com/Wavvon/Wavvon-sdk-js/issues/51) ·
-[Wavvon-sdk-rust#48](https://github.com/Wavvon/Wavvon-sdk-rust/issues/48).
-
-REST is covered by the clients generated from `openapi.yaml`. Missing:
-
-- typed WebSocket frames: the TypeScript SDK types 18 of about 40, the Rust SDK about 12;
-- client-sent messages: typing, unsubscribe, voice and video signalling;
-- RTT statistics;
-- TypeScript: the pager's capability gate and page cap.
-
-Both SDKs retried writes after a 5xx
-([Wavvon-sdk-js#48](https://github.com/Wavvon/Wavvon-sdk-js/issues/48),
-[Wavvon-sdk-rust#45](https://github.com/Wavvon/Wavvon-sdk-rust/issues/45)).
-Neither client retries REST calls today — the desktop shell has no retry at
-all, the web client none either — so the SDK's behaviour here is new to them.
-
-## Area 3: E2E DMs
-
-[Wavvon-clients#859](https://github.com/Wavvon/Wavvon-clients/issues/859) ·
-[Wavvon-sdk-js#52](https://github.com/Wavvon/Wavvon-sdk-js/issues/52) ·
-[Wavvon-sdk-rust#49](https://github.com/Wavvon/Wavvon-sdk-rust/issues/49).
-
-- TypeScript: entirely missing ([sdk-dm.md](sdk-dm.md) is the spec).
-- Rust: exists; lacks per-hub canonical publishing, home-hub routing, a
-  persistent plaintext cache, and the paired device's DH scalar.
-
-The desktop's existing ratchet state (`dr_sessions.json`, pins) needs a
-one-off migration into the SDK's store. Losing it makes existing
-conversations unreadable.
-
-## Area 4: devices, pairing, recovery, backup
-
-[Wavvon-clients#860](https://github.com/Wavvon/Wavvon-clients/issues/860) ·
-[Wavvon-sdk-js#53](https://github.com/Wavvon/Wavvon-sdk-js/issues/53) ·
-[Wavvon-sdk-rust#50](https://github.com/Wavvon/Wavvon-sdk-rust/issues/50).
-
-Missing in both SDKs. The design is [multi-device.md](multi-device.md),
-[identity-recovery.md](identity-recovery.md) and the `.wavvon-backup` section
-of [wire-format.md](wire-format.md).
-
-## Area 5: home hub and prefs
-
-[Wavvon-clients#861](https://github.com/Wavvon/Wavvon-clients/issues/861) ·
-[Wavvon-sdk-js#54](https://github.com/Wavvon/Wavvon-sdk-js/issues/54) ·
-[Wavvon-sdk-rust#51](https://github.com/Wavvon/Wavvon-sdk-rust/issues/51).
-
-Missing in both SDKs. The design is [home-hub.md](home-hub.md).
-
-## Area 6: voice
-
-[Wavvon-clients#862](https://github.com/Wavvon/Wavvon-clients/issues/862) ·
-[Wavvon-sdk-js#55](https://github.com/Wavvon/Wavvon-sdk-js/issues/55) ·
-[Wavvon-sdk-rust#52](https://github.com/Wavvon/Wavvon-sdk-rust/issues/52).
-
-- TypeScript: the transport is Node-only (`werift`). The browser needs
-  `RTCPeerConnection`, voice signalling on the main socket, and whisper,
-  floor, pins and alliance voice.
-- Rust: whisper send, floor, pins, kick/move, alliance voice.
-
-The desktop's native audio pipeline (the `crates/voice` capture, denoise,
-Opus and playback) stays in the shell: the SDK carries the session, not the
-sound card.
+- **Desktop voice for cert-seated and paired-device identities** still runs
+  on the desktop's own carrier (`crates/voice/src/legacy.rs`): the Rust SDK
+  cannot yet join a room as a signer-held identity
+  ([Wavvon-sdk-rust#74](https://github.com/Wavvon/Wavvon-sdk-rust/issues/74)),
+  and the paired device needs a scalar key wrap
+  ([Wavvon-server#604](https://github.com/Wavvon/Wavvon-server/issues/604)).
+  When both land, the legacy carrier is deleted and the frame-duration
+  setting goes with it (the SDK seals 20 ms frames).
+- Not verified against real hubs: farm-hosted hubs, the alliance-visit farm
+  path, desktop backup export through the native save dialog, a revoked
+  device refused at login.
 
 ## What stays in the desktop shell regardless
 
 The accounts registry, the local store, the archive, the updater, deep
-links, windows (screen-share PiP, mini-apps), local soundboard playback, and
-file dialogs. None of it is protocol.
-
-## Quick win, independent of the SDK
-
-The desktop's `identity.rs` (about 1,400 lines) mirrors Wavvon-server's
-`wavvon-identity` crate. It can be replaced by depending on that crate
-directly, which removes one of the three wire mirrors before any area moves.
-
-## Expected deletions
-
-| Client | Protocol lines today | Expected to go |
-|---|---|---|
-| Web | about 8.7k | about 4–5k |
-| Desktop shell + voice crate | about 22.5k | about 5.5–6.3k |
+links, windows (screen-share PiP, mini-apps), local soundboard playback, file
+dialogs, and the native audio pipeline (capture, denoise, Opus, playback):
+the SDK carries the session, not the sound card.
