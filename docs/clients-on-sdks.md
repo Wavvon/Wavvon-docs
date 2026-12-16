@@ -38,17 +38,16 @@ three wire mirrors.
 - Pairing tokens are 16 bytes.
 - Web voice seals and sends audio from the encode worker, not the main
   thread (the data channel is transferred to it at creation).
+- Every desktop identity, paired devices included, joins voice through the
+  Rust SDK (`join_voice_as` with a DH signer); the desktop's own voice
+  carrier and key-wrap mirror are deleted. The frame-duration setting is
+  gone: voice is sealed in 20 ms frames.
 
 ## Still open
 
-- **Desktop voice for cert-seated and paired-device identities** still runs
-  on the desktop's own carrier (`crates/voice/src/legacy.rs`): the Rust SDK
-  cannot yet join a room as a signer-held identity
-  ([Wavvon-sdk-rust#74](https://github.com/Wavvon/Wavvon-sdk-rust/issues/74)),
-  and the paired device needs a scalar key wrap
-  ([Wavvon-server#604](https://github.com/Wavvon/Wavvon-server/issues/604)).
-  When both land, the legacy carrier is deleted and the frame-duration
-  setting goes with it (the SDK seals 20 ms frames).
+- Live pushes the shared UI does not act on yet: `access_changed` on web,
+  `forum_event` and `mini_app_message` on both
+  ([Wavvon-clients#884](https://github.com/Wavvon/Wavvon-clients/issues/884)).
 - Not verified against real hubs: farm-hosted hubs, the alliance-visit farm
   path, desktop backup export through the native save dialog, a revoked
   device refused at login.
