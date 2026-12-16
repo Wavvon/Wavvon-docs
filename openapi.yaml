@@ -1462,7 +1462,7 @@ components:
       properties:
         url: { type: string }
         name: { type: string }
-        icon: { type: string }
+        icon: { type: string, nullable: true }
 
     GameLaunchCard:
       type: object
@@ -1544,7 +1544,7 @@ components:
         required: { type: boolean }
         display_order: { type: integer, format: int64 }
         help: { type: string }
-        multiline: { type: boolean, default: false }
+        multiline: { type: boolean, description: "False when left out of a request." }
         max_len: { type: integer, format: int32 }
         min_choices: { type: integer, format: int32 }
         max_choices: { type: integer, format: int32 }
