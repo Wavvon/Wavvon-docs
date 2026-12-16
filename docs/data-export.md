@@ -8,8 +8,8 @@ DM history. Data sovereignty as a checkable feature, not a promise.
 **Status: export and import on web and desktop, one format (v1).** An archive
 made on either client opens on the other ([Wavvon-clients#35](https://github.com/Wavvon/Wavvon-clients/issues/35),
 decision in [decisions.md](decisions.md), "Desktop restores a full archive by
-merge-or-create, in the web's format"). The shared pieces live in Wavvon-clients:
-the envelope in `packages/core/src/identity/archive.ts`, the document type, its
+merge-or-create, in the web's format"). The envelope is the SDKs'
+(`archive` in the JS and Rust SDKs). The shared pieces live in Wavvon-clients: the document type, its
 validation and the merge rule (`parseArchiveDocument`, `planRestore`) in
 `packages/ui/src/utils/fullArchive.ts`, the UI in `packages/ui`'s
 `FullArchiveSection`. Desktop's Rust half is `apps/desktop/src-tauri/src/archive.rs`.
@@ -73,7 +73,7 @@ validation and the merge rule (`parseArchiveDocument`, `planRestore`) in
   empty slot with the archive's first theme and counts the rest as skipped;
   voice gains are percent in the archive and a 0–2 multiplier in desktop's
   file.
-- **Prefs**: closed. `packages/core/src/identity/master.ts` now ports
+- **Prefs**: closed. The JS SDK's `src/master.ts` and `src/prefsBlob.ts` port
   `derive_blob_key`/`decrypt_prefs` (HKDF-SHA256 + AES-256-GCM, byte-
   identical to `apps/desktop/src-tauri/src/prefs_blob.rs` — pinned by a
   vector generated directly against `wavvon_identity`/`prefs_blob.rs`

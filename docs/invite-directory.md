@@ -173,11 +173,11 @@ identity's home hub designation, and `description` empty.
   only the device holding the recovery phrase can publish it; on a paired
   device, or with no home hub to route invites to, the switch is disabled
   with the reason.
-- **One builder.** `packages/core/src/identityListing.ts` builds the exact
-  bytes, the delete message and the base64url signature, so web and desktop
-  submit the same document. Web signs in the page; desktop hands the
-  payload to the shell (`directory_identity_publish`), which checks it is
-  an identity listing naming this master before signing it in Rust, and
+- **Built by the SDKs.** `publishListing` / `unpublishListing` in the JS SDK
+  and `directory` in the Rust one build the exact bytes, the delete message
+  and the base64url signature, held to the same vectors. Web signs in the
+  page; desktop hands the listing's fields to the shell
+  (`directory_identity_publish`), which signs them in Rust, and
   also reads (`directory_identity_get`) and removes
   (`directory_identity_unpublish`) the listing.
 - Editing republishes with a new `listed_at`; off sends the signed delete

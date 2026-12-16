@@ -333,7 +333,7 @@ Wavvon-clients (web; desktop equivalents are the parity gap):
   `holdsMasterSeed`.
 - `apps/web/src/components/settings/DevicesSection.tsx` — device list,
   rename (re-issues the cert), pairing UI.
-- `packages/core/src/identity/wire.ts` — the byte-for-byte mirror.
+- The envelopes' bytes are the SDKs' (`src/identityWire.ts` in the JS one).
 
 ## Implementation — DM attribution & DH fix
 
