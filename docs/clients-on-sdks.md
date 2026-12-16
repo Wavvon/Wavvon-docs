@@ -49,6 +49,10 @@ by a dependency on `wavvon-identity`, and the TypeScript mirror in
 - The desktop's list of live streams reconnects by itself; it used to stop
   updating when its socket dropped. Its camera signalling goes to the hub of
   the voice room, even while another hub is open.
+- A voice room on the desktop survives a dropped connection: the camera and the
+  mute state come back by themselves. A rejoin the hub refuses leaves the room
+  and says why.
+- On web, a screen share belongs to the voice room and ends with it.
 
 ## What still calls a hub without the SDK
 
