@@ -347,6 +347,7 @@ components:
 
     Channel:
       type: object
+      required: [id, name, created_by, parent_id, is_category, display_order, description, icon, color, custom_icon_svg, created_at, channel_type, is_temporary]
       properties:
         id: { type: string }
         name: { type: string }
@@ -430,6 +431,7 @@ components:
         holders_total: { type: integer, format: int64 }
     Message:
       type: object
+      required: [id, channel_id, sender, sender_name, content, created_at, edited_at, attachments, reactions, reply_to, reply_count]
       properties:
         id: { type: string }
         channel_id: { type: string }
@@ -486,6 +488,7 @@ components:
       description: >-
         A sticker this hub holds (stickers.md). `url` is relative to the hub
         that holds it, which is the only hub a reader fetches from.
+      required: [id, name, url, sha256, width, height, origin_hub_url, origin_hub_name, state]
       properties:
         id: { type: string }
         name: { type: string }
@@ -502,6 +505,7 @@ components:
 
     StickerPack:
       type: object
+      required: [id, name, created_by, created_at, stickers]
       properties:
         id: { type: string }
         name: { type: string }
@@ -513,6 +517,7 @@ components:
 
     AdminSticker:
       type: object
+      required: [id, sha256, name, size_bytes, width, height, pack_id, uploader, origin_hub_url, origin_hub_name, created_at, last_used_at, state, message_count]
       properties:
         id: { type: string }
         sha256: { type: string }
@@ -632,6 +637,7 @@ components:
 
     Reaction:
       type: object
+      required: [emoji, count, me]
       properties:
         emoji: { type: string }
         count: { type: integer, format: int64 }
@@ -639,6 +645,7 @@ components:
 
     ReplyContext:
       type: object
+      required: [message_id, sender, sender_name, content_preview]
       properties:
         message_id: { type: string }
         sender: { type: string }
@@ -647,6 +654,7 @@ components:
 
     Role:
       type: object
+      required: [id, name, permissions, priority, display_separately, created_at, color, icon, category_id]
       properties:
         id: { type: string }
         name: { type: string }
@@ -666,6 +674,7 @@ components:
 
     RoleCategory:
       type: object
+      required: [id, name, color, icon, position, created_at]
       properties:
         id: { type: string }
         name: { type: string }
@@ -676,6 +685,7 @@ components:
 
     Invite:
       type: object
+      required: [code, created_by, max_uses, uses, expires_at, created_at, grant_role_id]
       properties:
         code: { type: string }
         created_by: { type: string }
@@ -992,6 +1002,7 @@ components:
 
     Conversation:
       type: object
+      required: [id, conv_type, members, created_at, last_activity_at]
       properties:
         id: { type: string }
         conv_type: { type: string }
@@ -1096,6 +1107,7 @@ components:
 
     LobbyStatus:
       type: object
+      required: [status, required_level, current_level, entered_at, welcome_md]
       properties:
         status: { type: string, enum: [lobby, promoted, member] }
         required_level: { type: integer }
@@ -1105,6 +1117,7 @@ components:
 
     ChallengePrompt:
       type: object
+      required: [id, mode, prompt_svg, expires_at]
       properties:
         id: { type: string }
         mode: { type: string, enum: [click, puzzle, both] }
@@ -1113,6 +1126,7 @@ components:
 
     AllianceInfo:
       type: object
+      required: [id, name, created_by, created_at]
       properties:
         id: { type: string }
         name: { type: string }
@@ -1134,6 +1148,7 @@ components:
         stated when it sent the invite (this hub is not a member yet, so it
         cannot ask the alliance); null when the inviter did not send them.
         Capability `links.names`.
+      required: [id, alliance_id, alliance_name, from_hub_url, from_hub_name, from_hub_public_key, invite_token, created_at, message]
       properties:
         id: { type: string }
         alliance_id: { type: string }
@@ -1158,6 +1173,7 @@ components:
     BadgePayload:
       type: object
       description: Canonical badge payload signed by the issuing hub.
+      required: [issuer_pubkey, issuer_url, subject_pubkey, label, issued_at, expires_at]
       properties:
         issuer_pubkey: { type: string }
         issuer_url: { type: string }
@@ -1219,6 +1235,7 @@ components:
     CertPayload:
       type: object
       description: Canonical certification payload signed by the issuing hub.
+      required: [subject_kind, issuer_pubkey, issuer_url, subject_pubkey, member_since, standing, pow_level, issued_at, expires_at, capabilities]
       properties:
         subject_kind: { type: string, description: "Always 'user'" }
         issuer_pubkey: { type: string }
@@ -1247,6 +1264,7 @@ components:
 
     PostSummary:
       type: object
+      required: [id, channel_id, author_pubkey, title, created_at, is_pinned, is_locked, reply_count, last_activity_at, is_deleted, reactions, attachments]
       properties:
         id: { type: string }
         channel_id: { type: string }
@@ -1290,6 +1308,7 @@ components:
       allOf:
         - $ref: '#/components/schemas/PostSummary'
         - type: object
+          required: [body, replies]
           properties:
             body: { type: string, nullable: true }
             replies:
@@ -1319,6 +1338,7 @@ components:
 
     ForumTag:
       type: object
+      required: [id, channel_id, label, color, position, created_at]
       properties:
         id: { type: string }
         channel_id: { type: string }
@@ -1478,7 +1498,7 @@ components:
         subkey_pubkey: { type: string }
         device_label: { type: string }
         issued_at: { type: integer, format: int64 }
-        not_after: { type: integer, format: int64 }
+        not_after: { type: integer, format: int64, nullable: true }
         fallback_hubs: { type: array, items: { type: string } }
         signature: { type: string }
 
@@ -1536,6 +1556,492 @@ components:
       properties:
         event: { type: string }
         channels: { type: array, items: { type: string } }
+
+    Ban:
+      type: object
+      required: [target_public_key, banned_by, reason, created_at]
+      properties:
+        target_public_key: { type: string }
+        banned_by: { type: string }
+        reason: { type: string, nullable: true }
+        expires_at: { type: integer, format: int64, nullable: true, description: "Unix seconds; null for a permanent ban." }
+        created_at: { type: integer, format: int64 }
+
+    Mute:
+      type: object
+      description: "A mute when `expires_at` is null, a timeout otherwise."
+      required: [target_public_key, muted_by, reason, expires_at, created_at]
+      properties:
+        target_public_key: { type: string }
+        muted_by: { type: string }
+        reason: { type: string, nullable: true }
+        expires_at: { type: integer, format: int64, nullable: true }
+        created_at: { type: integer, format: int64 }
+
+    VoiceMute:
+      type: object
+      required: [target_public_key, muted_by, reason, created_at]
+      properties:
+        target_public_key: { type: string }
+        muted_by: { type: string }
+        reason: { type: string, nullable: true }
+        created_at: { type: integer, format: int64 }
+
+    ChannelBan:
+      type: object
+      required: [channel_id, pubkey, banned_by, banned_at]
+      properties:
+        channel_id: { type: string }
+        pubkey: { type: string }
+        banned_by: { type: string }
+        reason: { type: string, nullable: true }
+        banned_at: { type: integer, format: int64 }
+
+    ChannelVoiceMute:
+      type: object
+      required: [channel_id, pubkey, muted_by, muted_at]
+      properties:
+        channel_id: { type: string }
+        pubkey: { type: string }
+        muted_by: { type: string }
+        muted_at: { type: integer, format: int64 }
+
+    RaisedHand:
+      type: object
+      required: [id, channel_id, pubkey, requested_at]
+      properties:
+        id: { type: string }
+        channel_id: { type: string }
+        pubkey: { type: string }
+        requested_at: { type: integer, format: int64 }
+
+    TalkPower:
+      type: object
+      required: [channel_id, min_talk_power]
+      properties:
+        channel_id: { type: string }
+        min_talk_power: { type: integer, format: int64 }
+
+    PendingUser:
+      type: object
+      description: "Someone waiting for a moderator's approval."
+      required: [public_key, display_name, first_seen_at]
+      properties:
+        public_key: { type: string }
+        display_name: { type: string, nullable: true }
+        first_seen_at: { type: integer, format: int64 }
+        has_application: { type: boolean, description: "Whether they filled the join application." }
+        ban_evasion_match: { type: string, nullable: true, description: "The banned identity whose last address this joiner arrived from, when that is why they wait. Approving clears it. Present on hubs advertising `admission.banevasion`." }
+
+    AllianceMember:
+      type: object
+      required: [hub_public_key, hub_name, hub_url, joined_at]
+      properties:
+        hub_public_key: { type: string }
+        hub_name: { type: string }
+        hub_url: { type: string }
+        joined_at: { type: integer, format: int64 }
+
+    AllianceDetail:
+      type: object
+      required: [id, name, created_by, created_at, members]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        created_by: { type: string }
+        created_at: { type: integer, format: int64 }
+        members: { type: array, items: { $ref: '#/components/schemas/AllianceMember' } }
+        people_visible: { type: boolean, description: "Whether this hub shows its people to the alliance." }
+
+    AllianceInvite:
+      type: object
+      required: [token, alliance_id, alliance_name, hub_url]
+      properties:
+        token: { type: string }
+        alliance_id: { type: string }
+        alliance_name: { type: string }
+        hub_url: { type: string }
+
+    AllianceSharedChannel:
+      type: object
+      required: [channel_id, channel_name, hub_public_key, hub_name, channel_type, parent_id, is_category]
+      properties:
+        channel_id: { type: string }
+        channel_name: { type: string }
+        hub_public_key: { type: string, description: "The hub that owns the channel." }
+        hub_name: { type: string }
+        channel_type: { type: string, description: "`text`, `voice`, `forum`, `banner` or `spawner`." }
+        parent_id: { type: string, nullable: true }
+        is_category: { type: boolean }
+
+    HeldBadge:
+      type: object
+      description: "A badge this hub accepted from another."
+      required: [id, issuer_pubkey, issuer_url, label, payload, accepted_at]
+      properties:
+        id: { type: string }
+        issuer_pubkey: { type: string }
+        issuer_url: { type: string }
+        issuer_name: { type: string, nullable: true, description: "The issuing hub's name as it sent it with the offer; null when it did not. Capability `links.names`." }
+        label: { type: string }
+        payload: { $ref: '#/components/schemas/BadgePayload' }
+        accepted_at: { type: integer, format: int64 }
+
+    PendingBadge:
+      type: object
+      description: "A badge another hub offers this one."
+      required: [id, from_hub_pubkey, from_hub_url, label, note, payload, created_at]
+      properties:
+        id: { type: string }
+        from_hub_pubkey: { type: string }
+        from_hub_url: { type: string }
+        from_hub_name: { type: string, nullable: true, description: "The issuing hub's name as it sent it with the offer; null when it did not. Capability `links.names`." }
+        label: { type: string }
+        note: { type: string, nullable: true }
+        payload: { $ref: '#/components/schemas/BadgePayload' }
+        created_at: { type: integer, format: int64 }
+
+    IssuedBadge:
+      type: object
+      description: "A badge this hub gave to another."
+      required: [id, recipient_hub_url, recipient_hub_pubkey, label, payload, issued_at, expires_at]
+      properties:
+        id: { type: string }
+        recipient_hub_url: { type: string }
+        recipient_hub_pubkey: { type: string }
+        label: { type: string }
+        payload: { $ref: '#/components/schemas/BadgePayload' }
+        issued_at: { type: integer, format: int64 }
+        expires_at: { type: integer, format: int64, nullable: true }
+
+    ChallengeResult:
+      type: object
+      description: "Absent fields do not apply: `token` and `expires_at` come with a right answer, `next_challenge` and `attempts_remaining` with a wrong one."
+      required: [ok]
+      properties:
+        ok: { type: boolean }
+        token: { type: string, description: "One-time token for `POST /auth/verify`." }
+        expires_at: { type: integer, format: int64 }
+        next_challenge: { $ref: '#/components/schemas/ChallengePrompt' }
+        attempts_remaining: { type: integer }
+
+    LobbyPowResult:
+      type: object
+      required: [promoted, new_level]
+      properties:
+        promoted: { type: boolean }
+        new_level: { type: integer }
+
+    LobbyWelcome:
+      type: object
+      required: [welcome_md, hub_name, required_level]
+      properties:
+        welcome_md: { type: string }
+        hub_name: { type: string }
+        required_level: { type: integer }
+
+    SurveyChoice:
+      type: object
+      required: [id, label, display_order]
+      properties:
+        id: { type: string }
+        label: { type: string }
+        display_order: { type: integer, format: int64 }
+
+    SurveyQuestion:
+      type: object
+      description: "A question as the person answering it sees it."
+      required: [id, prompt, kind, required, display_order]
+      properties:
+        id: { type: string }
+        prompt: { type: string }
+        kind: { type: string, enum: [text, choice, multi, consent], description: "A required `consent` must be checked; an unchecked one is refused with 422 `consent_refused:<question id>`." }
+        required: { type: boolean }
+        display_order: { type: integer, format: int64 }
+        help: { type: string }
+        multiline: { type: boolean }
+        max_len: { type: integer, format: int32 }
+        min_choices: { type: integer, format: int32 }
+        max_choices: { type: integer, format: int32 }
+        choices: { type: array, items: { $ref: '#/components/schemas/SurveyChoice' } }
+
+    Survey:
+      type: object
+      description: "The onboarding survey, or the join application, as the person answering it sees it."
+      required: [id, questions]
+      properties:
+        id: { type: string }
+        questions: { type: array, items: { $ref: '#/components/schemas/SurveyQuestion' } }
+        answered: { type: boolean, description: "Whether the caller has already answered; only on the survey of hubs advertising `survey.answered`." }
+
+    SurveyAdmin:
+      type: object
+      required: [id, enabled, questions]
+      properties:
+        id: { type: string }
+        enabled: { type: boolean }
+        questions: { type: array, items: { $ref: '#/components/schemas/SurveyQuestionAdmin' } }
+
+    SurveySubmitResult:
+      type: object
+      required: [next_state, applied_roles]
+      properties:
+        next_state: { type: string, enum: [approved, pending] }
+        applied_roles: { type: array, items: { type: string }, description: "Ids of the roles the answers gave." }
+
+    SurveyResponseAnswer:
+      type: object
+      required: [question_id, prompt, choice_label, text_answer]
+      properties:
+        question_id: { type: string }
+        prompt: { type: string }
+        choice_label: { type: string, nullable: true }
+        text_answer: { type: string, nullable: true }
+        checked: { type: boolean, description: "On `consent` questions only." }
+
+    SurveyResponse:
+      type: object
+      required: [response_id, pubkey, display_name, submitted_at, answers]
+      properties:
+        response_id: { type: string }
+        pubkey: { type: string }
+        display_name: { type: string, nullable: true }
+        submitted_at: { type: integer, format: int64 }
+        answers: { type: array, items: { $ref: '#/components/schemas/SurveyResponseAnswer' } }
+
+    ApplicationStatus:
+      type: object
+      required: [state]
+      properties:
+        state: { type: string, enum: [none, submitted, rejected] }
+        reason: { type: string }
+        retry_after: { type: integer, format: int64, description: "Unix seconds from which a rejected applicant may apply again." }
+
+    HubIcon:
+      type: object
+      required: [id, name, svg_content, uploaded_by, created_at]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        svg_content: { type: string }
+        uploaded_by: { type: string }
+        created_at: { type: integer, format: int64 }
+
+    PermissionOverwrites:
+      type: object
+      required: [allow, deny]
+      properties:
+        allow: { type: array, items: { type: string } }
+        deny: { type: array, items: { type: string } }
+
+    RolePermissions:
+      type: object
+      description: "A role's permissions on one channel."
+      required: [role_id, role_name, overwrites, inherited, effective]
+      properties:
+        role_id: { type: string }
+        role_name: { type: string }
+        overwrites: { $ref: '#/components/schemas/PermissionOverwrites' }
+        inherited: { type: array, items: { type: string } }
+        effective: { type: array, items: { type: string } }
+
+    VoiceParticipant:
+      type: object
+      required: [public_key, display_name]
+      properties:
+        public_key: { type: string }
+        display_name: { type: string, nullable: true }
+        visiting_from: { type: string, description: "The visitor's own hub; omitted for a member." }
+        muted: { type: boolean, description: "Capability `voice.mute.state`." }
+        deafened: { type: boolean }
+
+    Friend:
+      type: object
+      required: [public_key, display_name, hub_url, since]
+      properties:
+        public_key: { type: string }
+        display_name: { type: string, nullable: true }
+        hub_url: { type: string, nullable: true }
+        since: { type: integer, format: int64 }
+
+    HomeHubList:
+      type: object
+      description: "Signed by the master key (wire-format.md)."
+      required: [master_pubkey, hubs, issued_at, sequence, signature]
+      properties:
+        master_pubkey: { type: string }
+        hubs: { type: array, items: { type: string } }
+        issued_at: { type: integer, format: int64 }
+        sequence: { type: integer, format: int64 }
+        signature: { type: string }
+
+    RevocationEntry:
+      type: object
+      description: "Signed by the master key (wire-format.md)."
+      required: [master_pubkey, subkey_pubkey, revoked_at, signature]
+      properties:
+        master_pubkey: { type: string }
+        subkey_pubkey: { type: string }
+        revoked_at: { type: integer, format: int64 }
+        signature: { type: string }
+
+    SignedPrefsBlob:
+      type: object
+      description: "Signed by the master key (wire-format.md)."
+      required: [master_pubkey, blob_version, ciphertext_hex, signature]
+      properties:
+        master_pubkey: { type: string }
+        blob_version: { type: integer, format: int64 }
+        ciphertext_hex: { type: string }
+        signature: { type: string }
+
+    DhKey:
+      type: object
+      required: [dh_pubkey_hex, signature_hex, published_at]
+      properties:
+        dh_pubkey_hex: { type: string }
+        signature_hex: { type: string }
+        published_at: { type: integer, format: int64 }
+
+    PairingStatus:
+      type: object
+      description: "`claimed` carries `subkey_pubkey` and `device_label`; `complete` carries `cert`, `wrapped_blob_key_hex` and `wrapped_dh_seed_hex`."
+      required: [state]
+      properties:
+        state: { type: string, enum: [pending, claimed, complete, expired] }
+        subkey_pubkey: { type: string }
+        device_label: { type: string }
+        cert: { $ref: '#/components/schemas/SubkeyCert' }
+        wrapped_blob_key_hex: { type: string }
+        wrapped_dh_seed_hex: { type: string, nullable: true }
+
+    PublicHubProfile:
+      type: object
+      description: "Signed by its owner (wire-format.md)."
+      required: [pubkey, display_name, avatar, public_hubs, issued_at, signature]
+      properties:
+        pubkey: { type: string }
+        display_name: { type: string }
+        avatar: { type: string, nullable: true }
+        public_hubs: { type: array, items: { $ref: '#/components/schemas/PublicHubEntry' } }
+        issued_at: { type: integer, format: int64 }
+        signature: { type: string }
+
+    DirectorySignature:
+      type: object
+      required: [canonical_payload, hub_pubkey, signature]
+      properties:
+        canonical_payload: { type: string }
+        hub_pubkey: { type: string }
+        signature: { type: string }
+
+    Event:
+      type: object
+      required: [id, channel_id, creator_pubkey, title, description, starts_at, ends_at, location, created_at, reminder_minutes, reminder_sent_at]
+      properties:
+        id: { type: string }
+        channel_id: { type: string }
+        creator_pubkey: { type: string }
+        title: { type: string }
+        description: { type: string }
+        starts_at: { type: integer, format: int64 }
+        ends_at: { type: integer, format: int64, nullable: true }
+        location: { type: string, nullable: true }
+        created_at: { type: integer, format: int64 }
+        reminder_minutes: { type: integer, format: int64, nullable: true }
+        reminder_sent_at: { type: integer, format: int64, nullable: true }
+        hub_wide: { type: boolean }
+        propagate_to_children: { type: boolean }
+
+    EventSlot:
+      type: object
+      required: [id, name, capacity, position, claimed, claimants]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        capacity: { type: integer, format: int64, nullable: true }
+        position: { type: integer, format: int64 }
+        claimed: { type: integer, format: int64 }
+        claimants: { type: array, items: { type: string } }
+
+    RsvpCounts:
+      type: object
+      required: [going, maybe, not_going]
+      properties:
+        going: { type: integer, format: int64 }
+        maybe: { type: integer, format: int64 }
+        not_going: { type: integer, format: int64 }
+
+    EventDetail:
+      allOf:
+        - $ref: '#/components/schemas/Event'
+        - type: object
+          required: [rsvp_counts, slots]
+          properties:
+            rsvp_counts: { $ref: '#/components/schemas/RsvpCounts' }
+            slots: { type: array, items: { $ref: '#/components/schemas/EventSlot' } }
+            my_rsvp:
+              type: string
+              enum: [going, maybe, not_going]
+              description: The caller's own RSVP; absent when they have none.
+
+    Poll:
+      type: object
+      required: [id, channel_id, creator_pubkey, question, options, ends_at, max_choices, created_at]
+      properties:
+        id: { type: string }
+        channel_id: { type: string }
+        creator_pubkey: { type: string }
+        question: { type: string }
+        options: { type: string, description: "JSON-encoded array of {id, text}" }
+        ends_at: { type: integer, format: int64, nullable: true }
+        max_choices: { type: integer, format: int64 }
+        created_at: { type: integer, format: int64 }
+
+    HubSettings:
+      type: object
+      required: [require_approval, invite_only, min_security_level, max_channel_depth]
+      properties:
+        require_approval: { type: boolean }
+        invite_only: { type: boolean }
+        min_security_level: { type: integer }
+        max_channel_depth: { type: integer }
+        default_invite_role_id: { type: string, nullable: true }
+        timezone: { type: string, nullable: true }
+        birthdays_enabled: { type: boolean }
+        afk_channel_id: { type: string, nullable: true }
+        afk_timeout_secs: { type: integer }
+        name_color_mode: { type: string }
+        lobby_enabled: { type: boolean }
+        challenge_difficulty: { type: string, enum: [easy, medium] }
+        max_attachment_bytes: { type: integer, format: int64 }
+        max_upload_bytes: { type: integer, format: int64 }
+        max_preview_image_bytes: { type: integer, format: int64 }
+        stickers_max_file_bytes: { type: integer, format: int64 }
+        stickers_packs_cap_bytes: { type: integer, format: int64 }
+        stickers_packs_warn_percent: { type: integer, format: int64 }
+        stickers_copies_cap_bytes: { type: integer, format: int64 }
+        stickers_per_pack: { type: integer, format: int64 }
+        sticker_packs_per_hub: { type: integer, format: int64 }
+        stickers_orphan_gc_days: { type: integer, format: int64 }
+        stickers_export: { type: boolean }
+        max_attachments_per_message: { type: integer, format: int64 }
+        attachments_cap_bytes: { type: integer, format: int64 }
+        attachments_warn_percent: { type: integer, format: int64 }
+        attachments_retention_days: { type: integer, format: int64 }
+        stream_limits: { $ref: '#/components/schemas/StreamLimits' }
+        landing: { $ref: '#/components/schemas/Landing' }
+        attachments_usage: { $ref: '#/components/schemas/AttachmentsUsage' }
+
+    AttachmentsUsage:
+      type: object
+      description: "Disk used by attachment blobs."
+      required: [used_bytes, cap_bytes, warning, evictions]
+      properties:
+        used_bytes: { type: integer, format: int64 }
+        cap_bytes: { type: integer, format: int64 }
+        warning: { type: boolean }
+        evictions: { type: integer, format: int64, description: "Blobs evicted for space since the hub started." }
 
 paths:
 
@@ -1965,6 +2471,9 @@ paths:
       responses:
         "200":
           description: Hub settings object
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HubSettings' }
 
   /hub/landing-image:
     get:
@@ -2265,26 +2774,7 @@ paths:
           description: OK
           content:
             application/json:
-              schema:
-                type: array
-                items:
-                  type: object
-                  required: [public_key, first_seen_at]
-                  properties:
-                    public_key: { type: string }
-                    display_name: { type: string, nullable: true }
-                    first_seen_at: { type: integer, format: int64 }
-                    has_application:
-                      type: boolean
-                      description: Whether they filled the join application.
-                    ban_evasion_match:
-                      type: string
-                      nullable: true
-                      description: >-
-                        The banned identity whose last address this joiner
-                        arrived from, when that is why they wait. Approving
-                        clears it. Present on hubs advertising
-                        `admission.banevasion`.
+              schema: { type: array, items: { $ref: '#/components/schemas/PendingUser' } }
 
   /hub/pending/{pubkey}/approve:
     post:
@@ -2340,6 +2830,9 @@ paths:
       responses:
         "200":
           description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/HubIcon' } }
     post:
       operationId: createHubIcon
       summary: Upload a custom SVG icon (admin)
@@ -2357,6 +2850,9 @@ paths:
       responses:
         "201":
           description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HubIcon' }
 
   /hub/icons/{icon_id}:
     patch:
@@ -2890,6 +3386,9 @@ paths:
       responses:
         "200":
           description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RolePermissions' }
         "400": { description: "Unknown permission, or one an alliance role cannot be granted" }
         "403":
           description: Role at or above caller's priority, or grant exceeds caller's own permissions
@@ -2921,6 +3420,9 @@ paths:
       responses:
         "200":
           description: OK
+          content:
+            application/json:
+              schema: { type: object, description: Keyed by channel id, additionalProperties: { type: array, items: { $ref: '#/components/schemas/VoiceParticipant' } } }
 
   # ── Messages ──────────────────────────────────────────────────────────────
 
@@ -3263,6 +3765,9 @@ paths:
       responses:
         "200":
           description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Friend' } }
     post:
       operationId: createFriend
       summary: Send a friend request
@@ -3290,6 +3795,9 @@ paths:
       responses:
         "200":
           description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Friend' } }
 
   /friends/{pubkey}/accept:
     post:
@@ -3570,10 +4078,10 @@ paths:
       responses:
         "201":
           description: Created
-
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Role' }
+
   /roles/order:
     put:
       operationId: reorderRoles
@@ -3761,10 +4269,10 @@ paths:
       responses:
         "200":
           description: OK
-
           content:
             application/json:
               schema: { type: array, items: { $ref: '#/components/schemas/Role' } }
+
   /users/{pubkey}/roles/{role_id}:
     put:
       operationId: setUserRole
@@ -3826,6 +4334,9 @@ paths:
       responses:
         "200":
           description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Ban' } }
     post:
       operationId: createModerationBan
       summary: Ban a user (moderation.ban.temporary or .permanent)
@@ -3863,18 +4374,7 @@ paths:
           description: Created
           content:
             application/json:
-              schema:
-                type: object
-                properties:
-                  target_public_key: { type: string }
-                  banned_by: { type: string }
-                  reason: { type: string, nullable: true }
-                  expires_at:
-                    type: integer
-                    format: int64
-                    nullable: true
-                    description: Unix seconds; null for a permanent ban.
-                  created_at: { type: integer, format: int64 }
+              schema: { $ref: '#/components/schemas/Ban' }
         "400":
           description: "`duration_seconds` was zero."
         "403":
@@ -3919,6 +4419,9 @@ paths:
       responses:
         "200":
           description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Mute' } }
     post:
       operationId: createModerationMute
       summary: Mute a user (manage_users)
@@ -3936,6 +4439,9 @@ paths:
       responses:
         "201":
           description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Mute' }
 
   /moderation/mutes/{pubkey}:
     delete:
@@ -3970,6 +4476,9 @@ paths:
       responses:
         "201":
           description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Mute' }
 
   /moderation/kick:
     post:
@@ -4001,6 +4510,9 @@ paths:
       responses:
         "200":
           description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/VoiceMute' } }
     post:
       operationId: createModerationVoiceMute
       summary: Voice-mute a user (manage_users)
@@ -4018,6 +4530,9 @@ paths:
       responses:
         "201":
           description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VoiceMute' }
 
   /moderation/voice-mutes/{pubkey}:
     delete:
@@ -4046,6 +4561,9 @@ paths:
       responses:
         "200":
           description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TalkPower' }
     post:
       operationId: setChannelTalkPower
       summary: Set talk-power (manage_channels)
@@ -4155,6 +4673,9 @@ paths:
       responses:
         "200":
           description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AllianceDetail' }
 
   /alliances/pending-invites:
     get:
@@ -4190,6 +4711,9 @@ paths:
       responses:
         "200":
           description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AllianceDetail' }
 
   /alliances/pending-invites/{invite_id}:
     delete:
@@ -4218,6 +4742,9 @@ paths:
       responses:
         "200":
           description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AllianceDetail' }
 
   /alliances/{alliance_id}/people:
     get:
@@ -4332,6 +4859,9 @@ paths:
       responses:
         "200":
           description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AllianceInvite' }
 
   /alliances/{alliance_id}/leave:
     delete:
@@ -4687,6 +5217,9 @@ paths:
       responses:
         "200":
           description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/AllianceSharedChannel' } }
     post:
       operationId: createAllianceChannel
       summary: Share a channel into the alliance (alliance manager + channels.manage)
@@ -5218,6 +5751,9 @@ paths:
       responses:
         "200":
           description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LobbyPowResult' }
 
   /lobby/welcome:
     get:
@@ -5227,6 +5763,9 @@ paths:
       responses:
         "200":
           description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LobbyWelcome' }
 
   # ── Bot Challenge ─────────────────────────────────────────────────────────
 
@@ -5279,6 +5818,9 @@ paths:
       responses:
         "200":
           description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ChallengeResult' }
 
   # ── Survey ────────────────────────────────────────────────────────────────
 
@@ -5294,6 +5836,9 @@ paths:
       responses:
         "200":
           description: OK
+          content:
+            application/json:
+              schema: { nullable: true, anyOf: [{ $ref: '#/components/schemas/Survey' }] }
 
   /survey/submit:
     post:
@@ -5324,6 +5869,9 @@ paths:
       responses:
         "200":
           description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SurveySubmitResult' }
 
   /admin/survey:
     get:
@@ -5333,6 +5881,9 @@ paths:
       responses:
         "200":
           description: OK
+          content:
+            application/json:
+              schema: { nullable: true, anyOf: [{ $ref: '#/components/schemas/SurveyAdmin' }] }
     put:
       operationId: setAdminSurvey
       summary: Create or replace the survey (manage_hub)
@@ -5372,6 +5923,9 @@ paths:
       responses:
         "200":
           description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/SurveyResponse' } }
 
   /admin/survey/responses/{pubkey}:
     get:
@@ -5386,6 +5940,9 @@ paths:
       responses:
         "200":
           description: OK
+          content:
+            application/json:
+              schema: { nullable: true, anyOf: [{ $ref: '#/components/schemas/SurveyResponse' }] }
 
   /application:
     get:
@@ -5401,6 +5958,9 @@ paths:
       responses:
         "200":
           description: OK
+          content:
+            application/json:
+              schema: { nullable: true, anyOf: [{ $ref: '#/components/schemas/Survey' }] }
     post:
       operationId: submitApplication
       summary: Submit the join application (pending joiners)
@@ -5435,13 +5995,7 @@ paths:
           description: OK
           content:
             application/json:
-              schema:
-                type: object
-                required: [state]
-                properties:
-                  state: { type: string, enum: [none, submitted, rejected] }
-                  reason: { type: string }
-                  retry_after: { type: integer, format: int64, description: Unix seconds from which a rejected applicant may apply again. }
+              schema: { $ref: '#/components/schemas/ApplicationStatus' }
 
   /admin/application:
     get:
@@ -5451,6 +6005,9 @@ paths:
       responses:
         "200":
           description: OK
+          content:
+            application/json:
+              schema: { nullable: true, anyOf: [{ $ref: '#/components/schemas/SurveyAdmin' }] }
     put:
       operationId: setAdminApplication
       summary: Create or replace the join application (surveys.manage)
@@ -5484,6 +6041,9 @@ paths:
       responses:
         "200":
           description: OK
+          content:
+            application/json:
+              schema: { nullable: true, anyOf: [{ $ref: '#/components/schemas/SurveyResponse' }] }
 
   # ── App event queue ───────────────────────────────────────────────────────
 
@@ -5543,6 +6103,9 @@ paths:
       responses:
         "200":
           description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HomeHubList' }
     post:
       operationId: createIdentityDesignation
       summary: Publish a master-signed home-hub list
@@ -5594,6 +6157,9 @@ paths:
       responses:
         "200":
           description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/SubkeyCert' } }
     post:
       operationId: createIdentityDevice
       summary: Register a new device subkey
@@ -5624,6 +6190,9 @@ paths:
       responses:
         "200":
           description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/RevocationEntry' } }
     post:
       operationId: createIdentityRevocation
       summary: Revoke a device key
@@ -5662,6 +6231,9 @@ paths:
       responses:
         "200":
           description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SignedPrefsBlob' }
     put:
       operationId: setIdentityPrefs
       summary: Store cross-device preferences blob
@@ -5700,6 +6272,9 @@ paths:
       responses:
         "200":
           description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DhKey' }
     put:
       operationId: setIdentityDhKey
       summary: Publish own DH public key
@@ -5801,6 +6376,9 @@ paths:
       responses:
         "200":
           description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PairingStatus' }
 
   # ── Profile ───────────────────────────────────────────────────────────────
 
@@ -5818,6 +6396,9 @@ paths:
       responses:
         "200":
           description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PublicHubProfile' }
     put:
       operationId: setProfile
       summary: Publish own public hub-list profile
@@ -6040,6 +6621,9 @@ paths:
       responses:
         "200":
           description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DirectorySignature' }
 
   /preview:
     get:
@@ -8371,30 +8955,7 @@ paths:
           description: OK
           content:
             application/json:
-              schema:
-                type: array
-                items:
-                  type: object
-                  properties:
-                    id: { type: string }
-                    channel_id: { type: string }
-                    creator_pubkey: { type: string }
-                    title: { type: string }
-                    description: { type: string }
-                    starts_at: { type: integer, format: int64 }
-                    ends_at: { type: integer, format: int64, nullable: true }
-                    location: { type: string, nullable: true }
-                    created_at: { type: integer, format: int64 }
-                    rsvp_counts:
-                      type: object
-                      properties:
-                        going: { type: integer, format: int64 }
-                        maybe: { type: integer, format: int64 }
-                        not_going: { type: integer, format: int64 }
-                    my_rsvp:
-                      type: string
-                      enum: [going, maybe, not_going]
-                      description: The caller's own RSVP; absent when they have none.
+              schema: { type: array, items: { $ref: '#/components/schemas/EventDetail' } }
     post:
       operationId: createEvent
       summary: Create an event (create_events)
@@ -8421,6 +8982,9 @@ paths:
       responses:
         "201":
           description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Event' }
 
   /events/{event_id}:
     get:
@@ -8435,6 +8999,9 @@ paths:
       responses:
         "200":
           description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EventDetail' }
     put:
       operationId: setEvent
       summary: Update an event (creator or admin)
@@ -8461,6 +9028,9 @@ paths:
       responses:
         "200":
           description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Event' }
     delete:
       operationId: deleteEvent
       summary: Delete an event (creator or admin)
@@ -8751,6 +9321,9 @@ paths:
       responses:
         "201":
           description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Poll' }
 
   /polls/{poll_id}:
     get:
@@ -9422,6 +9995,9 @@ paths:
       responses:
         "201":
           description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ChannelBan' }
 
   /channels/{channel_id}/bans/{pubkey}:
     delete:
@@ -9486,6 +10062,9 @@ paths:
       responses:
         "201":
           description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ChannelVoiceMute' }
 
   /channels/{channel_id}/voice-mutes/{pubkey}:
     delete:
@@ -9559,6 +10138,9 @@ paths:
       responses:
         "200":
           description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/RaisedHand' } }
 
   /channels/{channel_id}/talk-grants/{pubkey}:
     post:
@@ -9694,21 +10276,7 @@ paths:
           description: OK
           content:
             application/json:
-              schema:
-                type: array
-                items:
-                  type: object
-                  properties:
-                    id: { type: string }
-                    issuer_pubkey: { type: string }
-                    issuer_url: { type: string }
-                    issuer_name:
-                      type: string
-                      nullable: true
-                      description: The issuing hub's name as it sent it with the offer; null when it did not. Capability `links.names`.
-                    label: { type: string }
-                    payload: { $ref: '#/components/schemas/BadgePayload' }
-                    accepted_at: { type: integer, format: int64 }
+              schema: { type: array, items: { $ref: '#/components/schemas/HeldBadge' } }
 
   /badges/{id}:
     delete:
@@ -9734,22 +10302,7 @@ paths:
           description: OK
           content:
             application/json:
-              schema:
-                type: array
-                items:
-                  type: object
-                  properties:
-                    id: { type: string }
-                    from_hub_pubkey: { type: string }
-                    from_hub_url: { type: string }
-                    from_hub_name:
-                      type: string
-                      nullable: true
-                      description: The issuing hub's name as it sent it with the offer; null when it did not. Capability `links.names`.
-                    label: { type: string }
-                    note: { type: string, nullable: true }
-                    payload: { $ref: '#/components/schemas/BadgePayload' }
-                    created_at: { type: integer, format: int64 }
+              schema: { type: array, items: { $ref: '#/components/schemas/PendingBadge' } }
 
   /badges/pending/{id}/accept:
     post:
@@ -9787,6 +10340,9 @@ paths:
       responses:
         "200":
           description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/IssuedBadge' } }
     post:
       operationId: issueAdminBadge
       summary: Issue a badge to another hub (admin)
