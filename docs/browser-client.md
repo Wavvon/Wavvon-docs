@@ -10,8 +10,8 @@ and the source of truth for the shared UI.
 > was its own `Wavvon-web` repo and voice was deferred. Since then: the
 > clients consolidated into one monorepo
 > ([client-monorepo.md](client-monorepo.md)) — shared UI and the single
-> `styles.css` in `packages/ui`, identity crypto in
-> `packages/core/src/identity/`; voice runs over **WebTransport**
+> `styles.css` in `packages/ui`, identity crypto in the JS SDK
+> ([clients-on-sdks.md](clients-on-sdks.md)); voice runs over **WebTransport**
 > (see "Voice" below); and the client ships as **two builds** (decisions.md,
 > "Two web clients: one per hub, one per user"). The layout, aliasing and
 > auth sections below describe the original plan; read them for the why.
@@ -296,7 +296,7 @@ bundled-size delta is small; the audit-clarity delta is large.
 
 ### Module shape
 
-Originally `src/identity/crypto.ts`; now `packages/core/src/identity/crypto.ts`.
+Originally `src/identity/crypto.ts`; now in [Wavvon-sdk-js](https://github.com/Wavvon/Wavvon-sdk-js).
 The sketch below is the v1 shape — DMs have since moved to a Double
 Ratchet ([e2e-encryption.md](e2e-encryption.md)):
 

@@ -78,12 +78,10 @@ monitors, and stops local hub processes on the farm's behalf
 Ed25519 keypairs, BIP39 recovery phrases, proof-of-work helpers. No
 networking, no storage. The hub consumes it directly, and it is the
 **canonical wire-format authority**: signing bytes, key encodings, and
-verification rules are defined by this crate. Non-Rust clients do not
-link it — the Tauri shells carry their own `identity.rs`
-(Wavvon-clients `apps/desktop`) and the browser
-clients carry TypeScript implementations (Wavvon-clients
-`packages/core/src/identity/`) —
-so each reimplementation must match the crate byte-for-byte, validated
+verification rules are defined by this crate. The Rust SDK and the desktop
+shell link it. Every other SDK reimplements it in its own language, the web
+client through [Wavvon-sdk-js](https://github.com/Wavvon/Wavvon-sdk-js),
+and each reimplementation must match the crate byte-for-byte, validated
 against shared test vectors. The spec is [wire-format.md](wire-format.md)
 in this repo; the vectors are `Wavvon-server: crates/identity/wire-vectors.json`.
 Apache-2.0, unlike the rest of the workspace, so third-party clients can link it.

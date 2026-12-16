@@ -59,10 +59,10 @@ gone — and they only recover hub-level standing, not the key itself.
 
 > **Implementation note (updated 2026-08-25)**: shipped, and the format
 > converged on the spec rather than deviating from it. What actually exists is
-> `packages/core/src/identity/backup.ts` — envelope `version: 1`, **Argon2id**
+> the JS SDK's `src/backup.ts` — envelope `version: 1`, **Argon2id**
 > (`m=65536, t=3, p=1`) via `@noble/hashes` + AES-256-GCM, **one account per
-> file** — mirrored byte-for-byte by `apps/desktop/src-tauri/src/backup.rs`
-> against the shared `BACKUP_TEST_VECTOR`. The earlier note here described an
+> file** — and the Rust SDK's `src/backup.rs`, which the desktop uses; both
+> assert one shared vector. The earlier note here described an
 > interim web-only shape (PBKDF2, `version: 2`, multi-account array) that no
 > longer exists; `decryptBackup` rejects it as `unsupported_backup_format`,
 > which alpha rules allow.
