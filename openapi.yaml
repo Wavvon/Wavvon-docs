@@ -2157,7 +2157,7 @@ components:
 
     AlliancePerson:
       type: object
-      required: [public_key, master_pubkey]
+      required: [public_key, master_pubkey, display_name, avatar]
       properties:
         public_key: { type: string, description: Roster pubkey on the owning hub }
         master_pubkey: { type: string, description: "Master key, for DM routing" }
@@ -2306,7 +2306,7 @@ components:
         actor_pubkey: { type: string, nullable: true }
         target_pubkey: { type: string, nullable: true }
         channel_id: { type: string, nullable: true }
-        payload: { type: object }
+        payload: { type: object, additionalProperties: true }
         origin_hub_pubkey:
           type: string
           description: >-
@@ -2466,7 +2466,7 @@ components:
       required: [user_pubkey, status]
       properties:
         user_pubkey: { type: string }
-        status: { type: string }
+        status: { type: string, enum: [going, maybe, not_going] }
 
     EventMoveAssignment:
       type: object
