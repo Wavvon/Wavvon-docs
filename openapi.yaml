@@ -9431,11 +9431,11 @@ paths:
               properties:
                 channel_id: { type: string }
                 title: { type: string }
-                description: { type: string }
+                description: { type: string, nullable: true }
                 starts_at: { type: integer, format: int64, description: Unix timestamp }
-                ends_at: { type: integer, format: int64 }
-                location: { type: string }
-                reminder_minutes: { type: integer, format: int64 }
+                ends_at: { type: integer, format: int64, nullable: true }
+                location: { type: string, nullable: true }
+                reminder_minutes: { type: integer, format: int64, nullable: true }
                 slots: { type: array, items: { $ref: '#/components/schemas/CreateSlotRequest' } }
                 hub_wide: { type: boolean }
                 propagate_to_children: { type: boolean }
@@ -9673,7 +9673,7 @@ paths:
               type: object
               required: [count]
               properties:
-                count: { type: integer, format: int64, minimum: 1, maximum: 20 }
+                count: { type: integer, format: int64, description: 1 to 20; the hub refuses others with 400. }
                 name_prefix: { type: string, default: Squad }
       responses:
         "201":
@@ -9943,7 +9943,7 @@ paths:
               properties:
                 title: { type: string }
                 body: { type: string }
-                tag_ids: { type: array, items: { type: string } }
+                tag_ids: { type: array, items: { type: string }, nullable: true, description: An empty list clears every tag; absent or null keeps them. }
       responses:
         "200":
           description: OK
