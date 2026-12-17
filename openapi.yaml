@@ -2374,6 +2374,7 @@ components:
         pinned_at: { type: integer, format: int64 }
         message:
           type: object
+          required: [id, content, sender, sender_name, created_at]
           properties:
             id: { type: string }
             content: { type: string }
@@ -12139,6 +12140,7 @@ paths:
                 properties:
                   payload:
                     type: object
+                    required: [issuer_pubkey, issued_at, entries]
                     properties:
                       issuer_pubkey: { type: string }
                       issued_at: { type: integer, format: int64 }
@@ -12146,6 +12148,7 @@ paths:
                         type: array
                         items:
                           type: object
+                          required: [master_pubkey, reason, added_at]
                           properties:
                             master_pubkey: { type: string }
                             reason: { type: string, nullable: true }
