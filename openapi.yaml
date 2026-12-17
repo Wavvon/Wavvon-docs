@@ -4778,9 +4778,9 @@ paths:
                 priority: { type: integer, format: int64 }
                 display_separately: { type: boolean }
                 mentionable: { type: boolean, default: false }
-                color: { type: string }
-                icon: { type: string }
-                category_id: { type: string }
+                color: { type: string, nullable: true }
+                icon: { type: string, nullable: true }
+                category_id: { type: string, nullable: true }
       responses:
         "201":
           description: Created
@@ -4838,7 +4838,7 @@ paths:
               type: object
               properties:
                 name: { type: string }
-                permissions: { type: array, items: { type: string } }
+                permissions: { type: array, items: { type: string }, nullable: true, description: An empty list clears every permission; absent or null keeps them. }
                 priority: { type: integer, format: int64 }
                 display_separately: { type: boolean }
                 mentionable:
@@ -4911,8 +4911,8 @@ paths:
               required: [name]
               properties:
                 name: { type: string }
-                color: { type: string, description: "^#[0-9a-fA-F]{6}$" }
-                icon: { type: string, description: "Single emoji grapheme, max 16 bytes" }
+                color: { type: string, nullable: true, description: "^#[0-9a-fA-F]{6}$" }
+                icon: { type: string, nullable: true, description: "Single emoji grapheme, max 16 bytes" }
                 position: { type: integer, format: int64, default: 0 }
       responses:
         "201":
