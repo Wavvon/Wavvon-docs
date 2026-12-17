@@ -3222,7 +3222,7 @@ paths:
                 require_approval: { type: boolean }
                 min_security_level: { type: integer }
                 max_channel_depth: { type: integer }
-                spoken_languages: { type: array, items: { type: string }, maxItems: 5 }
+                spoken_languages: { type: array, items: { type: string }, maxItems: 5, nullable: true, description: An empty array clears them; absent or null keeps them. }
                 default_invite_role_id: { type: string, nullable: true, description: An empty string clears the setting; null leaves it as it is. }
                 timezone: { type: string }
                 birthdays_enabled: { type: boolean }
@@ -3234,8 +3234,9 @@ paths:
                 landing_image: { type: string, description: "Invite landing image as a base64 data: URL, at most 1 MB decoded, re-encoded by the hub. Empty clears it. 413 when too large, 400 when not an image." }
                 landing_colors:
                   type: array
+                  nullable: true
                   items: { type: string, pattern: "^#[0-9a-fA-F]{6}$" }
-                  description: Two colours for the invite landing; an empty array clears them.
+                  description: Two colours for the invite landing; an empty array clears them, absent or null keeps them.
                 max_attachments_per_message: { type: integer, description: "1 to 25, default 10. That message is refused." }
                 attachments_cap_bytes: { type: integer, format: int64, description: "64 MB to 10 TB, default 10 GB. Whole blobs, orphans first and then least recently linked (banners excepted), expire; the upload succeeds. Never per member." }
                 attachments_warn_percent: { type: integer, description: "50 to 99, default 90. Sets attachments_usage.warning." }
@@ -7868,6 +7869,7 @@ paths:
                 nsfw: { type: boolean }
                 emoji:
                   type: object
+                  nullable: true
                   additionalProperties: { type: string }
       responses:
         "200":
