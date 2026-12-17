@@ -5625,7 +5625,7 @@ paths:
               type: object
               required: [name]
               properties:
-                name: { type: string, maxLength: 40 }
+                name: { type: string, description: "1 to 40 characters after trimming" }
                 colour: { type: string, description: "#rrggbb" }
       responses:
         "201":
@@ -5659,7 +5659,7 @@ paths:
             schema:
               type: object
               properties:
-                name: { type: string, maxLength: 40 }
+                name: { type: string, description: "1 to 40 characters after trimming" }
                 colour: { type: string }
       responses:
         "200":
@@ -6088,6 +6088,10 @@ paths:
         - name: limit
           in: query
           schema: { type: integer, format: int64, default: 50, maximum: 100 }
+        - name: tag
+          in: query
+          schema: { type: string }
+          description: Only posts carrying this tag id
       responses:
         "200":
           description: OK
@@ -6168,6 +6172,13 @@ paths:
           in: path
           required: true
           schema: { type: string }
+        - name: after
+          in: query
+          schema: { type: string }
+          description: Reply ID cursor — return replies created after it
+        - name: limit
+          in: query
+          schema: { type: integer, format: int64, default: 50, maximum: 100 }
       responses:
         "200":
           description: OK
@@ -9809,6 +9820,10 @@ paths:
         - name: limit
           in: query
           schema: { type: integer, format: int64, default: 50, maximum: 100 }
+        - name: tag
+          in: query
+          schema: { type: string }
+          description: Only posts carrying this tag id
       responses:
         "200":
           description: OK
