@@ -3223,7 +3223,7 @@ paths:
                 min_security_level: { type: integer }
                 max_channel_depth: { type: integer }
                 spoken_languages: { type: array, items: { type: string }, maxItems: 5 }
-                default_invite_role_id: { type: string }
+                default_invite_role_id: { type: string, nullable: true, description: An empty string clears the setting; null leaves it as it is. }
                 timezone: { type: string }
                 birthdays_enabled: { type: boolean }
                 afk_channel_id: { type: string }
@@ -7300,7 +7300,7 @@ paths:
                 tags: { type: array, items: { type: string } }
                 languages: { type: array, items: { type: string }, maxItems: 5, description: Language codes spoken on the hub; sorted in the payload. }
                 bio: { type: string }
-                invite_code: { type: string }
+                invite_code: { type: string, nullable: true, description: The invite the listing offers; null offers none. }
       responses:
         "200":
           description: OK
