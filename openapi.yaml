@@ -1109,7 +1109,10 @@ components:
       type: object
       required: [status, required_level, current_level, entered_at, welcome_md]
       properties:
-        status: { type: string, enum: [lobby, promoted, member] }
+        status:
+          type: string
+          enum: [none, lobby, promoted, member]
+          description: "`member` when the level is met; `none` is below it without having entered the lobby yet."
         required_level: { type: integer }
         current_level: { type: integer }
         entered_at: { type: integer, format: int64, nullable: true }
@@ -2665,7 +2668,7 @@ components:
         old_pubkey: { type: string }
         new_pubkey: { type: string }
         nonce: { type: string }
-        status: { type: string, enum: [pending, ready_for_review, approved, rejected] }
+        status: { type: string, enum: [pending, ready_for_review, approved, rejected, expired] }
         attestation_count: { type: integer, format: int64 }
         threshold: { type: integer, format: int64 }
 
@@ -3915,6 +3918,7 @@ paths:
             application/json:
               schema:
                 type: object
+                required: [count]
                 properties:
                   count: { type: integer, format: int64 }
         "400": { description: A message.* subscription named no channels }
@@ -4697,6 +4701,7 @@ paths:
             application/json:
               schema:
                 type: object
+                required: [permissions]
                 properties:
                   permissions:
                     type: array
@@ -7367,6 +7372,7 @@ paths:
             application/json:
               schema:
                 type: object
+                required: [status]
                 properties:
                   status: { type: string, enum: [started, already_running] }
         "401": { description: Missing/invalid token }
@@ -7994,6 +8000,7 @@ paths:
             application/json:
               schema:
                 type: object
+                required: [entries]
                 properties:
                   entries:
                     type: array
@@ -10796,6 +10803,7 @@ paths:
                 type: array
                 items:
                   type: object
+                  required: [id, recipient_hub_pubkey, label, revoked_at]
                   properties:
                     id: { type: string }
                     recipient_hub_pubkey: { type: string }
@@ -11705,6 +11713,7 @@ paths:
             application/json:
               schema:
                 type: object
+                required: [id]
                 properties:
                   id: { type: string, description: "Created message ID" }
         "401":
@@ -11833,6 +11842,7 @@ paths:
             application/json:
               schema:
                 type: object
+                required: [count]
                 properties:
                   count: { type: integer, format: int64 }
 
@@ -11853,6 +11863,7 @@ paths:
             application/json:
               schema:
                 type: object
+                required: [secret]
                 properties:
                   secret: { type: string, description: "Shown once. Never persisted or returned again." }
 
@@ -11939,6 +11950,7 @@ paths:
             application/json:
               schema:
                 type: object
+                required: [pubkeys]
                 properties:
                   pubkeys: { type: array, items: { type: string } }
     put:
@@ -11993,6 +12005,7 @@ paths:
             application/json:
               schema:
                 type: object
+                required: [voucher]
                 properties:
                   voucher: { type: string }
 
@@ -12122,6 +12135,7 @@ paths:
             application/json:
               schema:
                 type: object
+                required: [payload, signature]
                 properties:
                   payload:
                     type: object
