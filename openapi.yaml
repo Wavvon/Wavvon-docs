@@ -201,7 +201,7 @@ components:
         default. Unknown fields are refused with 422.
       required: [mode]
       properties:
-        name: { type: string, minLength: 1, maxLength: 64, description: Required to save; a preview needs none. }
+        name: { type: string, maxLength: 64, description: "1 to 64 characters to save (the hub refuses an empty name with 400); a preview takes an empty one." }
         mode: { type: string, enum: [counts, names, voice] }
         show_banner: { type: boolean, default: false }
         avatars: { type: boolean, default: false }
