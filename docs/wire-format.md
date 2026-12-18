@@ -402,7 +402,10 @@ The hex fields are length-prefixed **hex strings**, not raw bytes. The body is
 `message_id` (UTF-8, plain concatenation). A slot's `key_ct` is
 `AES-256-GCM(mk, derive_nonce(mk), K)` (48 bytes) with `mk` the ratchet message
 key of that pair session. The sender omits its own device: its own record of
-the message is the plaintext it kept.
+the message is the plaintext it kept. A device the sender blocked (a known
+`device_id` whose key changed) gets no slot either; the send request names it
+in `left_out_devices`, beside the envelope and outside the signed bytes, so
+this layout does not change ([sdk-dm.md](sdk-dm.md) §2).
 
 **Test vector** — vector `dm_envelope_v3` (two slots, listed unsorted on
 purpose, sender `device_id_c`): its `signing_bytes`, `signature`,

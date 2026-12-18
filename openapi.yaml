@@ -4555,6 +4555,17 @@ paths:
                 content: { type: string }
                 attachments: { type: array, items: { $ref: '#/components/schemas/Attachment' } }
                 encrypted_envelope: { $ref: '#/components/schemas/DmEnvelopeV3' }
+                left_out_devices:
+                  type: array
+                  maxItems: 8192
+                  items: { type: string, pattern: '^[0-9a-f]{32}$' }
+                  description: >-
+                    With an encrypted_envelope: the device_ids the sender deliberately leaves out of
+                    the slots, outside the signed envelope. A device the sender blocked (a known
+                    device_id whose key changed, multi-device-dms.md §7) goes here, and the hub
+                    accepts the send without a slot for it. Each id must be a live device of a
+                    conversation member, as far as this hub knows the lists, must not also have a
+                    slot, and may appear once. Ignored without an encrypted_envelope.
                 plaintext_signature:
                   type: string
                   description: >-
@@ -4584,10 +4595,17 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/DmMessage' }
+        "400":
+          description: >-
+            A malformed request or envelope. For `left_out_devices`: an id that is not 32 lowercase
+            hex, a duplicate, an id that also has a slot, or an id that is not a live device of any
+            conversation member. The last is only judged when this hub knows the device list of
+            every member; a member whose list it does not know may own any id.
         "409":
           description: >-
-            `devices_changed`: the envelope's slots miss a live device of the sender (other than
-            `sender_device_id`) or of a recipient, as far as this hub knows. The body carries the
+            `devices_changed`: a live device of the sender (other than `sender_device_id`) or of a
+            recipient, as far as this hub knows, has neither a slot in the envelope nor an entry in
+            `left_out_devices`. The body carries the
             current lists under `masters`, keyed by master pubkey, each a DeviceKeys object. Refresh,
             seal again with a new message_id or the same one, and resend. `message_id_taken` when the
             id is already stored.

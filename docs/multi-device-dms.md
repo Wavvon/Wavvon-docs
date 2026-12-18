@@ -144,11 +144,13 @@ never a conversation-wide guess.
   emptied on delivery, a home hub *keeps* the history, so every device can
   page the same rows.
 - **`send_dm` checks the device set.** It verifies v3 the same way at every
-  hub. Where it knows the lists, it checks that the slots cover every live
-  device of the sender (other than `sender_device_id`) and of the recipient.
-  On a mismatch it answers 409 `devices_changed` with the current lists, and
-  the client refreshes and seals again, as Signal's server does. For a remote
-  recipient it does not know, it accepts.
+  hub. Where it knows the lists, it checks that every live device of the
+  sender (other than `sender_device_id`) and of the recipient has a slot or
+  is named in the request's `left_out_devices`, the devices the sender
+  blocked (§7), carried beside the envelope so the signed bytes do not
+  change. On a mismatch it answers 409 `devices_changed` with the current
+  lists, and the client refreshes and seals again, as Signal's server does.
+  For a remote recipient it does not know, it accepts.
 - **Federation.** `FederatedDmRequest` carries the envelope unchanged. New:
   the hub where the message is sent also queues mirror copies to the
   **sender's** other home hubs, which closes the gap from §1.
