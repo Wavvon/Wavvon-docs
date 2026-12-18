@@ -32,8 +32,8 @@ DMs, voice transport v2 and device revocation, and said so wrongly.
 | Strangers joining | Invite-only by default for a fresh hub; admission challenges; join approval. |
 | Members reaching channels they should not | Role permissions, channel overrides, channel bans, hub bans. |
 | Unwanted voice | Hub-wide voice mute, per-channel minimum talk power, channel ban. |
-| Hub operator reading DMs | **E2E**: DMs are 1:1 only and use a Double Ratchet ([e2e-encryption.md](e2e-encryption.md)). The hub stores and relays ciphertext. A recipient with no published DH key gets cleartext only after the sender is asked. |
-| Hub operator listening to voice | **E2E** since voice transport v2: per-sender AES-256-GCM keys wrapped with X25519; the relay forwards headers only ([voice-transport-v2.md](voice-transport-v2.md)). |
+| Hub operator reading DMs | **E2E**: DMs are 1:1 only and use a Double Ratchet ([e2e-encryption.md](e2e-encryption.md)). The hub stores and relays ciphertext. A recipient with no published device key gets cleartext only after the sender is asked. Every linked device of both people holds a slot, so any of them can read any message from the moment it is linked. |
+| Hub operator listening to voice | **E2E** since voice transport v2: per-sender AES-256-GCM keys wrapped between device keys with X25519; the relay forwards headers only ([voice-transport-v2.md](voice-transport-v2.md)). |
 | Lost or stolen device | The master revokes that device's subkey; hubs refuse it at auth ([multi-device.md](multi-device.md), Revocation). |
 | Harassment from a member | Block, mute and ignore, held on your home hub, applied by your client ([block-mute-ignore.md](block-mute-ignore.md)). Notification modes per hub and channel. |
 | A hostile hub's markup reaching the client | Hub-supplied SVG (admission challenges, icons) and emoji URLs are sanitized before rendering (Wavvon-clients#66–#68). |
@@ -62,9 +62,17 @@ Known gaps, each shaping a future decision.
 - **Master key compromise.** Device subkeys revoke; the master does not. A
   leaked phrase is the whole identity. The way out is a new identity, carried
   over per hub through recovery contacts and the hub owner's decision.
-- **Your own DMs on another device.** A device cannot decrypt DMs you sent
-  from a different device, and says so instead of guessing. See
-  [e2e-encryption.md](e2e-encryption.md).
+- **A hub hiding a device.** The hub serves the list of a person's device
+  keys and cannot add one (no master signature), but it can leave one out or
+  keep a retired one listed. A client reads every home hub it can reach and
+  takes the union of the retirements. A device that is not used for the
+  period its owner set is detached by the home hubs, which is hiding, not
+  adding; the owner's own keys make it final. See
+  [multi-device-dms.md](multi-device-dms.md).
+- **History before a device was linked.** A new device reads nothing sent
+  before it was linked unless the confirming device chose to send its history
+  at pairing; the hub holds that bundle as ciphertext for at most an hour past
+  the pairing offer.
 - **Metadata.** Even with E2E bodies, hubs see who talks to whom, when, and
   how much. Hiding it needs mix networks or cover traffic; not pursued.
 - **App abuse.** An app holds roles like a member does, so a leaked app key

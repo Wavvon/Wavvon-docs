@@ -412,9 +412,9 @@ so a late sweep cannot extend a visit.
 `hub/src/auth/middleware.rs` already carries `member` / `lobby`;
 `alliance_voice` is a third value. It is an **allowlist** because a
 denylist grows a hole every time a route is added. Reachable: `GET
-/info` (capabilities, which name `voice.webrtc`); the WS; `PUT
-/identity/me/dh-key` and `GET /identity/:pk/dh-key` (E2E wrapping needs
-both directions). Everything else → `403 alliance_voice_scope`.
+/info` (capabilities, which name `voice.webrtc`) and the WS. A visitor's
+E2E key needs no route: its device record rides inside `voice_join`.
+Everything else → `403 alliance_voice_scope`.
 
 On the WS only `voice_join`, `voice_leave`, `voice_speaking`,
 `voice_key_offer` and `ping` are handled (`voice_key_request` is
@@ -431,9 +431,9 @@ shared channel cannot join another.
 `voice_next_sender_id`, `voice_pending_binds`, `voice_relay_active` —
 untouched; a visitor is an ordinary pubkey in Hub A's maps. E2E sender
 keys fan out over Hub A's WS to Hub A's participants, visitors included,
-wrapped static-static X25519 to each recipient's DH key **which the
-visitor uploads itself** over its own authenticated session — no hub
-asserts a DH key for anyone. The datagram format is unchanged.
+wrapped between device DM keys, the visitor's **sent inline in its own
+`voice_join`** as a signed `DeviceKeyRecord` that the hub checks and hands to
+the room — no hub asserts a key for anyone, and nothing is published on Hub A. The datagram format is unchanged.
 
 "One voice session per identity" ([decisions.md](decisions.md),
 2026-08-21) holds *per hub*, so the hub will happily let a user hold a

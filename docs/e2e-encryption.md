@@ -11,6 +11,35 @@
 > `apps/desktop/src-tauri/src/dm.rs`, not `lib.rs`. Hub paths read
 > `hub/src/` as Wavvon-server `crates/hub/src/`.
 
+> **Current scheme: v3, per-device keys (2026-12-18).** Everything below that
+> describes the static DH key derived from the Ed25519 seed, `GET/PUT
+> /identity/{pubkey}/dh-key`, the `dh_keys` table, the v1 static-ECDH envelope
+> and the v2 two-party double ratchet is **history**: no hub accepts those
+> envelopes any more and the code is deleted. What runs now is in
+> [multi-device-dms.md](multi-device-dms.md) and its plan, and the bytes are in
+> [wire-format.md](wire-format.md) ("DM envelope v3", "DeviceKeyRecord"). In
+> short:
+>
+> - Each install has a random X25519 **device DM key** (never derived, never
+>   rotated) and a `device_id`; its `DeviceKeyRecord` is signed by the device's
+>   subkey and chained to the master by the `SubkeyCert`, and published to every
+>   home hub of the user.
+> - A message body is sealed once under a random key K. K is wrapped once per
+>   device of the recipient and per other device of the sender, through a
+>   pairwise double ratchet between the two device keys (the ratchet of the v2
+>   section below, with the device keys as statics and init info
+>   `wavvon/dr-init/v3`). The envelope carries one slot per device.
+> - The hub stores one row per message under the sender's `message_id`, checks
+>   that the slots cover every live device it knows (409 `devices_changed`
+>   with the current lists otherwise), and mirrors the message to the sender's
+>   other home hubs as well as the recipient's.
+> - Retiring a device, or its being unused past its owner's idle setting,
+>   removes it from the lists; a new device reads only what was sent after it
+>   was linked, plus the history its owner chose to send at pairing.
+>
+> The "Multi-device" and "Subkey-only devices" rows of the open-questions
+> table and the pairing hand-over of the DH scalar are replaced by this.
+
 When this was written, DMs were plaintext in the hub's database
 (`dm_messages.content`, `hub/src/db/migrations.rs` in Wavvon-server) and the
 hub operator could read every conversation. This doc designs the E2E

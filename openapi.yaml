@@ -1012,21 +1012,9 @@ components:
         delivery_failed: { type: boolean }
         is_encrypted: { type: boolean }
         encrypted_envelope:
-          type: object
+          allOf: [{ $ref: '#/components/schemas/DmEnvelopeV3' }]
           nullable: true
-          description: 1-on-1 encrypted envelope (docs/wire-format.md).
-          required: [sender_pubkey, conv_id, ciphertext_hex, nonce_hex, dh_pubkey_hex, signature_hex, v]
-          properties:
-            sender_pubkey: { type: string }
-            conv_id: { type: string }
-            ciphertext_hex: { type: string }
-            nonce_hex: { type: string }
-            dh_pubkey_hex: { type: string }
-            signature_hex: { type: string }
-            v: { type: integer }
-            message_index: { type: integer, description: Omitted unless set. }
-            prev_count: { type: integer, description: Omitted unless set. }
-            signer_cert: { type: object, description: Device subkey cert when a subkey signed. Omitted unless set. }
+          description: 1-on-1 encrypted envelope, v3 (wire-format.md).
 
     Conversation:
       type: object
@@ -1472,20 +1460,35 @@ components:
       properties:
         text: { type: string }
 
-    EncryptedDmEnvelope:
+    DmSlot:
       type: object
-      required: [sender_pubkey, conv_id, ciphertext_hex, nonce_hex, dh_pubkey_hex, signature_hex]
+      description: One wrap of the message key for one device.
+      required: [device_id, dh_pubkey_hex, message_index, prev_count, key_ct_hex]
       properties:
-        sender_pubkey: { type: string }
+        device_id: { type: string }
+        dh_pubkey_hex: { type: string, description: "The ratchet public key of the pair session the slot was sealed in." }
+        message_index: { type: integer, format: int32 }
+        prev_count: { type: integer, format: int32 }
+        key_ct_hex: { type: string, description: "48 bytes, lowercase hex." }
+
+    DmEnvelopeV3:
+      type: object
+      description: >-
+        One body sealed once, its key wrapped per device. `message_id` is a fresh UUID chosen by the
+        sender and becomes the message id. The hub stores it verbatim and checks only its shape, the
+        signature and the device set.
+      required: [v, conv_id, message_id, sender_pubkey, sender_device_id, body_nonce_hex, body_ct_hex, slots, signature_hex]
+      properties:
+        v: { type: integer, enum: [3] }
         conv_id: { type: string }
-        ciphertext_hex: { type: string }
-        nonce_hex: { type: string }
-        dh_pubkey_hex: { type: string }
-        signature_hex: { type: string }
-        v: { type: integer }
-        message_index: { type: integer }
-        prev_count: { type: integer }
+        message_id: { type: string, format: uuid }
+        sender_pubkey: { type: string }
+        sender_device_id: { type: string }
         signer_cert: { $ref: '#/components/schemas/SubkeyCert' }
+        body_nonce_hex: { type: string }
+        body_ct_hex: { type: string }
+        slots: { type: array, items: { $ref: '#/components/schemas/DmSlot' } }
+        signature_hex: { type: string }
 
     FavoriteHub:
       type: object
@@ -1926,17 +1929,85 @@ components:
         ciphertext_hex: { type: string }
         signature: { type: string }
 
-    DhKey:
+    DeviceKeyRecord:
       type: object
-      required: [dh_pubkey_hex, signature_hex, published_at]
+      description: >-
+        A device's own DM and voice key, signed by the device's subkey and chained to the master
+        by `signer_cert` (wire-format.md, DeviceKeyRecord). A client verifies it; a hub only
+        stores it.
+      required: [master_pubkey, device_id, signer_pubkey, dh_pubkey_hex, label, issued_at, signer_cert, signature]
       properties:
-        dh_pubkey_hex: { type: string }
-        signature_hex: { type: string }
-        published_at: { type: integer, format: int64 }
+        master_pubkey: { type: string }
+        device_id: { type: string, description: "16 random bytes as 32 lowercase hex characters." }
+        signer_pubkey: { type: string }
+        dh_pubkey_hex: { type: string, description: "The device's X25519 public key. It never changes for a device_id." }
+        label: { type: string }
+        issued_at: { type: integer, format: int64 }
+        signer_cert: { $ref: '#/components/schemas/SubkeyCert' }
+        signature: { type: string }
+
+    DeviceKeyRetirement:
+      type: object
+      description: >-
+        Signed by the master (any device holding the phrase) or by the retiring device's own subkey.
+        Final: the device_id is never listed again.
+      required: [master_pubkey, device_id, retired_at, signer_pubkey, signature]
+      properties:
+        master_pubkey: { type: string }
+        device_id: { type: string }
+        retired_at: { type: integer, format: int64 }
+        signer_pubkey: { type: string }
+        signature: { type: string }
+
+    DeviceIdlePolicy:
+      type: object
+      description: >-
+        How long one device may go unused before its home hubs detach it. `max_idle_days` 0 is
+        never; the highest `sequence` wins. Signed by the master or by the device's own subkey.
+      required: [master_pubkey, device_id, max_idle_days, sequence, issued_at, signer_pubkey, signature]
+      properties:
+        master_pubkey: { type: string }
+        device_id: { type: string }
+        max_idle_days: { type: integer, format: int32, maximum: 36500 }
+        sequence: { type: integer, format: int64 }
+        issued_at: { type: integer, format: int64 }
+        signer_pubkey: { type: string }
+        signature: { type: string }
+
+    DeviceKeys:
+      type: object
+      required: [devices, retirements, detached]
+      properties:
+        devices:
+          type: array
+          description: "Live records: not retired, not detached, signer not revoked."
+          items:
+            type: object
+            required: [record]
+            properties:
+              record: { $ref: '#/components/schemas/DeviceKeyRecord' }
+              idle_policy: { $ref: '#/components/schemas/DeviceIdlePolicy' }
+              last_seen_at:
+                type: integer
+                format: int64
+                description: Only in the answer to the owner's own session.
+        retirements:
+          type: array
+          items: { $ref: '#/components/schemas/DeviceKeyRetirement' }
+        detached:
+          type: array
+          description: Devices the hub detached for being unused, so the owner sees why.
+          items:
+            type: object
+            required: [record, detached_at]
+            properties:
+              record: { $ref: '#/components/schemas/DeviceKeyRecord' }
+              idle_policy: { $ref: '#/components/schemas/DeviceIdlePolicy' }
+              detached_at: { type: integer, format: int64 }
 
     PairingStatus:
       type: object
-      description: "`claimed` carries `subkey_pubkey` and `device_label`; `complete` carries `cert`, `wrapped_blob_key_hex` and `wrapped_dh_seed_hex`."
+      description: "`claimed` carries `subkey_pubkey` and `device_label`; `complete` carries `cert`, `wrapped_blob_key_hex` and, when the enrolling device sent its history, `wrapped_history_key_hex` and `history_sha256`."
       required: [state]
       properties:
         state: { type: string, enum: [pending, claimed, complete, expired] }
@@ -1944,7 +2015,8 @@ components:
         device_label: { type: string }
         cert: { $ref: '#/components/schemas/SubkeyCert' }
         wrapped_blob_key_hex: { type: string }
-        wrapped_dh_seed_hex: { type: string, nullable: true }
+        wrapped_history_key_hex: { type: string, nullable: true, description: "The key of the history bundle, ECIES-wrapped to the new subkey." }
+        history_sha256: { type: string, nullable: true, description: "Lowercase hex SHA-256 of the uploaded bundle ciphertext." }
 
     PublicHubProfile:
       type: object
@@ -4482,7 +4554,7 @@ paths:
               properties:
                 content: { type: string }
                 attachments: { type: array, items: { $ref: '#/components/schemas/Attachment' } }
-                encrypted_envelope: { $ref: '#/components/schemas/EncryptedDmEnvelope' }
+                encrypted_envelope: { $ref: '#/components/schemas/DmEnvelopeV3' }
                 plaintext_signature:
                   type: string
                   description: >-
@@ -4512,6 +4584,13 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/DmMessage' }
+        "409":
+          description: >-
+            `devices_changed`: the envelope's slots miss a live device of the sender (other than
+            `sender_device_id`) or of a recipient, as far as this hub knows. The body carries the
+            current lists under `masters`, keyed by master pubkey, each a DeviceKeys object. Refresh,
+            seal again with a new message_id or the same one, and resend. `message_id_taken` when the
+            id is already stored.
 
   /conversations/{conversation_id}:
     get:
@@ -7148,25 +7227,42 @@ paths:
         "200":
           description: OK
 
-  /identity/{pubkey}/dh-key:
+  /identity/{pubkey}/device-keys:
     get:
-      operationId: getIdentityDhKey
-      summary: Get DH public key for E2E encryption key exchange
+      operationId: getIdentityDeviceKeys
+      summary: List a master's device DM keys
+      description: >-
+        Local when this hub is a home hub of the master. Otherwise `hub` names a hub this one already
+        knows; the hub reads the master's designation from it and the union of its home hubs' lists
+        (cached for ten minutes). A client verifies every record chain itself. `last_seen_at` is
+        given only to the owner's own session.
       tags: [Identity]
       parameters:
         - name: pubkey
           in: path
           required: true
           schema: { type: string }
+        - name: hub
+          in: query
+          required: false
+          schema: { type: string }
       responses:
         "200":
           description: OK
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/DhKey' }
+              schema: { $ref: '#/components/schemas/DeviceKeys' }
+        "404":
+          description: Not a home hub of that master and no usable `hub` hint.
+        "502":
+          description: The hinted hub could not be read.
     put:
-      operationId: setIdentityDhKey
-      summary: Publish own DH public key
+      operationId: setIdentityDeviceKey
+      summary: Publish a device DM key
+      description: >-
+        Unauthenticated, like the home-hub designation: the signature chain is the proof, and a client
+        publishes to every home hub. 409 `device_retired`, `device_key_changed`,
+        `device_signer_changed` or `device_detached` when the record contradicts what is stored.
       tags: [Identity]
       parameters:
         - name: pubkey
@@ -7179,13 +7275,86 @@ paths:
           application/json:
             schema:
               type: object
-              required: [dh_pubkey_hex, signature_hex]
+              required: [record]
               properties:
-                dh_pubkey_hex: { type: string }
-                signature_hex: { type: string }
+                record: { $ref: '#/components/schemas/DeviceKeyRecord' }
+                idle_policy: { $ref: '#/components/schemas/DeviceIdlePolicy' }
       responses:
         "200":
           description: OK
+
+  /identity/{pubkey}/device-keys/{device_id}/retire:
+    post:
+      operationId: retireIdentityDeviceKey
+      summary: Retire a device DM key
+      tags: [Identity]
+      parameters:
+        - name: pubkey
+          in: path
+          required: true
+          schema: { type: string }
+        - name: device_id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DeviceKeyRetirement' }
+      responses:
+        "200":
+          description: OK
+
+  /identity/{pubkey}/device-keys/{device_id}/idle-policy:
+    put:
+      operationId: setIdentityDeviceIdlePolicy
+      summary: Set how long a device may go unused
+      tags: [Identity]
+      parameters:
+        - name: pubkey
+          in: path
+          required: true
+          schema: { type: string }
+        - name: device_id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DeviceIdlePolicy' }
+      responses:
+        "200":
+          description: OK
+        "404":
+          description: Unknown device.
+        "409":
+          description: The stored policy has an equal or higher sequence.
+
+  /identity/{pubkey}/device-keys/{device_id}/seen:
+    post:
+      operationId: markIdentityDeviceSeen
+      summary: Report that a device is in use
+      description: The session must be the one the record's signer opened. 409 `device_detached` once detached.
+      tags: [Identity]
+      parameters:
+        - name: pubkey
+          in: path
+          required: true
+          schema: { type: string }
+        - name: device_id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: OK
+        "403":
+          description: The session is not the device's signing key.
+        "404":
+          description: Unknown device.
 
   /identity/pairing/offer:
     post:
@@ -7247,10 +7416,54 @@ paths:
                 pairing_token: { type: string }
                 cert: { $ref: '#/components/schemas/SubkeyCert' }
                 wrapped_blob_key_hex: { type: string }
-                wrapped_dh_seed_hex: { type: string }
+                wrapped_history_key_hex: { type: string }
+                history_sha256: { type: string }
       responses:
         "200":
           description: OK
+
+  /identity/pairing/history/{token}:
+    post:
+      operationId: uploadIdentityPairingHistory
+      summary: Upload the history bundle for a pairing
+      description: >-
+        The confirming device uploads opaque ciphertext (at most 100 MB) after the new device has
+        claimed the offer. The hub keeps it until the offer's expiry plus one hour and never sees
+        the key, which travels in `wrapped_history_key_hex`.
+      tags: [Identity]
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema: { type: string, format: binary }
+      responses:
+        "200":
+          description: OK
+        "409":
+          description: Not claimed yet, or a bundle was already uploaded.
+    get:
+      operationId: downloadIdentityPairingHistory
+      summary: Download the history bundle, once
+      description: Deleted as it is read.
+      tags: [Identity]
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        "404":
+          description: None, or already downloaded.
 
   /identity/pairing/status/{token}:
     get:
@@ -7346,7 +7559,7 @@ paths:
                 attachments: { type: array, items: { $ref: '#/components/schemas/Attachment' } }
                 signature: { type: string }
                 created_at: { type: integer, format: int64 }
-                encrypted_envelope: { $ref: '#/components/schemas/EncryptedDmEnvelope' }
+                encrypted_envelope: { $ref: '#/components/schemas/DmEnvelopeV3' }
                 sender_hub_url: { type: string }
                 signer_cert: { $ref: '#/components/schemas/SubkeyCert' }
                 mirror: { type: boolean }
@@ -7354,6 +7567,33 @@ paths:
         "200":
           description: OK
 
+
+  /federation/device-seen/{master}:
+    get:
+      operationId: getFederationDeviceSeen
+      summary: Last-seen times of a master's devices (peer hubs only)
+      description: >-
+        What this hub holds, so the master's other home hubs keep the maximum and never detach a
+        device that talks to a different one. Not served to clients.
+      tags: [Federation]
+      parameters:
+        - name: master
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [device_id, last_seen_at]
+                  properties:
+                    device_id: { type: string }
+                    last_seen_at: { type: integer, format: int64 }
 
   /federation/alliance-invite:
     post:
