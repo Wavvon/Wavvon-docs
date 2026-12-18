@@ -6,6 +6,13 @@
 > [multi-device-dms-plan.md](multi-device-dms-plan.md) holds history at
 > pairing, idle devices and voice. This page covers what the upgrade does to
 > users, the work in execution order, and what other messengers do.
+>
+> **Superseded in part (2026-12-18, decided, not built):** the identity control
+> work ([identity-control.md](identity-control.md)) changes the identity crate
+> and hub again before the SDK steps, so steps 4 to 8 below are merged into the
+> order in [identity-control-rollout.md](identity-control-rollout.md) §3 and
+> each SDK changes once. In §1, "the device with the recovery phrase" becomes
+> "the master device", and a paired device is linked again from the master.
 
 ## 1. Upgrade: nothing old is kept
 

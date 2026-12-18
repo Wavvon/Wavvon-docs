@@ -72,9 +72,9 @@ primitives (§5).
   `dm_member_changed` ([ws-protocol.md](ws-protocol.md)), so a conversation
   opened after connect delivers `dm` events with no reconnect. The Rust SDK
   turns the event into `Dms::poll(conv)`, which returns the messages it has
-  not handed out yet, and keeps the plaintext of what it decrypted in a
-  bounded in-memory cache: a ratchet message key is spent by its first read,
-  so reading history again would otherwise fail.
+  not handed out yet, and keeps the plaintext of what it decrypted in the
+  store (§4): a ratchet message key is spent by its first read, so reading
+  history again would otherwise fail.
 - Plaintext JSON inside every ciphertext: `{"content": "...",
   "attachments": [...]}`, `attachments` omitted when empty.
 
@@ -112,7 +112,14 @@ A program **sends** and **receives** the v3 envelope ([wire-format.md](wire-form
 
 One store interface (get, put, delete by key), the one sdk-voice.md uses for
 master pins, with an in-memory default. It holds: master pins, the program's own device key and
-id, and one ratchet session per (conversation, peer device). Persistence is the program's choice. Losing the ratchet sessions
+id, one ratchet session per (conversation, peer device), and **the plaintext
+of every message it decrypted or sent**, keyed by conversation and
+`message_id`, with the verdict of the signature check made on arrival. Clients
+and SDKs persist decrypted DMs on the device (the user's decision, 2026-12-18,
+Wavvon-docs#53); an SDK writes them to whatever store the program gives it, so
+a program that passes a persistent store keeps its history across restarts.
+With identity control ([identity-control.md](identity-control.md) §6) the pins
+become identity id plus the highest control sequence seen. Losing the ratchet sessions
 (an in-memory store across a restart) leaves the conversations they belong to
 unreadable from then on, the same as a client that wipes its storage; the SDK
 reports a decryption failure per message and does not try to repair it.

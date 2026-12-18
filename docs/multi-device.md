@@ -26,6 +26,16 @@ device registry, revocation list, and prefs blob lives in
 > backward-compatibility path: a device linked before this release is
 > detached and linked again.
 
+> **The master stops being derived from the phrase (2026-12-18, decided, not
+> built): [identity-control.md](identity-control.md).** No home hub is ever
+> designated automatically any more: the user picks it in the setup. The identity becomes a
+> stable id; one master device holds a movable controller key that signs certs,
+> revocations and the home hub list; only the master confirms a pairing; subkey
+> 0 and "paste the phrase to get the identity" go; the phrase becomes an
+> optional recovery guardian ([identity-recovery-guardians.md](identity-recovery-guardians.md)).
+> "Derivation", "Migration of existing single-key identities" and the
+> compromised-master row below describe the model being replaced.
+
 The goal: one user, many devices (phone + desktop + laptop), under a
 single identity. Before this, every device generated its own keypair and
 was treated as a separate user; pasting the recovery phrase on a second
