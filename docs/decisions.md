@@ -6,6 +6,81 @@ the top. This file holds the most recent entries; older ones are
 relocated verbatim to [decisions-archive.md](decisions-archive.md)
 so this file stays small enough to read whole.
 
+## A hub hosts the client its admin names, and an invite offers the clients they list
+
+**Decision** (2026-12-18, the user's direction): a hub no longer ships a web
+client of its own choosing. Two separate things replace it.
+
+- **The hosted client: zero or one, named in the server's configuration.**
+  One variable, `WAVVON_WEB_CLIENT`, replaces `WAVVON_WEB_CLIENT_DIR`,
+  `WAVVON_WEB_CLIENT_URL` and `WAVVON_WEB_CLIENT_SHA256`. Its value is read by
+  one rule: with a scheme (`<scheme>://`) it is a network address, without one
+  it is a path on the hub's machine.
+  - `https://` or `http://` (a LAN server): the hub downloads the archive
+    **once**, keeps the copy, and serves that copy on every later start. It
+    downloads again only when the value changes; an upgrade is a new address.
+  - Any other scheme (`ftp://`, `sftp://`, ...) is refused at start with a
+    sentence naming what is supported, never ignored.
+  - A path is a directory holding `index.html`, or a `.tar.gz` of one, served
+    as it is on each start. A network share mounted by the system
+    (`/mnt/nas/...`, `\\nas\...`, `Z:\...`) is a path.
+  - Unset or empty: the hub hosts no client.
+  No address is special. Our client is an address like any other: each clients
+  release notes the line to copy (`.../releases/download/vX/web-dist-hub.tar.gz`).
+  The hub image carries no client and `clients.ref` goes; the setup wizard asks
+  for the value with the rest of the configuration.
+- **"Open with...": the clients an invite offers, any number, set by the hub
+  admin in the app.** The hub's invite link opens a page of the hub's own that
+  lists the hosted client, if there is one, and the entries the admin adds in
+  the hub settings: a name, an address, a kind (web, or an installed app
+  opened by a `wavvon://` link) and an optional "recommended" mark. The list is
+  public through the API, so other clients can read it too.
+- **How a client takes an invite:** `<client address>?invite=<the full invite
+  link>`. The invite link already carries the hub and the code, so one rule
+  lets any client that follows it open any hub's invite. It is documented for
+  client authors.
+
+**Why.** The image baked the client pinned by `clients.ref`, so every hub
+served our client unless its operator overrode a default they might not know
+was there, and a client release reached hubs only through a server release.
+The user wants no default imposed: the admin chooses, may choose none, may
+offer several, and may host one without needing our desktop app or our hosted
+page to get in on first start (the first-boot owner invite opens the hosted
+client).
+
+**Why one hosted client, and why not from the app.** Two clients served from
+one origin share the browser's storage, so either could read the keys the
+other saved. And the hosted client holds the keys of everyone who uses it: if
+an admin account could swap it from the app, stealing that account would be
+enough to serve a client that takes every member's keys. Changing it needs
+the machine's configuration, a higher trust level. The list, by contrast, is
+only links to other origins, so it lives in the app.
+
+**Why download once instead of a pinned hash.** The hash protected against
+the code changing under the users after the operator chose it. Keeping the
+first download gives the same protection without asking anyone to find a hash:
+what is trusted is that first download, the same trust the operator gives the
+hub binary they fetched. What is lost is a check of that first download
+against a value from somewhere else.
+
+**Alternatives.** Keeping the bundled default with an override (the default
+is the problem). The pinned URL plus a required SHA-256 (an admin without
+GitHub cannot find the hash). An `official:<version>` shorthand (a mapping of
+versions to addresses inside the hub, and a special case for our client). A
+`web-client` command to pick versions (a new tool for something one line of
+configuration says). No hosted client at all, only links (the first start then
+needs our desktop app or our hosted page).
+
+**Tradeoff.** One click more from an invite to a hub when the admin lists
+several clients. Existing configurations break: an operator moves their
+`WAVVON_WEB_CLIENT_DIR` or URL to `WAVVON_WEB_CLIENT`, and an image user who
+relied on the baked client names one. Acceptable before 1.0.
+
+*Supersedes* "An operator chooses the web client a hub serves, from a pinned
+download" and the hub-build half of "Two web clients: one per hub, one per
+user" (the hub build remains the archive a hub hosts; it is no longer baked
+in).
+
 ## Our clients are built on the SDKs
 
 **Decision** (2026-12-16, the user's direction): the web and desktop clients
@@ -1187,6 +1262,10 @@ asks for one; option (a) is the way back.
 *Supersedes* [custom-themes.md](custom-themes.md) §11 "Discovery skin gallery".
 
 ## An operator chooses the web client a hub serves, from a pinned download
+
+> **Superseded 2026-12-18** by "A hub hosts the client its admin names, and an
+> invite offers the clients they list": one `WAVVON_WEB_CLIENT` variable, a
+> network address downloaded once and kept instead of a required hash.
 
 **Decision** (2026-11-14): the hub can serve a web client it fetches from the
 internet, not only one already on its disk. Two settings name it:
@@ -3391,6 +3470,11 @@ to join a hub that shares a host. [hub-creation-wizard.md](hub-creation-wizard.m
 is superseded; the hub's own first-run bootstrap is untouched.
 
 ## Two web clients: one per hub, one per user
+
+> **Partly superseded 2026-12-18** by "A hub hosts the client its admin names,
+> and an invite offers the clients they list": the hub build is no longer
+> baked into the hub image; it is the archive an admin may choose to host, and
+> an invite opens a page listing the clients the admin offers.
 
 **Decision** (2026-08-25): the web client ships as **two builds from one
 codebase**.
