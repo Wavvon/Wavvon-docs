@@ -682,6 +682,24 @@ components:
             value across their roles reaches it. Capability
             `roles.talkpower`; an older hub omits it.
 
+    InviteClient:
+      type: object
+      required: [id, name, address, kind, recommended, position]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        address:
+          type: string
+          description: The client's http(s) address for a `web` entry; empty for an `app` entry.
+        kind:
+          type: string
+          enum: [web, app]
+          description: |
+            `web` opens `<address>?invite=<the full invite link>`. `app` opens the
+            `wavvon://<hub>/<code>` form of the link in an installed client.
+        recommended: { type: boolean }
+        position: { type: integer, format: int64, description: Order the admin gave, from 0. }
+
     RoleCategory:
       type: object
       required: [id, name, color, icon, position, created_at]
@@ -4590,6 +4608,137 @@ paths:
 
   # ── Invites ───────────────────────────────────────────────────────────────
 
+  /invite-clients:
+    get:
+      operationId: listInviteClients
+      summary: The clients an invite offers (public)
+      description: >-
+        The "Open with..." list the hub admin keeps, in the order they gave. The hosted
+        web client (`WAVVON_WEB_CLIENT`), if any, is not in it: it is the hub's own
+        address. At most 20 entries, so the list is not paged. A client opens an entry
+        as described on `InviteClient.kind`. Capability `invite.clients`.
+      security: []
+      tags: [Invites]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/InviteClient' } }
+  /admin/invite-clients:
+    get:
+      operationId: listInviteClientsAdmin
+      summary: List the clients an invite offers (hub.settings)
+      tags: [Invites]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/InviteClient' } }
+        "403":
+          description: The caller lacks hub.settings.
+    post:
+      operationId: createInviteClient
+      summary: Add a client to the list, at the end (hub.settings)
+      tags: [Invites]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, kind]
+              properties:
+                name: { type: string }
+                kind: { type: string, enum: [web, app] }
+                address: { type: string, description: "Required for `web` (http or https, no user name or password); must be empty or absent for `app`." }
+                recommended: { type: boolean, default: false }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InviteClient' }
+        "400":
+          description: A bad name, kind or address, or the list already holds 20 entries.
+        "403":
+          description: The caller lacks hub.settings.
+  /admin/invite-clients/order:
+    put:
+      operationId: reorderInviteClients
+      summary: Reorder the list (hub.settings)
+      description: `ids` must name every entry exactly once.
+      tags: [Invites]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ids]
+              properties:
+                ids: { type: array, items: { type: string } }
+      responses:
+        "200":
+          description: The list in its new order.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/InviteClient' } }
+        "400":
+          description: The list misses or repeats an entry.
+        "403":
+          description: The caller lacks hub.settings.
+  /admin/invite-clients/{id}:
+    patch:
+      operationId: updateInviteClient
+      summary: Edit an entry (hub.settings)
+      description: Absent fields are left as they are; the merged entry is validated like a new one.
+      tags: [Invites]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+                kind: { type: string, enum: [web, app] }
+                address: { type: string }
+                recommended: { type: boolean }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InviteClient' }
+        "400":
+          description: The merged entry is not valid.
+        "403":
+          description: The caller lacks hub.settings.
+        "404":
+          description: No such entry.
+    delete:
+      operationId: deleteInviteClient
+      summary: Remove an entry (hub.settings)
+      tags: [Invites]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "204":
+          description: No content
+        "403":
+          description: The caller lacks hub.settings.
+        "404":
+          description: No such entry.
   /invites:
     get:
       operationId: listInvites
@@ -12118,6 +12267,12 @@ paths:
     get:
       operationId: getJoinInvite
       summary: Preview an invite (public)
+      description: >-
+        A caller that does not accept HTML gets the preview below. A browser gets the hub's
+        own page instead: the hosted web client straight away when the hub hosts one and
+        the admin lists no other client (or with `?client=hosted`), otherwise an "Open
+        with..." page listing the hosted client and the entries of `GET /invite-clients`,
+        or the hub's address when there is nothing to list. A retired code is 404 either way.
       security: []
       tags: [Invites]
       parameters:

@@ -128,13 +128,11 @@ If you restrict origins, add the serving origin of any browser client (including
 
 ### Choosing the web client
 
-By default the hub serves the client baked into the image or pointed at by
-`WAVVON_WEB_CLIENT_DIR`. To serve one somebody else publishes, set
-`WAVVON_WEB_CLIENT_URL` and `WAVVON_WEB_CLIENT_SHA256` (the hub downloads it
-once, verifies the hash and refuses to start on a mismatch), or mount a
-client image's build through a shared volume. Both are written up, with the
-Content-Security-Policy a third-party client must live under, in
-[hosting.md](hosting.md#serving-a-third-party-web-client).
+A hub hosts no client unless `WAVVON_WEB_CLIENT` names one: an `https://` or
+`http://` address (downloaded once, the copy kept), or a path to a directory
+or `.tar.gz`. Invites then offer that client and the ones you list in the hub
+settings. Written up, with the Content-Security-Policy a third-party client
+must live under, in [hosting.md](hosting.md#serving-the-web-client).
 
 ---
 

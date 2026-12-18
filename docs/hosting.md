@@ -237,7 +237,7 @@ services:
       WAVVON_PUBLIC_URL: "https://your-hub.example"
       # WAVVON_OWNER_PUBKEY: "<your-64-hex-pubkey>"  # optional, see below
       # WAVVON_CORS_ORIGINS defaults to * — correct for a public hub
-      # WAVVON_WEB_CLIENT_DIR defaults to /web-client in the image — leave it
+      # WAVVON_WEB_CLIENT: the image carries no client; see "Serving the web client"
     volumes:
       - hub-data:/data
     ports:
@@ -515,7 +515,7 @@ Environment=WAVVON_PUBLIC_URL=https://hub.example
 Environment=WAVVON_TLS_CERT=/etc/letsencrypt/live/hub.example/fullchain.pem
 Environment=WAVVON_TLS_KEY=/etc/letsencrypt/live/hub.example/privkey.pem
 # Optional: serve the web client (see "Serving the web client" below)
-# Environment=WAVVON_WEB_CLIENT_DIR=/var/lib/wavvon/web-client
+# Environment=WAVVON_WEB_CLIENT=/var/lib/wavvon/web-client
 
 [Install]
 WantedBy=multi-user.target
@@ -542,9 +542,8 @@ journalctl -u wavvon-hub -f
    (proxy to `127.0.0.1:3000`, forward WebSocket upgrades, set
    `WAVVON_TRUSTED_PROXY=true`). Voice UDP still hits 3001 directly.
 
-**Optional web client**: download the web-client `dist` from a Wavvon-client
-release, unpack it (it must contain `index.html`), and point
-`WAVVON_WEB_CLIENT_DIR` at that directory. See
+**Optional web client**: set `WAVVON_WEB_CLIENT` to the address of a client
+release (or to a directory holding `index.html`). See
 [Serving the web client](#serving-the-web-client).
 
 **Self-update**: `wavvon-hub update` replaces the binary in place from
@@ -571,21 +570,8 @@ From here, run it under [systemd as in method 3](#3-bare-binary--systemd).
 TLS, firewall, and web-client options are identical — the only difference
 is where the binary came from.
 
-**Building the official Docker image** (bakes the web client in): the
-image is a multi-stage build. CI checks out the Wavvon-client monorepo
-into `web-client-src/` in the build context, and a `node:22` stage builds
-the `apps/web` SPA into `/web-client`:
-
-```bash
-# With the web client (Wavvon-client checked out into web-client-src/):
-docker build -f crates/hub/Dockerfile -t wavvon-hub:local .
-
-# Without web-client-src/ present, the image still builds, but /web-client
-# is EMPTY (no index.html). The image still sets WAVVON_WEB_CLIENT_DIR=
-# /web-client, so the hub will refuse to start with a clear error about the
-# missing index.html. Run API-only by clearing the var:
-docker run -e WAVVON_WEB_CLIENT_DIR= wavvon-hub:local
-```
+**Building the official Docker image**: `docker build -f crates/hub/Dockerfile -t wavvon-hub:local .`.
+The image carries no web client; name one with `WAVVON_WEB_CLIENT`.
 
 **Build the web-client dist standalone** (for method 3's optional serving):
 
@@ -598,7 +584,7 @@ pnpm install && pnpm --filter wavvon-web build:hub   # output in apps/web/dist-h
 codebase: the **hub build** shows the one hub that served it, and the
 **user build** (`pnpm --filter wavvon-web build`, output `apps/web/dist`)
 is the multi-hub client, with add-a-hub, the directory and the home-hub
-list. Point `WAVVON_WEB_CLIENT_DIR` at the hub build — serving the user
+list. Host the hub build — serving the user
 build from a hub's own origin offers visitors screens for leaving it.
 Both are attached to every release as `web-dist-hub.tar.gz` and
 `web-dist.tar.gz`, so there is no need to build either by hand.
@@ -607,68 +593,59 @@ Both are attached to every release as `web-dist-hub.tar.gz` and
 
 ## Serving the web client
 
-A hub can host the browser client from its own origin. When
-`WAVVON_WEB_CLIENT_DIR` points at a directory containing a built SPA
-(`index.html` + assets), the hub serves it at `/`:
+A hub can host one browser client from its own origin, named by one value,
+`WAVVON_WEB_CLIENT` (or `web_client` in `hub.toml`). Design:
+[decisions.md](decisions.md), "A hub hosts the client its admin names, and an
+invite offers the clients they list". It is read by one rule:
+
+- **`https://` or `http://` (a LAN server)**: an address of a built client
+  (`.tar.gz`). The hub downloads it **once** into `web-client-cache/` in its
+  working directory and serves that copy on every later start, with no
+  request. A changed value downloads the new one and drops the old copy. Each
+  clients release notes the line to copy, for example
+  `WAVVON_WEB_CLIENT=https://github.com/Wavvon/Wavvon-clients/releases/download/vX/web-dist-hub.tar.gz`.
+- **Any other `<scheme>://`** (`ftp://`, `sftp://`, ...): the hub refuses to
+  start with a sentence naming what is supported.
+- **No scheme**: a path on the hub's machine, a directory holding
+  `index.html` or a `.tar.gz` of one, served as it is on each start. A share
+  mounted by the system (`/mnt/nas/...`, `\\nas\...`, `Z:\...`) is a path.
+- **Unset or empty**: no hosted client.
+
+A failed download, a path that is not there or an archive without
+`index.html` is an error at start, never a silent fallback; `--doctor` runs
+the same resolution. The image carries no client, so a Docker install either
+sets the variable to an address, or mounts a directory and names its path.
+
+When hosted, the client is served at `/`:
 
 - Unmatched paths sent with `Accept: text/html` get `index.html`, so SPA
   deep links work.
 - Unmatched paths *without* `Accept: text/html` get a plain 404, so REST
   error semantics are preserved.
 - The served `index.html` is rewritten at startup to default the client's
-  first hub connection to its own serving origin; the "type a hub URL"
-  flow still works for adding other hubs.
+  first hub connection to its own serving origin.
 
-The **official Docker image** (methods 1 and 2) bakes a version-matched
-hub build in and sets `WAVVON_WEB_CLIENT_DIR=/web-client` by default —
-nothing to configure. To run the image API-only, set `WAVVON_WEB_CLIENT_DIR=`
-(empty).
+**Open with...** An invite link (`/join/<code>`) opened in a browser shows a
+page of the hub's own (no client code, no keys) listing the hosted client, if
+any, and the clients the hub admin lists in the hub settings (a name, an
+address, web or installed app, an optional "recommended" mark; `GET
+/invite-clients` reads the list). A web entry opens
+`<client address>?invite=<the full invite link>`; an app entry opens the
+`wavvon://` link. With a hosted client and no listed entries the link opens
+the client straight away; with neither, the page shows the hub's address to
+enter in any client. The first-boot owner invite is such a link.
 
-For **bare-binary / source** installs (methods 3 and 4), serving is opt-in:
-point the var at a web-client `dist`. If the var is set but `index.html` is
-missing, the hub **exits at startup with a clear error** rather than
-serving a broken page — `--doctor` reports the same. Leave the var unset
-for API-only. Design rationale: [decisions.md](decisions.md) ("Hubs may
-optionally self-serve the web client"); client details:
-[browser-client.md](browser-client.md).
+**Moving from the old variables.** `WAVVON_WEB_CLIENT_DIR` becomes
+`WAVVON_WEB_CLIENT=<that path>`; `WAVVON_WEB_CLIENT_URL` becomes
+`WAVVON_WEB_CLIENT=<that address>` and `WAVVON_WEB_CLIENT_SHA256` goes. An
+image user who relied on the baked client names one.
 
 ### Serving a third-party web client
 
-The hub does not have to serve the client we publish. Two ways to serve
-another one (design: [decisions.md](decisions.md), "An operator chooses the
-web client a hub serves, from a pinned download"). Both replace the image's
-baked-in client, so clear `WAVVON_WEB_CLIENT_DIR` first where it is preset.
-
-**Pinned download.** Name an `https` archive (`.tar.gz` or `.zip`) of a
-built client and its SHA-256:
-
-```
-WAVVON_WEB_CLIENT_URL=https://example.com/releases/client-1.4.0.tar.gz
-WAVVON_WEB_CLIENT_SHA256=<64 hex characters>
-```
-
-Compute the hash of the file you reviewed, not of whatever the URL serves
-today: `sha256sum client-1.4.0.tar.gz` (Linux), `shasum -a 256 ...`
-(macOS) or `Get-FileHash -Algorithm SHA256 ...` (PowerShell).
-
-- **The hash is required.** The web client holds its users' private keys, so
-  the hub serves an exact build, never "whatever is at the URL": the author
-  cannot change the code under you, and a compromised download host cannot
-  ship itself to your hub at its next restart. A URL without a hash, or
-  together with `WAVVON_WEB_CLIENT_DIR`, is a startup error.
-- At boot the hub downloads the archive (size and time limits, the same
-  outbound-fetch protections as link previews), checks the hash, unpacks it
-  into `web-client-cache/<hash>/` in its working directory and serves it
-  like a local directory. A later boot with the same hash uses the cache and
-  makes no request.
-- The archive needs an `index.html` at its root (or under a single
-  top-level directory). Entries with absolute paths, `..` or links are
-  refused.
-- A failed download or a hash mismatch stops the hub with an error naming the
-  URL and both hashes. There is no fallback to an older or different client.
-  `--doctor` runs the same check.
-- **To upgrade, change the URL and the hash together.** Old cache directories
-  are left in place; delete them when you like.
+The hub does not have to host the client we publish: any address or path
+works the same way, because no address is special. What is trusted is the
+first download, the same trust given to the hub binary you fetched; to review
+it first, download it yourself and name the path.
 
 **Docker, with no hub change.** A client image copies its build into a named
 volume once, and the hub mounts the volume read-only (the image name and path
@@ -687,15 +664,14 @@ services:
       client-init:
         condition: service_completed_successfully
     environment:
-      WAVVON_WEB_CLIENT_DIR: /web-client-ext
+      WAVVON_WEB_CLIENT: /web-client-ext
     volumes:
       - webclient:/web-client-ext:ro
 volumes:
   webclient:
 ```
 
-Pin the client image by tag or, better, by digest: that is the same
-trust decision as the hash above.
+Pin the client image by tag or, better, by digest.
 
 **What a third-party client must respect.** The hub's Content-Security-Policy
 is fixed and applies to every file it serves: no inline scripts beyond the one
@@ -711,8 +687,8 @@ version: one client talks to hubs of any age.
 
 `wavvon-hub --doctor` is the first thing to run when something isn't
 working. It checks port bindability, TLS file readability and PEM
-validity, working-directory write access, and the web-client directory
-(when `WAVVON_WEB_CLIENT_DIR` is set, or the pinned download when `WAVVON_WEB_CLIENT_URL` is), then exits 0 on success or 1 on any
+validity, working-directory write access, and the hosted web client
+(`WAVVON_WEB_CLIENT`, resolved as the hub does at start), then exits 0 on success or 1 on any
 failure. Under Docker: `docker compose exec hub wavvon-hub --doctor`.
 
 The startup banner logs effective config before serving and warns when
