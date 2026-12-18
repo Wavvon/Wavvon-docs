@@ -10,6 +10,13 @@ phase 3 below. Builds on the shipped recovery phrase
 ([identity.md](identity.md)) and the now-shipped multi-device + home-hub work
 ([multi-device.md](multi-device.md), [home-hub.md](home-hub.md)).
 
+> **To be superseded (2026-12-18, decided, not built):**
+> [identity-recovery-guardians.md](identity-recovery-guardians.md). Recovery
+> becomes guardians verified at the home hubs (phrase, authenticator app,
+> passkey, Wavvon friend, hub admin) under a stable identity id; Part 2's per-hub
+> recovery contacts are deleted, and the `.wavvon-backup` file stops carrying a
+> key.
+
 There is no third layer. Hub-hosted recovery with no artifact to keep was
 designed and **rejected** on 2026-09-05: a hub may hold what you signed or
 encrypted, never what can reconstitute you ([decisions.md](decisions.md);

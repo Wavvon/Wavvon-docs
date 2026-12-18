@@ -133,7 +133,7 @@ needs a new `decisions.md` entry arguing the change explicitly.
 
 - **Federated, not centralized.** No single source of truth across hubs. Designs needing global coordination must justify the cost.
 - **Two-axis state.** Community-axis state (channels, messages, roles) lives on community hubs; personal-axis state (prefs, DM history, block/mute/ignore, home hub list, custom themes, drafts) lives on the user's home hub(s). Never mixed.
-- **Identity is a keypair, not an account.** No email, no password, no username. Multi-device via a BIP39 master phrase plus signed per-device subkey certs.
+- **Identity is a key-controlled stable id, not an account.** No email, no password, no username. One master device holds the controller key and signs a sequence-numbered control chain kept on the user's home hubs; linked devices hold signed subkey certs; recovery is by guardians the user picks (at least two), verified at any home hub. The phrase is one guardian, not the identity (decisions.md, "Identity control: a stable id, one master device, recovery by guardians").
 - **PostgreSQL is the hub's only storage backend.**
 - **Wire-format changes are cross-repo operations** — the server's `identity` crate, the hub, the desktop Rust shell and the clients' TypeScript must match byte-for-byte, pinned by shared test vectors.
 - **Clients branch on hub `capabilities` strings, never on version numbers.**

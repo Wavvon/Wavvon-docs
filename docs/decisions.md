@@ -6,7 +6,136 @@ the top. This file holds the most recent entries; older ones are
 relocated verbatim to [decisions-archive.md](decisions-archive.md)
 so this file stays small enough to read whole.
 
+## Identity control: a stable id, one master device, recovery by guardians
+
+**Decision** (2026-12-18, the user's direction): an identity is a **stable id**
+that never changes, and who may act for it is a separate, movable fact. Design
+in [identity-control.md](identity-control.md), with
+[identity-recovery-guardians.md](identity-recovery-guardians.md),
+[identity-recovery-flow.md](identity-recovery-flow.md),
+[identity-control-security.md](identity-control-security.md),
+[identity-control-ux.md](identity-control-ux.md) and
+[identity-control-rollout.md](identity-control-rollout.md).
+
+- **The id** is the public half of a one-time genesis key, destroyed after it
+  signs the genesis record. It is not derived from the phrase. Contacts pin it;
+  hubs seat it; it survives every device move, transfer, recovery and phrase
+  change.
+- **One master device** holds the controller key, which signs device links and
+  unlinks, each slave's idle limit (90 days unless the master chooses), the
+  home hub list, the recovery policy and transfers. Every other device is a
+  **slave** ("Linked" on screen): it receives every message and does
+  everything else, and can only view the devices and remove itself.
+- **A signed control chain** on the home hubs (genesis, transfer, recovery,
+  sequence-numbered and hash-linked) says who controls the id. Clients keep the
+  highest sequence seen and refuse rollback; a hub can hide a record, never
+  forge one. A record from an older era is valid only if the head carries it,
+  so an old phrase, an old controller key or a pre-recovery cert is worthless.
+- **Transfer**: the master hands the role to a linked slave; nothing changes
+  for contacts.
+- **Recovery by guardians** verified at the home hubs: any combination, at
+  least 2, of a recovery phrase, an authenticator app (TOTP), a passkey or
+  security key, a Wavvon friend (who accepts first) and the admin of any home
+  hub that offers it; the user sets the threshold (at least 2) and the waiting
+  period (1, 3, 7, 14 or 30 days).
+- **Any one home hub can run a recovery and vouch for it alone**: the user
+  goes to whichever home hub they remember, and that hub's single, visible
+  vouch suffices. So the TOTP secret is enrolled once and copied to every home
+  hub, a passkey is registered on every home hub, and the running hub forwards
+  the request, every proof and its lock state to the other home hubs. Every
+  device is told at once; only the master can cancel, from any home hub, and a
+  recovery that proves **every** guardian cannot be cancelled. Two requests at
+  two hubs: the first to complete wins, the other is voided (a tie goes to the
+  lower record hash). A recovery unlinks every slave. Requests expire 14 days
+  after the wait; at most 3 are open per identity.
+- **Nothing automatic.** The identity is born with no home hub and no
+  recovery. The user picks the home hub and every recovery setting and signs
+  them; until then an attention dot and a yellow triangle point to the setup,
+  and what needs a home hub (DMs, linking, synced preferences, recovery) is
+  shown disabled with the reason. After a recovery a yellow warning asks the
+  user to regenerate the phrase and check the guardians.
+- **A policy in which any single home hub could produce K proofs by itself is
+  refused** at save. Since every home hub holds the TOTP secret, reaching K must
+  always need a factor the user holds: the phrase, a passkey or a friend.
+- **Existing identities are not carried over**: everybody creates a new one,
+  as with the DMs. Preferences are not recoverable through the phrase.
+- **Release**: no intermediate release. This ships together with the
+  multi-device DMs in the next release.
+
+**Alternatives considered.**
+
+- *Keep the phrase-derived master.* Anyone with the phrase is the master on any
+  number of devices, silently, and a leaked phrase ends the identity. Rejected
+  by the user.
+- *The identity id as the first controller key, without a separate genesis
+  key.* Simpler, but a lost or stolen first master would still hold the key the
+  id is made of; anything that verified "signed by the id" directly would
+  accept it.
+- *Email recovery, a dedicated guardian-device app, the phrase alone, a fixed
+  wait imposed by Wavvon.* Rejected by the user: email needs a mail provider
+  per hub, a guardian app is another install nobody can use, the phrase alone is
+  the model being replaced, and the wait is the user's to choose.
+- *Hub vouches only, with no peer re-checking.* Less code in the SDKs, but one
+  dishonest hub could then fake a passkey or friend proof. Peers re-check every
+  proof that is not a hub attestation.
+- *A vouch quorum: Q of the home hubs must vouch* (designed first, then
+  dropped by the user the same day). Q = 2 stops one dishonest hub from
+  completing a recovery, but one dead or unfriendly hub then blocks it, and the
+  user must reach several hubs to recover. The user chose recovering at any
+  one home hub.
+- *Carry existing identities over with a signed one-time rebind on every hub.*
+  Keeps memberships, but is a large change across every hub table, and a phrase
+  leaked before the rebind could win the race.
+
+**Tradeoff.**
+
+- Every home hub holds the TOTP secret, so every home hub's operator knows
+  that one factor; the refusal of single-hub policies keeps it below a
+  threshold.
+- Every home hub is trusted to announce a recovery it runs. A dishonest home
+  hub that also obtains one user-held factor can recover silently: the user's
+  devices learn of it only when the new head reaches them. In exchange no
+  single hub can block a recovery, since the user can go to another.
+- A stolen, unlocked master can still race a recovery (void it by a transfer
+  or a policy change before the last guardian is proven) or replace the
+  guardians first. A local lock on the controller key is deferred.
+- With K equal to the number of guardians, no recovery can ever be cancelled.
+- A passkey credential is bound to one hub, so it is registered on each home
+  hub; a hub where it is missing, or that has gone, cannot check it, and the
+  app says so.
+- Every identity is created again, every hub owner is re-seated, and every
+  device is linked again.
+
+**Outcome.** Decided 2026-12-18, not built. The work runs in the order in
+identity-control-rollout.md §3: identity crate, hub, docs, the four SDKs (the
+merged DM work changed in place), clients, one release. It supersedes or amends
+these entries, each marked:
+
+- "A hub may hold what you sign or encrypt, never what can reconstitute you":
+  amended. A hub may also hold **one of your factors, never a threshold of
+  them**. The vault rejection stands: no key that signs for the identity is
+  ever on a hub; recovery makes a new key on the user's device.
+- "Passkeys removed": partly reversed. Passkeys come back as a recovery
+  factor, not as sign-in; the ceremony runs on the hub's own page, so the
+  desktop never does WebAuthn itself.
+- "Every linked device reads and writes every DM": its device-management parts.
+  Only the master links, unlinks and sets idle limits; "the device with the
+  phrase" becomes the master device; peers pin the identity id instead of the
+  master key.
+- "Devices stay subkeys, and a device certifies itself at first auth": subkey 0
+  and the phrase-derived master go; every device holds a random subkey whose
+  cert is signed by the controller key.
+- "Recovery attestation: out-of-band id, K=2 default, 14-day expiry, new-key
+  proof": the per-hub recovery contacts and key rotation are deleted.
+- The project invariant "Identity is a keypair, not an account" (in the repos'
+  `CLAUDE.md` files and [identity.md](identity.md)) becomes: identity is a
+  **key-controlled stable id**, still with no email, password or username.
+
 ## Every linked device reads and writes every DM
+
+*(2026-12-18: its device-management parts are superseded by "Identity control:
+a stable id, one master device, recovery by guardians" above: only the master
+links, unlinks and sets idle limits, and peers pin the identity id.)*
 
 **Decision** (2026-12-18, the user's direction): every device linked to an
 identity receives every direct message from the moment it is linked, can send,
@@ -1020,6 +1149,10 @@ the point. Safari and Firefox for Android get no picture-in-picture at all.
 Wavvon-clients#496 (free layout), Wavvon-clients#495 (picture-in-picture).
 
 ## Passkeys removed
+
+*(2026-12-18: partly reversed by "Identity control: a stable id, one master
+device, recovery by guardians" at the top of this file. Passkeys return as a
+recovery factor, verified at the home hubs, not as sign-in.)*
 
 **Decision** (2026-11-21, the user's call): passkeys leave the hub and both
 clients. They come back as a new design if somebody asks for them.
@@ -2956,6 +3089,12 @@ by someone who assumed the door stayed open.
 
 ## A hub may hold what you sign or encrypt, never what can reconstitute you — the identity vault is rejected
 
+*(2026-12-18: amended by "Identity control: a stable id, one master device,
+recovery by guardians" at the top of this file. A hub may also hold **one of
+your recovery factors, never a threshold of them** (a TOTP secret), and a
+policy in which one hub alone could recover is refused. The vault rejection
+stands.)*
+
 **Decision** (2026-09-05, user call): the hub-hosted identity vault
 ([identity-vault.md](identity-vault.md)) is **not built**, and this is not a
 deferral. It had been parked since 2026-07-19 pending the first external
@@ -3156,6 +3295,12 @@ rewrite becoming near-term (a third client raises the value of components that
 self-serve state).
 
 ## Devices stay subkeys, and a device certifies itself at first auth
+
+*(2026-12-18: superseded in part by "Identity control: a stable id, one master
+device, recovery by guardians" at the top of this file. Devices stay subkeys,
+but the master is no longer derived from the phrase and there is no subkey 0:
+every device's cert is signed by the controller key of one master device, and
+no home hub is designated automatically.)*
 
 **Decision** (2026-09-05, implemented web + hub the same day): Wavvon keeps the
 master-key → per-device-cert identity model, and issues a device its self-cert
@@ -4808,6 +4953,10 @@ now; the synced-prefs-blob push path doesn't exist yet on either client
 (pre-existing gap, noted in client-parity.md).
 
 ## Recovery attestation: out-of-band id, K=2 default, 14-day expiry, new-key proof
+
+*(2026-12-18: superseded by "Identity control: a stable id, one master device,
+recovery by guardians" at the top of this file. The identity keeps its id when
+its key is lost, so per-hub recovery contacts and key rotation are deleted.)*
 
 **Decision** (2026-07-20, user calls; design in
 [recovery-attestation.md](recovery-attestation.md)): the four open points

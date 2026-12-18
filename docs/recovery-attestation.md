@@ -7,6 +7,11 @@ attestation-gathering step that had shipped only as a stub. Sections 2–5
 below are the design as built, kept as the record of *why* it is shaped
 this way; §1 is what it replaced.
 
+> **To be deleted (2026-12-18, decided, not built):** recovery by guardians
+> ([identity-recovery-guardians.md](identity-recovery-guardians.md)) keeps the
+> identity id when the key is lost, so a per-hub key rotation is no longer
+> needed; `routes/recovery.rs`, its tables and both v1 envelopes go.
+
 Scope: how a designated recovery contact *learns of* a rotation request,
 *attests* to it with a signed envelope, and how the hub *counts* those
 attestations toward the threshold.

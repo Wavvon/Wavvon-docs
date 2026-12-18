@@ -11,6 +11,15 @@
 > in [multi-device-dms-plan.md](multi-device-dms-plan.md): history at pairing,
 > automatic detaching of unused devices, voice on device keys, how Signal,
 > WhatsApp, Matrix, Discord and Telegram do it, and the work in order.
+>
+> **Superseded in part (2026-12-18, decided, not built):
+> [identity-control.md](identity-control.md).** The master is no longer derived
+> from the phrase. An identity is a stable id; one master device holds a
+> movable controller key; every other device is a slave. Below, read "master"
+> as "the identity id" where something is pinned or named, and as "the
+> controller key" where something is signed. Device DM keys, the pairwise
+> ratchet, the v3 envelope and voice on device keys are unchanged. The
+> passages that change are marked in §3 and §7.
 
 ## 1. The goal, and why the current model cannot reach it
 
@@ -45,7 +54,10 @@ signer's `SubkeyCert` beside the signature. A verifier checks the cert
 against `master_pubkey`, then the record against `cert.subkey_pubkey`. That
 works for every device, because each one now holds a cert: a paired device
 holds its own, and an install with the phrase holds the self-cert for subkey 0
-(decisions.md, "Devices stay subkeys").
+(decisions.md, "Devices stay subkeys"). *(Superseded: there is no subkey 0 and
+no phrase install. Every device, the master included, holds a random subkey
+whose cert v2 is signed by the controller key; `master_pubkey` becomes
+`identity_id`. See [identity-control.md](identity-control.md) §5 and §8.)*
 
 - **Random, one per install, never derived.** The key is not derived from the
   signing key. Two installs restored from the same phrase share subkey 0, so a
@@ -62,7 +74,11 @@ holds its own, and an install with the phrase holds the self-cert for subkey 0
   is signed by the master, or by the retired device itself (a device may always
   give itself up). A home hub can also **detach** an unused device on the
   user's own signed instruction; see
-  [multi-device-dms-plan.md](multi-device-dms-plan.md) §2.
+  [multi-device-dms-plan.md](multi-device-dms-plan.md) §2. *(Superseded: with
+  no subkey 0, every device is retired by a `RevocationEntry` from the
+  controller key or by its own retirement; a recovery ends every device at once
+  because its cert is no longer carried. See
+  [identity-control.md](identity-control.md) §4.)*
 - **No limit on the number of devices** (the user's direction). The envelope
   grows by about 250 bytes per device (§5).
 
@@ -172,12 +188,17 @@ never a conversation-wide guess.
   Reading them in order needs no skipped keys. Only hub retention, which
   deletes rows, takes them away, unless the device's own idle setting detaches
   it first ([multi-device-dms-plan.md](multi-device-dms-plan.md) §2).
-- **Restored from the phrase on a new device.** The install creates a new
+- **Restored from the phrase on a new device.** *(Superseded: the phrase no
+  longer restores anything. A recovery by guardians unlinks every device and
+  gives every device a new `device_id`; a transfer changes no device. See
+  [identity-control.md](identity-control.md) §7 and §8.)* The install creates a new
   `device_id`, and peers see a new device. The old installs' records stay
   until retired: Settings → Devices lists them, and a device that holds the
   phrase can retire them.
 - **Unknown device, and the changed-key warning (Wavvon-clients#919).** Trust
-  is anchored on the **master**, pinned on first use per peer:
+  is anchored on the **master**, pinned on first use per peer *(superseded: on
+  the identity id plus the highest control sequence seen,
+  [identity-control.md](identity-control.md) §6)*:
   - *A new device under the pinned master* (the user's own or the peer's) is
     a notice in the conversation, not a block. Its chain proves the master
     consented, which is the trust Matrix's cross-signing gives.

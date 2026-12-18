@@ -48,6 +48,12 @@ had a "recently shipped" section, whatever this line used to claim):
 12. [gaming.md](gaming.md) — game distribution platform: tiers, registry, hub admin install + permissions, six-call SDK, farm-level games
 13. [multi-device.md](multi-device.md) — master+subkey identity, QR pairing protocol
     - [home-hub.md](home-hub.md) — personal-axis state: the home hub list, its replication, and DM canonicalization. Designation, device registry, revocations, pairing state, the encrypted prefs blob and DM mirror-forward are built; the canonical DM inbox the clients read from, and the friend list, are still design
+    - [identity-control.md](identity-control.md) — **decided 2026-12-18, not built; ships with the multi-device DMs**: a stable identity id that never changes, one master device holding a movable controller key, slaves that do everything but manage devices, the signed control chain on the home hubs (genesis, transfer, recovery), what peers verify and pin. Replaces the phrase-derived master
+      - [identity-recovery-guardians.md](identity-recovery-guardians.md) — recovery by guardians verified at the home hubs: phrase, authenticator app, passkey, Wavvon friend, hub admin; threshold, waiting period, the refusal of policies one hub could complete alone
+        - [identity-recovery-flow.md](identity-recovery-flow.md) — recovering at any one home hub, the announcement to the others, the wait, cancel from any hub, the all-guardians lock, two requests at once, what each hub stores, how a friend's approval travels
+      - [identity-control-security.md](identity-control-security.md) — threat model (stolen phrase, slave, master; two factors together; a dishonest home hub; hidden records) and how Matrix, Signal, WhatsApp, Argent, Safe and centralized providers do it
+      - [identity-control-ux.md](identity-control-ux.md) — the screens: the warning dot and triangle, the setup wizard, guardians, devices for master and slave, a recovery in progress
+      - [identity-control-rollout.md](identity-control-rollout.md) — what changes in the identity crate, hub, SDKs and clients, the work in order, effort, the code that designates a home hub automatically today and must stop, and the user's answers
 14. [e2e-encryption.md](e2e-encryption.md) — E2E encrypted DMs: X25519 from Ed25519 seed, static ECDH + AES-GCM, signed envelopes, Double Ratchet
     - [multi-device-dms.md](multi-device-dms.md) — **decided 2026-12-18, not built**: every linked device reads and writes every DM. A DM key per device chained to the master, a pairwise ratchet per pair of devices, a v3 envelope with the body encrypted once and a key slot per device, the sender mirror, device lifecycle
       - [multi-device-dms-plan.md](multi-device-dms-plan.md) — history transfer at pairing (a backup on the home hubs considered, not now), the per-device idle setting that detaches an unused device, voice on device keys
@@ -119,6 +125,7 @@ Reading order is for learning the system end-to-end. This section is for
 - **Keypair, recovery phrase, auth** — [identity.md](identity.md)
 - **Identity backup & recovery contacts** — [identity-recovery.md](identity-recovery.md); **hub-hosted vault, rejected 2026-09-05** — [identity-vault.md](identity-vault.md)
 - **Multi-device pairing (QR, master+subkey)** — [multi-device.md](multi-device.md)
+- **Stable identity, master device, transfer, recovery by guardians (decided, not built)** — [identity-control.md](identity-control.md), [identity-recovery-guardians.md](identity-recovery-guardians.md)
 - **Wire format spec (signed envelopes, byte sequences, test vectors)** — [wire-format.md](wire-format.md)
 - **Roles & permissions** — [data-model.md](data-model.md), [decisions.md](decisions.md)
 - **Moderation (ban / mute / timeout / kick, approval queue)** — [data-model.md](data-model.md)

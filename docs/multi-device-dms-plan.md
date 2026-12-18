@@ -5,6 +5,13 @@
 > page covers history at pairing (option (a), chosen), the per-device idle
 > setting and voice on device keys. The upgrade, the work order and the
 > comparison are in [multi-device-dms-rollout.md](multi-device-dms-rollout.md).
+>
+> **Superseded in part (2026-12-18, decided, not built):
+> [identity-control.md](identity-control.md).** Only the master device confirms
+> a pairing (so history comes from the master), only the master sets a slave's
+> idle limit (90 days when it does not choose), and the master device itself is
+> never detached. "The device holding the phrase" below reads "the master
+> device". Voice on device keys (§3) is unchanged.
 
 ## 1. History for a newly linked device
 
@@ -81,9 +88,12 @@ The final step is always signed by the user's own keys, never by a hub.
 - *Who signs it:* the device it applies to (cert-chained, like its key
   record), or the master. That is the same power as retiring a device: a
   device sets its own value, and only the device holding the phrase can set
-  another device's.
+  another device's. *(Superseded: the controller key only, that is, the master
+  device; a slave can view its limit, not change it.)*
 - *How it is set:* the device publishes it beside its `DeviceKeyRecord` when
   it is linked, carrying the default. It is changed in Settings → Devices.
+  *(Superseded: the master signs it in the link dialog, and changes it per
+  slave in Settings → Devices.)*
 - *Where it is stored:* in `device_keys`, replicated to every home hub like
   the record, with the highest `sequence` winning. Because it sits on the
   hubs, it survives the device being off.
@@ -127,9 +137,9 @@ the reachable home hubs report.
   A paired device then removes its account. A device that holds the phrase
   instead registers a fresh `device_id`: it needs no re-link, but messages
   sent while it was detached carry no slot for it.
-- *The device holding the phrase*, when it next runs, signs a
-  `RevocationEntry` for a detached paired subkey, so that every other hub
-  refuses it too. This is automatic and comes with a notice.
+- *The device holding the phrase* (now: *the master device*), when it next
+  runs, signs a `RevocationEntry` for a detached paired subkey, so that every
+  other hub refuses it too. This is automatic and comes with a notice.
 
 A detached device never comes back as itself. Linking it again creates a new
 `device_id`.
@@ -189,7 +199,10 @@ DMs use:
 
 **Programs.** An SDK program gets a device record the same way a client does:
 it derives a master from its seed, self-certifies, names the hub it reached as
-its home hub, and publishes. The SDK does this before the program's first DM
+its home hub, and publishes. *(Superseded: a program holds a controller key and
+a subkey ([identity-control.md](identity-control.md)), and names its home hub
+by an explicit call with the hub its operator configured; nothing designates a
+home hub automatically.)* The SDK does this before the program's first DM
 or voice join, so "publish the DH key" (sdk-voice.md §2) becomes "publish the
 device record". The program decides nothing about it.
 
