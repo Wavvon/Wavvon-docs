@@ -197,18 +197,15 @@ A peer behind a hub without `dms.devices` is detected before sending, and
 sending stays off. The exact steps and what the user sees on each device are
 in [multi-device-dms-rollout.md](multi-device-dms-rollout.md) §1.
 
-## 9. Open questions for the user
+## 9. Questions answered
 
 The work, in execution order with its dependencies (about 30-35
 engineer-days, all in the current minor release), is in
 [multi-device-dms-rollout.md](multi-device-dms-rollout.md) §2.
 
-Answered on 2026-12-18: history by transfer at pairing (no backup for now),
-no backward compatibility, no device limit, a per-device idle setting, and
-voice plus the Go and Python SDKs in the same release. One question is new,
-raised by the idle design:
-
-1. **Idle default.** The default proposed is 90 days, with choices of 7, 30,
-   90, 180 and 365 days, or Never
-   ([multi-device-dms-plan.md](multi-device-dms-plan.md) §2). Is 90 the right
-   default, or should a new device start at Never?
+Answered by the user on 2026-12-18: history by transfer at pairing (no backup
+for now), no backward compatibility, no device limit, a per-device idle
+setting, voice plus the Go and Python SDKs in the same release, and an idle
+default of **90 days** for a new device, with choices of 7, 30, 90, 180 and
+365 days, or Never ([multi-device-dms-plan.md](multi-device-dms-plan.md) §2).
+No question is open.
