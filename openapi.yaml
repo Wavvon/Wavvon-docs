@@ -698,7 +698,7 @@ components:
             `web` opens `<address>?invite=<the full invite link>`. `app` opens the
             `wavvon://<hub>/<code>` form of the link in an installed client.
         recommended: { type: boolean }
-        position: { type: integer, format: int64, description: Order the admin gave, from 0. }
+        position: { type: integer, format: int64, description: "Order the admin gave, from 0." }
 
     RoleCategory:
       type: object
