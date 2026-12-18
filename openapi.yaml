@@ -1466,10 +1466,10 @@ components:
       required: [device_id, dh_pubkey_hex, message_index, prev_count, key_ct_hex]
       properties:
         device_id: { type: string }
-        dh_pubkey_hex: { type: string, description: The ratchet public key of the pair session the slot was sealed in. }
+        dh_pubkey_hex: { type: string, description: "The ratchet public key of the pair session the slot was sealed in." }
         message_index: { type: integer, format: int32 }
         prev_count: { type: integer, format: int32 }
-        key_ct_hex: { type: string, description: 48 bytes, lowercase hex. }
+        key_ct_hex: { type: string, description: "48 bytes, lowercase hex." }
 
     DmEnvelopeV3:
       type: object
@@ -1938,9 +1938,9 @@ components:
       required: [master_pubkey, device_id, signer_pubkey, dh_pubkey_hex, label, issued_at, signer_cert, signature]
       properties:
         master_pubkey: { type: string }
-        device_id: { type: string, description: 16 random bytes as 32 lowercase hex characters. }
+        device_id: { type: string, description: "16 random bytes as 32 lowercase hex characters." }
         signer_pubkey: { type: string }
-        dh_pubkey_hex: { type: string, description: The device's X25519 public key. It never changes for a device_id. }
+        dh_pubkey_hex: { type: string, description: "The device's X25519 public key. It never changes for a device_id." }
         label: { type: string }
         issued_at: { type: integer, format: int64 }
         signer_cert: { $ref: '#/components/schemas/SubkeyCert' }
@@ -1980,7 +1980,7 @@ components:
       properties:
         devices:
           type: array
-          description: Live records: not retired, not detached, signer not revoked.
+          description: "Live records: not retired, not detached, signer not revoked."
           items:
             type: object
             required: [record]
@@ -2015,8 +2015,8 @@ components:
         device_label: { type: string }
         cert: { $ref: '#/components/schemas/SubkeyCert' }
         wrapped_blob_key_hex: { type: string }
-        wrapped_history_key_hex: { type: string, nullable: true, description: The key of the history bundle, ECIES-wrapped to the new subkey. }
-        history_sha256: { type: string, nullable: true, description: Lowercase hex SHA-256 of the uploaded bundle ciphertext. }
+        wrapped_history_key_hex: { type: string, nullable: true, description: "The key of the history bundle, ECIES-wrapped to the new subkey." }
+        history_sha256: { type: string, nullable: true, description: "Lowercase hex SHA-256 of the uploaded bundle ciphertext." }
 
     PublicHubProfile:
       type: object
