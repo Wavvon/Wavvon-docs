@@ -49,6 +49,9 @@ had a "recently shipped" section, whatever this line used to claim):
 13. [multi-device.md](multi-device.md) — master+subkey identity, QR pairing protocol
     - [home-hub.md](home-hub.md) — personal-axis state: the home hub list, its replication, and DM canonicalization. Designation, device registry, revocations, pairing state, the encrypted prefs blob and DM mirror-forward are built; the canonical DM inbox the clients read from, and the friend list, are still design
 14. [e2e-encryption.md](e2e-encryption.md) — E2E encrypted DMs: X25519 from Ed25519 seed, static ECDH + AES-GCM, signed envelopes, Double Ratchet
+    - [multi-device-dms.md](multi-device-dms.md) — **decided 2026-12-18, not built**: every linked device reads and writes every DM. A DM key per device chained to the master, a pairwise ratchet per pair of devices, a v3 envelope with the body encrypted once and a key slot per device, the sender mirror, device lifecycle
+      - [multi-device-dms-plan.md](multi-device-dms-plan.md) — history transfer at pairing (a backup on the home hubs considered, not now), the per-device idle setting that detaches an unused device, voice on device keys
+      - [multi-device-dms-rollout.md](multi-device-dms-rollout.md) — the upgrade (no backward compatibility: every device linked again), the work in execution order with dependencies, and how Signal, WhatsApp, Matrix, Discord and Telegram do it
     - [identity-recovery.md](identity-recovery.md) — recovery UX beyond the phrase: passphrase-wrapped `.wavvon-backup` export/import (Part 1) + per-hub recovery contacts (Part 2, vouch not auto-grant) + the rejected hub-hosted vault ([identity-vault.md](identity-vault.md) — kept as the analysis of what moving key material off-device costs, not as a plan)
     - [recovery-attestation.md](recovery-attestation.md) — completes recovery contacts: the split request/attest flow, the `recovery-attestation/v1` signed envelope, and the signature verification that makes the threshold real (shipped 2026-07-20; note which key signs — roster identity, not master)
     - [wire-format.md](wire-format.md) — canonical byte-level spec for all signed envelopes in the identity crate (multi-device + E2E DM + identity verification); test vectors for client implementors
@@ -142,7 +145,7 @@ Reading order is for learning the system end-to-end. This section is for
 - **Typing indicators (channel + DM)** — [client.md](client.md)
 - **Pin / unpin channels** — [client.md](client.md)
 - **Direct messages (federated outbox)** — [federation.md](federation.md), [data-model.md](data-model.md)
-- **E2E encrypted DMs (1:1 only)** — [e2e-encryption.md](e2e-encryption.md)
+- **E2E encrypted DMs (1:1 only)** — [e2e-encryption.md](e2e-encryption.md); on every device (decided, not built) — [multi-device-dms.md](multi-device-dms.md)
 - **Friends (local + cross-hub via stored hub URL)** — [federation.md](federation.md)
 
 ### Voice (in `voice` channels; capability `channels.voice`)
