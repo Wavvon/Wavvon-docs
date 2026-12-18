@@ -28,8 +28,8 @@ share one and the room's messages are never repeated in `events()`. It must be t
 records the voice room on that connection (`cs.voice_channel`), refuses
 position updates from any other, and runs `leave_voice` when it closes.
 
-1. **Publish the DH key** (once per hub, before the first join; §2).
-2. **`voice_join { channel_id }`.** Gates in Wavvon-server
+1. **Publish the device record** (once per hub, before the first join; §2).
+2. **`voice_join { channel_id, device_record }`.** Gates in Wavvon-server
    `crates/hub/src/routes/ws/handlers/voice.rs` `handle_voice_join`: no
    mini-app session, hub and channel voice-mute, channel `voice.join`. A
    rejected join answers `error` with context `voice_join`.
@@ -67,52 +67,59 @@ it, re-joins after the socket returns (fresh token, fresh key generation,
 
 ## 2. Voice E2E for a program
 
-There is no cleartext voice. A participant whose DH key cannot be resolved is
-skipped by every key distributor (the clients' deliberate reading of a 404),
-so **a program without a published DH key is both deaf and mute**: nobody
-wraps a key to it, and nobody can unwrap the key it offers, because unwrapping
-needs the sender's published X25519 key.
+There is no cleartext voice. Voice keys are wrapped to **device DM keys**, the
+same keys DMs use ([multi-device-dms.md](multi-device-dms.md)). A participant
+that joined without a device record is skipped by every key distributor, so **a
+program without a device record is both deaf and mute**: nobody wraps a key to
+it, and nobody can unwrap the key it offers, because unwrapping needs the
+sender's device key.
 
 What the SDK implements, all from the existing `wavvon-identity` crate
-(Wavvon-server `crates/identity/src/voice.rs`, `wire.rs`):
+(Wavvon-server `crates/identity/src/voice.rs`, `device.rs`, `wire.rs`):
 
-- **DH key.** X25519 secret = SHA-512(Ed25519 seed)[0..32], clamped. Publish
-  with `PUT /identity/{own_pubkey}/dh-key` `{dh_pubkey_hex, signature_hex}`,
-  signature over `DhKeyRecord::signing_bytes` (`"wavvon/dh-key/v1\0"`, then
-  length-prefixed pubkey hex and DH pubkey hex). Check with a `GET` first; a
-  published key equal to the derived one is left alone.
+- **Device key.** A random X25519 key per install and a `device_id`, never
+  derived. Sign a `DeviceKeyRecord` with the subkey and publish it with
+  `PUT /identity/{master}/device-keys`; send it inline in every `voice_join`
+  as `device_record`. The hub checks it and hands it to the room with the
+  roster, so a peer verifies it against the master it pinned and needs no
+  lookup, an alliance visitor included (no publishing on the host hub).
 - **Sender key.** On join: `SK[32] || salt[4]` random, `key_id = 1`, `ctr` from
   0, never reused under one key.
-- **Wrap** per recipient (`voice_key_wrap`): X25519(own scalar, recipient DH
-  pub), HKDF-SHA256(salt = channel_id UTF-8, info `wavvon/voice-key/v1`),
-  AES-256-GCM over `SK || salt || key_id_be`, random 12-byte nonce. Sent as
-  `voice_key_offer { channel_id, bundles: [{recipient_pubkey, ciphertext_hex,
-  nonce_hex}] }`.
-- **Recipient DH lookup**: `GET /identity/{pubkey}/dh-key`, verify the
-  record's signature against that pubkey, then pin it (decisions.md, "A peer's
-  DH key is pinned on first use"); a changed key skips that peer. A 404 skips
-  the peer; a 429/5xx/timeout is retried per [sdk.md](sdk.md) §5, never read
-  as "no key".
+- **Wrap** per recipient (`voice_key_wrap`): X25519(own device scalar, recipient
+  device DH pub), HKDF-SHA256(salt = channel_id UTF-8, info
+  `wavvon/voice-key/v2`), AES-256-GCM over `SK || salt || key_id_be`, random
+  12-byte nonce. Sent as `voice_key_offer { channel_id, bundles:
+  [{recipient_pubkey, recipient_device_id, ciphertext_hex, nonce_hex}] }`.
+- **Recipient key**: the `device_record` of the roster entry (`voice_joined`,
+  `voice_participant_joined`). Verify its chain, check that its master is the
+  one pinned for that pubkey (decisions.md, "A peer's DH key is pinned on first
+  use", now per master), and pin the `(device_id, dh_pubkey_hex)`; a changed key
+  for a known `device_id` skips that peer. A participant with no record skips
+  the peer.
 - **Unwrap** on `voice_key_received` (`voice_key_unwrap`), keyed by
-  `from_pubkey`; keep every generation by `key_id` until the sender leaves.
-  A new key for a `(sender, key_id)` restarts its counter watermark; the
-  watermark otherwise advances only for a packet that opened, so a forged
-  packet cannot lock the real sender out. A rejoin never reuses a `key_id`.
+  `from_pubkey` and `sender_device_id`; keep every generation by `key_id` until
+  the sender leaves. A new key for a `(sender, key_id)` restarts its counter
+  watermark; the watermark otherwise advances only for a packet that opened, so
+  a forged packet cannot lock the real sender out. A rejoin never reuses a
+  `key_id`.
 - **Rotate** on `voice_participant_left`: `key_id + 1`, fresh `SK`/salt, `ctr`
-  back to 0, re-offer to everyone remaining. Answer `voice_key_request` with an
-  offer to the newcomer only.
+  back to 0, re-offer to everyone remaining. Answer `voice_key_request` (it
+  names `new_device_id`) with an offer to the newcomer only.
 - **Receive**: map `sender_id` to pubkey from the roster, look up `(pubkey,
   key_id)`, enforce the per-`(sender_id, key_id)` `ctr` watermark, open.
   Unknown sender, unknown key or replay: drop.
 
-**Vectors**: all needed already exist in Wavvon-server
-`crates/identity/wire-vectors.json`: `master_dh_pubkey` (seed to X25519),
-`dh_key_record`, `voice_key_wrap`, `voice_packet_ctr0`, `voice_packet_ctr7`.
-Each voice-capable SDK asserts all five in its conformance test; the Rust SDK
-gets the implementations from `wavvon-identity` and asserts them anyway. None
-need adding. The downlink prefix is three plain bytes and gets no vector.
+A revoked, retired or detached device cannot join (the hub refuses its
+record), and no key is ever wrapped to a device that did not join, so
+revocation now reaches voice.
 
-**A program with a DH key gets encrypted DMs.** Both clients encrypt a DM to
+**Vectors**: all needed already exist in Wavvon-server
+`crates/identity/wire-vectors.json`: `device_dh_key` (the record), `voice_key_wrap_v2`,
+`voice_packet_ctr0`, `voice_packet_ctr7`. Each voice-capable SDK asserts all four in
+its conformance test; the Rust SDK gets the implementations from `wavvon-identity`
+and asserts them anyway. None need adding. The downlink prefix is three plain bytes and gets no vector.
+
+**A program with a device record gets encrypted DMs.** Both clients encrypt a DM to
 any recipient with a published key, so E2E DMs ship in the same release as
 voice. What the SDK implements for them, and which vectors are still missing,
 is [sdk-dm.md](sdk-dm.md). A DM-only program is a first-class use case, not a
@@ -234,8 +241,7 @@ returns a `*Voice` with `Events() <-chan Event` (an unbounded queue behind it),
 `SendOpus`, `SendPCM`, `SetPosition`. The cert-hash pin is a `tls.Config` with
 `VerifyPeerCertificate` comparing SHA-256 of the leaf DER (system verification
 off only in that branch). Crypto is stdlib (`crypto/ecdh` X25519, AES-GCM,
-HKDF written out); the seed-to-X25519 step is SHA-512 and a clamp, asserted by
-`master_dh_pubkey`. `SendOpus` is pure Go; PCM needs cgo and libopus behind the
+HKDF written out); the device key is a random X25519 scalar, asserted by `voice_key_wrap_v2`. `SendOpus` is pure Go; PCM needs cgo and libopus behind the
 `opus` build tag (`gopkg.in/hraban/opus.v2`). Transport is `pion/webrtc`.
 
 **Python** (Wavvon-sdk-python#14): transport is `aiortc`, which gathers every

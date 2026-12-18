@@ -10,6 +10,22 @@ shared wire vectors. **`apps/desktop` is behind** — see the gap in
 device registry, revocation list, and prefs blob lives in
 [home-hub.md](home-hub.md) — read that first if you haven't.
 
+> **DMs and voice moved to device keys (2026-12-18).** Pairing no longer hands
+> a DM key to the new device. Each install generates its own random X25519
+> device DM key and publishes a signed `DeviceKeyRecord`; every linked device
+> reads and writes every DM and joins voice with its own key
+> ([multi-device-dms.md](multi-device-dms.md)). `PairingComplete` carries
+> `wrapped_history_key_hex` and `history_sha256` instead of
+> `wrapped_dh_seed_hex`, and the history bundle travels through
+> `POST/GET /identity/pairing/history/{token}`
+> ([multi-device-dms-plan.md](multi-device-dms-plan.md)). The "Implementation —
+> DM attribution & DH fix" section at the end is history: Mechanism A is gone,
+> Mechanism B (cert-chained attribution) remains and now carries the v3
+> envelope. A device that is not used for the period its owner set is detached
+> by its home hubs, and a paired subkey's sessions end. There is no
+> backward-compatibility path: a device linked before this release is
+> detached and linked again.
+
 The goal: one user, many devices (phone + desktop + laptop), under a
 single identity. Before this, every device generated its own keypair and
 was treated as a separate user; pasting the recovery phrase on a second
@@ -169,8 +185,15 @@ User taps confirm. E:
 3. Constructs a `BlobKeyShare`: the prefs-blob symmetric key wrapped
    for N_pub (X25519 ECIES — a one-shot DH using N's pubkey converted
    to its X25519 form, plus an authenticated AEAD).
-4. POSTs `{ pairing_token, cert, blob_key_share }` to the *same home
-   hub* N claimed against, at `/identity/pairing/complete`.
+4. Optionally, if the user chose to send history: seals a bundle of its
+   local message history under a fresh key H, uploads the ciphertext to
+   `POST /identity/pairing/history/{token}` (opaque to the hub, kept until the
+   offer expires plus an hour, deleted on first download), and wraps H for N_pub
+   the same way as the blob key (`wrapped_history_key_hex`, with
+   `history_sha256` of the ciphertext).
+5. POSTs `{ pairing_token, cert, blob_key_share, wrapped_history_key_hex?,
+   history_sha256? }` to the *same home hub* N claimed against, at
+   `/identity/pairing/complete`.
 
 ### Step 5 — Home hub finalizes
 
@@ -178,14 +201,14 @@ The home hub:
 
 1. Verifies cert signature against master pubkey.
 2. Appends cert to the device registry.
-3. Hands `{ cert, blob_key_share }` to N on its next status poll.
+3. Hands `{ cert, blob_key_share, wrapped_history_key_hex?, history_sha256? }` to N on its next status poll.
 4. Marks the offer `complete`; the row is pruned once it expires.
 5. Replicates the cert to peer home hubs in the list (best-effort,
    with retry — eventual consistency per [home-hub.md](home-hub.md)).
 
 ### Step 6 — N is paired
 
-N stores cert + subkey + blob key. Fetches the encrypted prefs blob
+N stores cert + subkey + blob key, generates its own device DM key and publishes its `DeviceKeyRecord` to every home hub. If a history bundle came, it downloads it once, checks `history_sha256`, and decrypts with H. Fetches the encrypted prefs blob
 from any hub in the home hub list, decrypts, populates local hub
 list / friends / prefs. From this point N authenticates to any hub
 by presenting `{ subkey_sig, cert }` — no further interaction with
@@ -335,7 +358,11 @@ Wavvon-clients (web; desktop equivalents are the parity gap):
   rename (re-issues the cert), pairing UI.
 - The envelopes' bytes are the SDKs' (`src/identityWire.ts` in the JS one).
 
-## Implementation — DM attribution & DH fix
+## Implementation — DM attribution & DH fix (history)
+
+> Superseded for the DH key by device keys ([multi-device-dms.md](multi-device-dms.md)):
+> Mechanism A below, the canonical DH scalar handed to every device, no longer
+> exists, and neither does `/identity/{pubkey}/dh-key`. Mechanism B stays.
 
 Fixes the bug where a paired device attributes DMs to its subkey and
 keys E2E against the subkey's X25519 key instead of the canonical

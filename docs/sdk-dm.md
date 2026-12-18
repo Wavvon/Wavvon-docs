@@ -12,6 +12,13 @@
 > [e2e-encryption.md](e2e-encryption.md); the bytes are
 > [wire-format.md](wire-format.md). This page says which parts a program must
 > implement and what is pinned by vectors.
+>
+> **Envelope v3 (multi-device, 2026-12-18).** Every linked device reads and
+> writes every DM, so a program sends and receives only **v3** and holds a
+> **device DM key** of its own ([multi-device-dms.md](multi-device-dms.md)).
+> The static DH key, the v1 and v2 envelopes and `GET/PUT /identity/{pubkey}/dh-key`
+> are gone. The SDK steps below are being rebuilt on this; until each SDK
+> ships it, its DMs do not work against a v3 hub (capability `dms.devices`).
 
 No hub change is needed to *use* E2E DMs from a program: the hub stores and
 relays envelopes and verifies their signatures, exactly as for the clients.
@@ -20,16 +27,23 @@ primitives (§5).
 
 ## 1. Prerequisites
 
-- **The DH key**, derived and published as in [sdk-voice.md](sdk-voice.md)
-  §2, on every hub the program talks on (peers look it up on the hub they
-  share with it). Same key for DMs and voice.
-- **A peer's DH key**: `GET /identity/{pubkey}/dh-key`, verify the
-  `DhKeyRecord` signature against `pubkey`, then consult the pin store: new,
-  same or changed (decisions.md, "A peer's DH key is pinned on first use").
-  A **changed** key is surfaced as a typed `DhKeyChanged { pinned, fetched }`
-  error and nothing is encrypted to it; the program decides whether to accept
-  (re-pin) it. A **404** is `RecipientHasNoKey`. A 429/5xx/timeout is retried
-  ([sdk.md](sdk.md) §5) and never read as either.
+- **A device DM key**: a random X25519 key per install (`generate_device_dh_keypair`),
+  never derived and never rotated, with a `device_id` (16 random bytes as 32
+  hex characters). The program signs a `DeviceKeyRecord` with its subkey and
+  publishes it to every home hub (`PUT /identity/{master}/device-keys`), then
+  reports use with `POST .../{device_id}/seen` on connect. A program derives a
+  master from its seed, self-certifies, names the hub it reached as its home hub
+  and publishes, before its first DM or voice join; it decides nothing about it.
+  Same key for DMs and voice ([sdk-voice.md](sdk-voice.md) §2).
+- **A peer's devices**: `GET /identity/{master}/device-keys` (with `?hub=` for a
+  master on another hub), verify every record's chain (cert, then record
+  signature), take the union of the retirements from every home hub that
+  answers, and consult the **master pin** (decisions.md, "A peer's DH key is
+  pinned on first use", now per master): new, same or changed. A **changed**
+  master is surfaced as a typed `MasterChanged { pinned, fetched }` error and
+  nothing is encrypted to it. A peer with no live record is
+  `RecipientHasNoDevices`. A 429/5xx/timeout is retried ([sdk.md](sdk.md) §5)
+  and never read as either.
 - **No silent downgrade.** The SDK never sends a DM in the clear because
   encryption was impossible. Plaintext is a separate, explicit call
   (`send_plaintext`, signing the federated plaintext v2 bytes where the hub
@@ -41,7 +55,9 @@ primitives (§5).
   other member: direct messages are 1:1 only (decisions.md, "Direct messages
   are 1:1 only"). List and fetch:
   `listConversations`, `getConversation`.
-- Send: `POST /conversations/{id}/messages` with `{ encrypted_envelope }`.
+- Send: `POST /conversations/{id}/messages` with `{ encrypted_envelope }`, a v3
+  envelope. A **409 `devices_changed`** carries the current device lists: refresh,
+  seal again and resend.
   Attachments travel inside
   the ciphertext, never beside it ([attachments.md](attachments.md) §8).
 - Receive: the WebSocket `dm` event announces a new message; for an
@@ -59,31 +75,37 @@ primitives (§5).
 
 ## 3. 1:1 conversations
 
-Both clients **send** the double-ratchet envelope (`v: 2`); a program sends
-the same. It must **receive** both v2 and the older static v1, which still
-sits in histories.
+A program **sends** and **receives** the v3 envelope ([wire-format.md](wire-format.md),
+"DM envelope v3"). Nothing older is accepted by a hub.
 
-- **v1 receive** (`dm-ciphertext/v1`): `shared = X25519(own DH scalar,
-  envelope.dh_pubkey_hex)`; `key = HKDF-SHA256(shared, salt = conv_id UTF-8,
-  info "wavvon/dm-key/v1")`; AES-256-GCM open with `nonce_hex`.
-- **v2 send and receive** (`dm-ciphertext/v2`): the session init, `KDF_RK`,
-  `KDF_CK`, `derive_nonce`, the skip cache (bounded at 1000) and the receive
-  algorithm exactly as in e2e-encryption.md, "1:1 DM Encryption — v2". On
-  the wire the v2 envelope also carries `nonce_hex: ""` so the hub's struct
-  round-trips; `message_index` and `prev_count` are u32.
-- **Verify** every envelope before decrypting: Ed25519 over the version's
-  signing bytes, by `sender_pubkey`, or, when `signer_cert` is present, by the
-  cert's subkey after verifying the `SubkeyCert` against `sender_pubkey`
-  (cert-chained attribution from a paired device). The hub checked it too;
-  the SDK does not rely on that.
-- A ratchet cannot decrypt its own outbound messages. Keeping a readable copy
-  of what the program sent is the program's business, not the SDK's.
+- **Send.** Pick a fresh `message_id` (UUID) and a random message key K. Seal
+  the body once: `AES-256-GCM(K, body_nonce, plaintext)`, associated data
+  `conv_id || message_id`. For **every live device** of the peer and of the
+  program's own master other than the sending one, take the pairwise double
+  ratchet session between the two device keys (init info `wavvon/dr-init/v3`,
+  the rest as v2), take its next message key `mk`, and wrap K:
+  `AES-256-GCM(mk, derive_nonce(mk), K)`. That is one slot. Sign the signing
+  bytes with the subkey (a `signer_cert` rides along when it is not the
+  canonical key).
+- **Receive.** Verify the signature (and the cert chain, against the sender's
+  pinned master), find the slot whose `device_id` is the program's own, advance
+  that pair's ratchet to `message_index`, open K, then open the body. A message
+  with no slot for the program's device (it was linked or reinstalled after the
+  message) is shown as not readable on this device, not as an error.
+- **Own messages.** What the program sent is readable on its own other devices
+  through their slots. Keep a copy of the plaintext for the sending device
+  itself: a ratchet cannot decrypt its own outbound messages.
+- **Verify** every envelope before decrypting. The hub checked it too; the SDK
+  does not rely on that.
+- **Device changes.** `dm_devices_changed` ([ws-protocol.md](ws-protocol.md))
+  says a master's list changed; refetch it. A changed `dh_pubkey_hex` for a
+  known `device_id` is never accepted (a new key is a new device).
 
 ## 4. State the SDK keeps
 
 One store interface (get, put, delete by key), the one sdk-voice.md uses for
-DH pins, with an in-memory default. It holds: DH pins and v2 ratchet sessions per
-conversation. Persistence is the program's choice. Losing the ratchet sessions
+master pins, with an in-memory default. It holds: master pins, the program's own device key and
+id, and one ratchet session per (conversation, peer device). Persistence is the program's choice. Losing the ratchet sessions
 (an in-memory store across a restart) leaves the conversations they belong to
 unreadable from then on, the same as a client that wipes its storage; the SDK
 reports a decryption failure per message and does not try to repair it.
@@ -91,29 +113,30 @@ reports a decryption failure per message and does not try to repair it.
 ## 5. Reuse and vectors
 
 **Rust reuses from `wavvon-identity`** (Wavvon-server `crates/identity/src/`,
-0.6.0 and later): `Identity::dh_keypair`, `DhKeyRecord` (`signing_bytes`,
-`verify`), `dm_envelope_signing_bytes`, `dr_envelope_signing_bytes`,
-`federated_plaintext_dm_v2_signing_bytes`,
-`SubkeyCert::verify`, `verify_signature`, and the `dm` module: `dm_key_v1`,
-`dm_v1_seal`/`dm_v1_open`, `dr_root_key`, `dr_kdf_rk`, `dr_kdf_ck`,
+0.10.0 and later): `DeviceKeyRecord`, `DeviceKeyRetirement`, `DeviceIdlePolicy`
+(`signing_bytes`, `verify`), `is_valid_device_id`, `DmEnvelopeV3` and `DmSlot`
+(`to_signing_bytes`, `dm_v3_signing_bytes`), `federated_plaintext_dm_v2_signing_bytes`,
+`SubkeyCert::verify`, `verify_signature`, and the `dm` module:
+`generate_device_dh_keypair`, `device_dh_public`, `generate_device_id`,
+`generate_message_key`, `dm_v3_body_seal`/`dm_v3_body_open`,
+`dm_v3_slot_seal`/`dm_v3_slot_open`, `dr_root_key`, `dr_kdf_rk`, `dr_kdf_ck`,
 `dr_derive_nonce`, `dr_message_seal`/`dr_message_open`, `dr_initiator_init`,
-`dr_responder_init` and `dr_dh` (the group functions went with group DMs
-in 0.8.0). The module is pure: nonces and ephemeral
+`dr_responder_init` and `dr_dh`. The module is pure: nonces and ephemeral
 scalars are arguments. Keeping sessions (the skip cache, the DH-ratchet step
 on a new remote key) is still the caller's job. The desktop shell and
 `packages/core` keep their own implementations, as for voice, and assert the
 same vectors.
 
 **Vectors** in `crates/identity/wire-vectors.json`, asserted by every
-DM-capable SDK. Signing bytes and signatures: `master_dh_pubkey`,
-`dh_key_record`, `dm_envelope`, `dr_envelope`, `federated_plaintext_dm_v2`,
-`subkey_cert`. The encryption itself, added 2026-11-16 from the clients'
-existing behaviour (layout in [wire-format.md](wire-format.md)):
+DM-capable SDK. Signing bytes and signatures: `device_dh_key`, `device_retire`,
+`device_idle`, `dm_envelope_v3`, `federated_plaintext_dm_v2`, `subkey_cert`. The
+encryption itself (layout in [wire-format.md](wire-format.md)):
 
 | Vector | Pins |
 |---|---|
-| `dm_key_v1` | two fixture seeds, `conv_id` → derived key; fixed nonce + plaintext JSON → ciphertext |
-| `dr_session` | static seeds and both ephemeral scalars → `rk0`, initiator `rk`/`cks`, message key, nonce, ciphertext of message 0; the responder's `rk`/`ckr`/`cks`, its reply ciphertext, and the initiator's DH-ratchet step on that reply |
+| `dr_session_v3` | two device scalars and both ephemeral scalars → `rk0`, initiator `rk`/`cks`, message key, nonce, ciphertext of message 0; the responder's `rk`/`ckr`/`cks`, its reply ciphertext, and the initiator's DH-ratchet step on that reply |
+| `dm_envelope_v3` | message key, body nonce, plaintext, two slots → body ciphertext, each slot's wrapped key, the signing bytes (slots listed unsorted) and signature |
+| `history_wrap` | the history key wrapped to a subkey, and the bundle's SHA-256 |
 
 ## 6. Deferred
 

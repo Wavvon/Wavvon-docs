@@ -3,8 +3,9 @@
 Canonical byte-level reference for every signed binary envelope produced by
 the `identity` crate (`crates/identity/src/wire.rs` in Wavvon-server). This spec
 spans three feature areas: multi-device identity (SubkeyCert, Pairing*,
-RevocationEntry, HomeHubList), E2E encrypted DMs (EncryptedDmEnvelope), and identity verification
-(DhKeyRecord, PublicHubProfile, SignedPrefsBlob).
+RevocationEntry, HomeHubList, DeviceKeyRecord, DeviceKeyRetirement, DeviceIdlePolicy), E2E encrypted
+DMs and voice keys (the v3 DM envelope, the device-keyed voice wrap), and identity verification
+(PublicHubProfile, SignedPrefsBlob).
 
 Client implementations **must** reproduce these exact byte sequences to
 interoperate. The vectors are data, in `crates/identity/wire-vectors.json` in
@@ -46,20 +47,10 @@ master_pub : 79b5562e8fe654f94078b112e8a98ba7901f853ae695bed7e0e3910bad049664
 subkey_pub : e7f162a10bec559afea195e4dce84b69568d5d2cb0963eb446c0685e2b17f2f0
 ```
 
-Derived X25519 DH public key (standard ed25519→x25519 conversion:
-`SHA-512(master seed)[0..32]` → clamp → `X25519(scalar, basepoint)`):
-
-```
-master_dh_pub : 4a3807d064d077181cc070989e76891d20dca5559548dc2c77c1a50273882b38
-```
-
-Fixed inputs shared by the DM-envelope vectors below:
-
-```
-conv_id        : "conv123"
-ciphertext_hex : 63697068657274657874   (hex of "ciphertext")
-nonce_hex      : 0102030405060708090a0b0c
-```
+Device keys are random, never derived, so the vectors carry them as fixtures
+(`device_scalar_a/b`, `device_pub_a/b`, `device_id_a/b/c`, `history_key`,
+`dm_message_key`, `dm_body_nonce`, `history_bundle` in `wire-vectors.json`).
+A `device_id` is 16 random bytes written as 32 lowercase hex characters.
 
 ---
 
@@ -248,9 +239,13 @@ proof (subkey signature):
 
 ### PairingComplete
 
-Not directly signed; it is a container that wraps a `SubkeyCert` (see above)
-and two ECIES-wrapped secrets, `wrapped_blob_key_hex` and
-`wrapped_dh_seed_hex`. No separate signing bytes.
+Not directly signed; it is a container that wraps a `SubkeyCert` (see above),
+the ECIES-wrapped prefs key `wrapped_blob_key_hex`, and, when the enrolling
+device sends its history, `wrapped_history_key_hex` (the key of the history
+bundle, wrapped the same way) and `history_sha256` (lowercase hex SHA-256 of
+the uploaded bundle ciphertext). Both history fields are optional. No separate
+signing bytes. The new device's DM key is not part of pairing: it generates its
+own and publishes a `DeviceKeyRecord`.
 
 **ECIES wrap** (Wavvon-server: `crates/identity/src/ecies.rs`), for a
 32-byte secret and a recipient's Ed25519 public key:
@@ -264,8 +259,8 @@ ct          : AES-256-GCM(key, nonce[12], secret), no associated data → 48 byt
 output      : eph_pub[32] || nonce[12] || ct[48]   (92 bytes, sent as 184 hex chars)
 ```
 
-The recipient derives its X25519 scalar from its own Ed25519 seed (the
-standard conversion above) and reverses the steps.
+The recipient derives its X25519 scalar from its own Ed25519 seed (SHA-512 of
+the seed, first 32 bytes, clamped) and reverses the steps.
 
 **Test vector** — secret = `d0 d1 … ef`, recipient = `subkey_pub`,
 eph_secret = `a0 a1 … bf`, nonce = `c0 c1 … cb` (fixed only for the vector;
@@ -280,124 +275,168 @@ wrapped:
 
 ---
 
-### DhKeyRecord
+### DeviceKeyRecord
+
+A device's own DM and voice key. Signed by the device's subkey; the master's
+`SubkeyCert` for that subkey (`signer_cert`) travels beside it and is not part
+of the signing bytes. A verifier checks the cert (master to subkey), that
+`signer_pubkey` is the cert's subkey, and the signature.
 
 ```
-prefix       : "wavvon/dh-key/v1\0"   (18 bytes incl. NUL)
-pubkey       : write_str(ed25519_pubkey_hex)
+prefix       : "wavvon/device-dh-key/v1\0"   (24 bytes incl. NUL)
+master_pubkey: write_str(master_pubkey_hex)
+device_id    : write_str(device_id)
+signer_pubkey: write_str(subkey_pubkey_hex)
 dh_pubkey_hex: write_str(x25519_pubkey_hex)
+label        : write_str(label)
+issued_at    : write_u64_le(issued_at)
 ```
 
-Signed by the user's Ed25519 identity key.
+The X25519 key never changes for a `device_id`; a new key is a new device.
 
-**Test vector** — pubkey = `master_pub`, dh_pubkey = `master_dh_pub`:
+**Test vector** — vector `device_dh_key`: master = `master_pub`, signer =
+`subkey_pub`, device_id = `device_id_a`, dh_pubkey = `device_pub_a`, label
+`"laptop"`, issued_at 1700000100:
 
 ```
 signing_bytes:
-  776176766f6e2f64682d6b65792f763100400000003739623535363265386665
-  3635346639343037386231313265386139386261373930316638353361653639
-  3562656437653065333931306261643034393636344000000034613338303764
-  3036346430373731383163633037303938396537363839316432306463613535
-  35393534386463326337376331613530323733383832623338
+  776176766f6e2f6465766963652d64682d6b65792f763100400000003739623535363265386665363534663934303738623131326538613938626137393031663835336165363935626564376530653339313062616430343936363420000000303031313232333334343535363637373838393961616262636364646565666640000000653766313632613130626563353539616665613139356534646365383462363935363864356432636230393633656234343663303638356532623137663266304000000064383965336261643739343337646265643966383433343138333034663436306666303563376665383166653461393537376138303463623933363766663636060000006c6170746f7064f1536500000000
 
-signature (master):
-  6fbb512c648347920f714a831b0e1b13266c60fef157fd93922092e04bb281ec
-  c2918d6bd6ffce7e6602463753188fde022d04763bc30cd5d720829ddcff5603
+signature (subkey):
+  c2500e761c560cf6dbfc27e732e8790d7663ab14f648c454d10f14b4096ee923
+  40bd51f4ecbad6946b80933b5d1a014e4f846fec0a3af0fbb9a657d76c32ac0c
 ```
 
 ---
 
-### EncryptedDmEnvelope
+### DeviceKeyRetirement
 
-Signing bytes for a 1:1 E2E encrypted DM. Signed by the **sender's**
-Ed25519 identity key; the hub recomputes these bytes and verifies the
-signature before storing the envelope.
+Final: a retired `device_id` is never listed again, by any hub. Signed by the
+master, or by the retiring device's own subkey (the verifier takes the
+device's record to know which key that is).
 
 ```
-prefix        : "wavvon/dm-ciphertext/v1\0"   (24 bytes incl. NUL)
-conv_id       : write_str(conv_id)
-ciphertext_hex: write_str(ciphertext_hex)
-nonce_hex     : write_str(nonce_hex)
-dh_pubkey_hex : write_str(dh_pubkey_hex)
+prefix       : "wavvon/device-retire/v1\0"   (24 bytes incl. NUL)
+master_pubkey: write_str(master_pubkey_hex)
+device_id    : write_str(device_id)
+retired_at   : write_u64_le(retired_at)
 ```
 
-Note: the hex fields are length-prefixed **hex strings**, not raw bytes.
-
-**Test vector** — conv_id = `"conv123"`, dh_pubkey = `master_dh_pub`:
+**Test vector** — vector `device_retire`: device_id = `device_id_a`, retired_at
+1700000200. `signature` is the master's, `signature_by_device` the subkey's:
 
 ```
 signing_bytes:
-  776176766f6e2f646d2d636970686572746578742f76310007000000636f6e76
-  3132331400000036333639373036383635373237343635373837341800000030
-  3130323033303430353036303730383039306130623063400000003461333830
-  3764303634643037373138316363303730393839653736383931643230646361
-  353535393534386463326337376331613530323733383832623338
+  776176766f6e2f6465766963652d7265746972652f7631004000000037396235353632653866653635346639343037386231313265386139386261373930316638353361653639356265643765306533393130626164303439363634200000003030313132323333343435353636373738383939616162626363646465656666c8f1536500000000
 
 signature (master):
-  6d41d6b3f9f4c5b5d87a7d819f4e9b2e1a1340c3aa97cf044037f926c63710dd
-  3edeb5bc66d9dfa89fc0d9fe2a67b8a28c6c5908f42b947b3551c04dbf113709
+  793190d6e1bb3ac5bb48bcaa38bde98f9a4888ef55460ae2c08646811cc71564
+  393d60b2a1849b92f6da8eebaf48c2d5a2310c2920e917a534d3e01d9f18420b
+
+signature_by_device (subkey):
+  f90a48d21e5a734e51c6de16baf574fbaf4fe8cb443e5fe3c9a85e75be38217a
+  c22c4ae1a81f6803c3178a4feb99ecb29081ffcfd802d8f0368f0f6dbd3ba800
 ```
 
 ---
 
-### Double-ratchet DM envelope (`dm-ciphertext/v2`)
+### DeviceIdlePolicy
 
-The 1:1 envelope once a conversation runs the double ratchet. The nonce is
-derived from the message key, so it is not transmitted; the ratchet position
-is.
+How long one device may go unused before its home hubs detach it (0 = never;
+a device without a policy is "never"). The highest `sequence` wins. Signed by
+the master or by the device's own subkey.
 
 ```
-prefix        : "wavvon/dm-ciphertext/v2\0"   (24 bytes incl. NUL)
-conv_id       : write_str(conv_id)
-message_index : write_u32_le(message_index)
-prev_count    : write_u32_le(prev_count)
-ciphertext_hex: write_str(ciphertext_hex)
-dh_pubkey_hex : write_str(ratchet_dh_pubkey_hex)
+prefix       : "wavvon/device-idle/v1\0"   (22 bytes incl. NUL)
+master_pubkey: write_str(master_pubkey_hex)
+device_id    : write_str(device_id)
+max_idle_days: write_u32_le(max_idle_days)
+sequence     : write_u64_le(sequence)
+issued_at    : write_u64_le(issued_at)
 ```
 
-**Test vector** — conv_id = `"conv123"`, message_index = 7, prev_count = 3,
-dh_pubkey = `master_dh_pub`:
+**Test vector** — vector `device_idle`: device_id = `device_id_a`, max_idle_days
+90, sequence 3, issued_at 1700000300:
 
 ```
 signing_bytes:
-  776176766f6e2f646d2d636970686572746578742f76320007000000636f6e76
-  3132330700000003000000140000003633363937303638363537323734363537
-  3837344000000034613338303764303634643037373138316363303730393839
-  6537363839316432306463613535353935343864633263373763316135303237
-  33383832623338
+  776176766f6e2f6465766963652d69646c652f76310040000000373962353536326538666536353466393430373862313132653861393862613739303166383533616536393562656437653065333931306261643034393636342000000030303131323233333434353536363737383839396161626263636464656566665a00000003000000000000002cf2536500000000
 
 signature (master):
-  ec785f82324fc2929119872fd005f90836f8b05e961e4df569bb9036c600f68a
-  f3ff8492020c296a5c3fca8ddb9de584ef49e7a2bc4bdcb83b88bfb8c6ea8b0c
+  079291b57f923baf9a180769636a7a627a98a1c226a5c20fe34e45c31513c549
+  fe5626cf5e5348e2c16acfe05488d960efef3d3a413b0b7a0035dc989f87a608
+
+signature_by_device (subkey):
+  74226c47f060b6fe46356eb6c8f1b48266745b996cfdac31a027f7bfa8751700
+  6efaefcf95f7cba4f5ad2446a6140d522b8a5ee75670357f22681d60a888d50b
 ```
+
+---
+
+### DM envelope v3 (`dm-ciphertext/v3`)
+
+The only 1:1 encrypted envelope. The body is sealed once under a random
+message key K; K is wrapped once per device through a pairwise double ratchet
+between the sending device's and the receiving device's DM keys. Signed by the
+sending device's subkey (or by the canonical key when no `signer_cert` is
+attached); the hub recomputes the bytes and verifies the signature.
+
+```
+prefix          : "wavvon/dm-ciphertext/v3\0"   (24 bytes incl. NUL)
+conv_id         : write_str(conv_id)
+message_id      : write_str(message_id)          (a fresh UUID chosen by the sender)
+sender_device_id: write_str(sender_device_id)
+body_nonce_hex  : write_str(body_nonce_hex)
+body_ct_hex     : write_str(body_ct_hex)
+slot_count      : write_u32_le(len(slots))
+each slot, sorted by device_id (byte order of the hex string):
+  device_id     : write_str(device_id)
+  dh_pubkey_hex : write_str(ratchet_dh_pubkey_hex)
+  message_index : write_u32_le(message_index)
+  prev_count    : write_u32_le(prev_count)
+  key_ct_hex    : write_str(key_ct_hex)
+```
+
+The hex fields are length-prefixed **hex strings**, not raw bytes. The body is
+`AES-256-GCM(K, body_nonce[12], plaintext)` with associated data `conv_id` then
+`message_id` (UTF-8, plain concatenation). A slot's `key_ct` is
+`AES-256-GCM(mk, derive_nonce(mk), K)` (48 bytes) with `mk` the ratchet message
+key of that pair session. The sender omits its own device: its own record of
+the message is the plaintext it kept.
+
+**Test vector** — vector `dm_envelope_v3` (two slots, listed unsorted on
+purpose, sender `device_id_c`): its `signing_bytes`, `signature`,
+`body_ciphertext` and `slot_key_ciphertexts` are in `wire-vectors.json`; the
+pairwise ratchet behind a slot is vector `dr_session_v3`.
 
 ---
 
 ### Voice sender-key wrap (voice-transport-v2)
 
 Not a signed envelope — an AEAD construction (sender authenticity comes
-from the static-static X25519 DH; only the claimed sender's static key
-can derive the wrap key). Canonical impl:
+from the device-device X25519 DH; only the claimed sender device's key can
+derive the wrap key). Both keys are **device DM keys**, taken from the
+`DeviceKeyRecord` that came with the roster. Canonical impl:
 `crates/identity/src/voice.rs` (Wavvon-server); design in
 [voice-transport-v2.md](voice-transport-v2.md).
 
 ```
-shared    : X25519(sender_scalar_from_ed25519_seed, recipient_x25519_pub)
+shared    : X25519(sender_device_scalar, recipient_device_x25519_pub)
 wrap_key  : HKDF-SHA256(ikm=shared, salt=channel_id UTF-8,
-                        info="wavvon/voice-key/v1")      (NO NUL — HKDF info)
+                        info="wavvon/voice-key/v2")      (NO NUL — HKDF info)
 plaintext : sender_key[32] || nonce_salt[4] || key_id_be[4]   (40 bytes)
 ciphertext: AES-256-GCM(wrap_key, nonce[12], plaintext)  (+16-byte tag)
 ```
 
-**Test vector** — sender seed `61..80`, recipient seed `81..a0`
-(recipient X25519 pub derived from seed), channel_id `"chan-vector-1"`,
-sender_key `c1..e0`, nonce_salt `aabbccdd`, key_id 99, wrap nonce
-`0102030405060708090a0b0c`:
+**Test vector** — vector `voice_key_wrap_v2`: sender device scalar
+`device_scalar_a`, recipient device scalar `device_scalar_b`, channel_id
+`"chan-vector-2"`, sender_key `c1..e0`, nonce_salt `aabbccdd`, key_id 99, wrap
+nonce `0102030405060708090a0b0c`:
 
 ```
 ciphertext:
-  98c781916feb2ea99f7dbf23f15fd58bb9ab8613ec348ebe8c93814ee695a11d
-  e59ce0341e00d354b9ff665b5ab38d27a0ab526c71cf495e
+  273e6d1e83933ccb3ea2f2bd34bf8256d3d71f77d4eaff37925e69f9d93a79b8
+  ee2a29f84f112683ca594109d83ee02bac09b8dc86de5ecd
 ```
 
 ### Voice packet seal (voice-transport-v2)
@@ -424,30 +463,35 @@ ctr=7, ts=5000:
   f12e9fffa9ba4fb471ca80882171360024
 ```
 
-### E2E DM encryption (dm_key_v1, dr_session)
+### E2E DM encryption (dr_session_v3, history_wrap)
 
-Not signed envelopes: the key derivations and AEAD behind the DM envelopes
+Not signed envelopes: the key derivations and AEAD behind the DM envelope
 above. Canonical impl: `crates/identity/src/dm.rs` (Wavvon-server); scheme in
 [e2e-encryption.md](e2e-encryption.md), what a program implements in
 [sdk-dm.md](sdk-dm.md). Every ciphertext is AES-256-GCM, tag appended; every
-HKDF is SHA-256 and no info string carries a NUL. Static DH keys are the
-X25519 scalars of the Ed25519 seeds.
+HKDF is SHA-256 and no info string carries a NUL. The static keys are the
+**device DM keys** (random X25519 scalars), never an identity's Ed25519 seed.
 
 ```
-dm_key_v1      key   = HKDF(X25519(me, peer), salt=conv_id, info="wavvon/dm-key/v1")
-dr_session     rk0   = HKDF(X25519(static, static), salt=conv_id, info="wavvon/dr-init/v2")
+dr_session_v3  rk0   = HKDF(X25519(own device, peer device pub), salt=conv_id, info="wavvon/dr-init/v3")
                KDF_RK(rk, dh) = HKDF(ikm=dh, salt=rk, info="wavvon/dr-rk/v2", 64) -> (rk', ck)
                KDF_CK(ck)     = HKDF(ikm=ck, no salt, info="wavvon/dr-ck-step/v2", 64) -> (mk, ck')
                nonce          = HKDF(ikm=mk, no salt, info="wavvon/dr-nonce/v2", 12)
 ```
 
-The initiator's first sending chain is `KDF_RK(rk0, X25519(eph, their static))`;
-the responder derives the same chain from the first envelope's `dh_pubkey`,
-then seeds its own sending chain with a fresh ratchet key. The vectors in
-`wire-vectors.json` carry the fixed inputs (seeds, ephemeral scalars, nonces,
-plaintext) and every intermediate key and ciphertext: `dm_key_v1` (`key`,
-`ciphertext`), `dr_session` (`rk0` through `reply_step_ckr`: message 0, the
-reply, and the initiator's DH-ratchet step on it).
+The initiator's first sending chain is `KDF_RK(rk0, X25519(eph, their device pub))`;
+the responder derives the same chain from the first slot's `dh_pubkey_hex`,
+then seeds its own sending chain with a fresh ratchet key. Only the init info
+changed from the version 2 ratchet; the other infos keep their `/v2` spelling.
+The vector `dr_session_v3` carries the fixed inputs and every intermediate
+key and ciphertext (`rk0` through `reply_step_ckr`: message 0, the reply, and
+the initiator's DH-ratchet step on it).
+
+**History at pairing** — vector `history_wrap`: the confirming device wraps the
+history key H for the claiming subkey exactly like `wrapped_blob_key_hex`
+(`wrapped_history_key_hex`) and publishes `history_sha256`, the lowercase hex
+SHA-256 of the uploaded ciphertext bundle. The bundle's plaintext layout is the
+SDKs' business (sdk-dm.md); the hub only holds the opaque ciphertext.
 
 ---
 

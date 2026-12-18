@@ -114,25 +114,25 @@ exactly as today:
 Reuses the **already-shipped hub signaling** that was specified for
 "V4 voice encryption" and never wired on clients
 (`chat_models.rs`: `VoiceKeyOffer{channel_id, bundles}`,
-`VoiceKeyBundle{recipient_pubkey, ciphertext_hex, nonce_hex}`,
-`VoiceKeyReceived{channel_id, from_sender_id, from_pubkey, …}`,
-`VoiceKeyRequest{channel_id, new_sender_id, new_pubkey}`; hub test
+`VoiceKeyBundle{recipient_pubkey, recipient_device_id, ciphertext_hex, nonce_hex}`,
+`VoiceKeyReceived{channel_id, from_sender_id, from_pubkey, sender_device_id, recipient_device_id, …}`,
+`VoiceKeyRequest{channel_id, new_sender_id, new_pubkey, new_device_id}`; hub test
 `voice_encryption_flow.rs`).
 
 - **Sender key**: each participant generates `SK[32] || salt[4]`,
   `key_id` starting at 1.
-- **Wrap** (one bundle per recipient): static-static X25519 between
-  sender and recipient identity-derived DH keys (recipient key from
-  the existing `GET /identity/{member}/dh-key`), then
-  HKDF-SHA256(ikm=shared, salt=`channel_id` bytes,
-  info=`wavvon/voice-key/v1`) → AES-256-GCM over the 40-byte
+- **Wrap** (one bundle per recipient): X25519 between the sending and the
+  receiving **device DM keys** (the recipient's key is the `device_record`
+  that came with the roster, inline in its `voice_join`; no lookup on any
+  hub), then HKDF-SHA256(ikm=shared, salt=`channel_id` bytes,
+  info=`wavvon/voice-key/v2`) → AES-256-GCM over the 40-byte
   plaintext `SK[32] || salt[4] || key_id_be[4]`, random 12-byte wrap
-  nonce. Same construction as the group-DM `wrap_chain_key`
-  (`dm.rs:558`), different HKDF info tag.
-- **No signature envelope**: static-static DH authenticates the
-  sender implicitly (only the claimed sender's static X25519 can
+  nonce. See [multi-device-dms-plan.md](multi-device-dms-plan.md) §3.
+- **No signature envelope**: device-device DH authenticates the
+  sender implicitly (only the claimed sender device's key can
   derive the shared secret); bundles travel over the authenticated
-  WS. A malicious hub can drop/misroute (it already can — it's the
+  WS, and the hub addresses them by device id and fills the sender's
+  device id itself. A malicious hub can drop/misroute (it already can — it's the
   relay) but cannot read or forge a bundle.
 - **Flows**:
   - *Join*: joiner generates its key and sends `voice_key_offer`
@@ -157,8 +157,8 @@ mirrored to TS; voice-key code MUST be) and asserted by the desktop
 
 - `voice_key_wrap / voice_key_unwrap` — the construction above.
 - `voice_packet_seal / voice_packet_open` — header build + AEAD.
-- Domain tag: `wavvon/voice-key/v1` (HKDF info; no NUL — HKDF-info
-  convention, matching `wavvon/group-key-dist/v1`).
+- Domain tag: `wavvon/voice-key/v2` (HKDF info; no NUL — HKDF-info
+  convention; v1 wrapped between identity-derived keys and is gone).
 
 ## What gets deleted
 

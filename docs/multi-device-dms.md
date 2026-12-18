@@ -1,7 +1,9 @@
 # Multi-device E2E DMs: every device reads and writes every conversation
 
 > **Status (2026-12-18): decided, the user's direction (decisions.md, "Every
-> linked device reads and writes every DM"); not built.** It replaces the
+> linked device reads and writes every DM"). The identity crate (0.10.0) and the
+> hub are built (Wavvon-server#645: `dms.devices`, `voice.devicekeys`); the SDKs
+> and clients are not.** It replaces the
 > shared-DH-key model in [e2e-encryption.md](e2e-encryption.md)
 > ("Multi-device", "Subkey-only devices") and the interim kept-sessions fix
 > (Wavvon-sdk-js#117, Wavvon-sdk-rust#124, Wavvon-clients#1006), which is

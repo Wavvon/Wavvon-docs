@@ -161,6 +161,7 @@ video enabled).
 | field | type | notes |
 |---|---|---|
 | `channel_id` | string | |
+| `device_record` | [DeviceKeyRecord](wire-format.md), optional | The joining device's DM and voice key (multi-device-dms-plan.md §3), behind `voice.devicekeys`. The hub checks its signatures, that the session is the record's master or its signer, and that the device is not revoked, retired or detached as far as it knows; otherwise it answers `error` (context `voice_join`) before anything is registered. It hands the record to the room's peers with the roster. Without one the join is keyless: peers wrap nothing for it. |
 
 (An extra `udp_port` field from pre-v2 clients is ignored harmlessly.)
 
@@ -173,7 +174,7 @@ The hub relays each bundle to its recipient as
 | field | type | notes |
 |---|---|---|
 | `channel_id` | string | |
-| `bundles` | array | `{recipient_pubkey, ciphertext_hex, nonce_hex}` — X25519 static-static wrap, see [wire-format.md](wire-format.md) |
+| `bundles` | array | `{recipient_pubkey, recipient_device_id, ciphertext_hex, nonce_hex}` — wrapped between the two **device** DM keys, see [wire-format.md](wire-format.md). A bundle whose `recipient_device_id` is not the device the recipient joined with is dropped, as is any offer from a keyless join |
 
 #### `voice_rtc_offer`
 Bind a WebRTC transport to your voice session (voice transport v3 —
@@ -708,6 +709,17 @@ Direct messages are 1:1 only, so `added` holds the two members and
 | `added` | array of string | pubkeys added |
 | `removed` | array of string | pubkeys removed |
 
+#### `dm_devices_changed`
+A master's list of device DM keys changed here: a device was published, retired
+or detached. Delivered to the master's own sessions and to sessions that share a
+conversation with it. Refetch `GET /identity/{master}/device-keys` (with `?hub=`
+for a master on another hub) and re-seal what you had pending; a send against a
+stale list is answered `409 devices_changed` anyway. Behind `dms.devices`.
+
+| field | type | notes |
+|---|---|---|
+| `master` | string | the master pubkey whose list changed |
+
 ### Voice
 
 #### `voice_joined`
@@ -733,13 +745,16 @@ packets sent before the data channel opens are dropped.
 
 #### `voice_key_received`
 Relayed voice sender-key bundle (voice transport v2). Unwrap with your
-DH scalar + the sender's published DH key.
+device DM scalar and the sending device's key from the record that came with
+the roster.
 
 | field | type | notes |
 |---|---|---|
 | `channel_id` | string | |
 | `from_sender_id` | integer (u16) | |
 | `from_pubkey` | string | |
+| `sender_device_id` | string | filled by the hub from the sender's joined record |
+| `recipient_device_id` | string | the device the key was wrapped to |
 | `ciphertext_hex` | string | |
 | `nonce_hex` | string | |
 
@@ -753,6 +768,7 @@ current sender key for `new_pubkey` and reply with a one-bundle
 | `channel_id` | string | |
 | `new_sender_id` | integer (u16) | |
 | `new_pubkey` | string | |
+| `new_device_id` | string, optional | the joining device, whose record is in the roster entry; absent for a keyless join (wrap nothing) |
 
 #### `voice_participant_joined`
 Broadcast to the voice channel (not echoed to the joiner).
@@ -1200,6 +1216,7 @@ The same shape as the REST `Message` schema in `openapi.yaml`.
 | `display_name` | string | nullable; for a visitor, hub-asserted, not proven |
 | `sender_id` | integer (u16) | nullable; relay id carried in every downlink datagram header |
 | `visiting_from` | string | omitted when absent; set only for an alliance-voice visitor, the name of the hub that vouched for them. Render as "name · HubName", never as a local member ([alliances.md](alliances.md)) |
+| `device_record` | [DeviceKeyRecord](wire-format.md) | omitted for a keyless join; the record this participant joined with, verified by the hub, which is what peers wrap the voice key to. Present in `voice_joined` and `voice_participant_joined` entries |
 
 ### VoiceRosterEntry
 
