@@ -3152,10 +3152,11 @@ paths:
                 activities: { type: string }
                 accent_color: { type: string }
                 cover: { type: string }
-                favorite_hubs: { type: array, items: { $ref: '#/components/schemas/FavoriteHub' } }
+                favorite_hubs: { type: array, nullable: true, items: { $ref: '#/components/schemas/FavoriteHub' }, description: "Full replacement; `[]` lists none. `null` or absent leaves it." }
                 show_hubs: { type: boolean }
                 hidden_badges:
                   type: array
+                  nullable: true
                   items: { type: string }
                   description: >-
                     Ids of badges (the `id` in `GET /users/{pubkey}/profile` badges) to hide from
