@@ -733,7 +733,7 @@ package rules.
 - **`ForumActions`** (`forum/ForumView.tsx`) gains `listTags`, `createTag`,
   `editTag`, `deleteTag`; `createPost`/`editPost` take an optional `tagIds`;
   `listPosts`/`listAlliancePosts` take an optional `tagId` filter. Desktop
-  wires these to `invoke()`, web to its `hubFetch` platform layer.
+  wires these to `invoke()`, web to its `hubCall` platform layer.
 
 ### 10.4 Federation (§9 interaction)
 
