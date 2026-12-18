@@ -4668,7 +4668,7 @@ paths:
     put:
       operationId: reorderInviteClients
       summary: Reorder the list (hub.settings)
-      description: `ids` must name every entry exactly once.
+      description: "`ids` must name every entry exactly once."
       tags: [Invites]
       requestBody:
         required: true
