@@ -55,9 +55,14 @@ primitives (§5).
   other member: direct messages are 1:1 only (decisions.md, "Direct messages
   are 1:1 only"). List and fetch:
   `listConversations`, `getConversation`.
-- Send: `POST /conversations/{id}/messages` with `{ encrypted_envelope }`, a v3
-  envelope. A **409 `devices_changed`** carries the current device lists: refresh,
-  seal again and resend.
+- Send: `POST /conversations/{id}/messages` with `{ encrypted_envelope,
+  left_out_devices }`, a v3 envelope and the `device_id`s of the live devices
+  the SDK left out because they are blocked (§3). The list sits beside the
+  envelope, not inside it: it is not signed and the wire format does not
+  change. A **409 `devices_changed`** means a live device has neither a slot
+  nor an entry in that list, and carries the current device lists: refresh,
+  seal again and resend. A blocked device is never a reason to stop writing to
+  the others.
   Attachments travel inside
   the ciphertext, never beside it ([attachments.md](attachments.md) §8).
 - Receive: the WebSocket `dm` event announces a new message; for an
@@ -99,7 +104,9 @@ A program **sends** and **receives** the v3 envelope ([wire-format.md](wire-form
   does not rely on that.
 - **Device changes.** `dm_devices_changed` ([ws-protocol.md](ws-protocol.md))
   says a master's list changed; refetch it. A changed `dh_pubkey_hex` for a
-  known `device_id` is never accepted (a new key is a new device).
+  known `device_id` is never accepted (a new key is a new device): that device
+  is **blocked**, gets no slot, and goes in `left_out_devices` on every send
+  (§2) while the other devices keep getting theirs.
 
 ## 4. State the SDK keeps
 
