@@ -556,7 +556,7 @@ components:
         type: { type: string, enum: [hub_event] }
         seq: { type: integer, format: int64 }
         event: { type: string, example: member.joined }
-        hub_url: { type: string }
+        hub_url: { type: string, description: "The hub's own public URL (its public address, else the `hub_url` setting), without a trailing slash. Empty when the hub knows neither; never a made-up host." }
         at: { type: integer, format: int64, description: Unix seconds }
         payload: { type: object, additionalProperties: true }
         actor_pubkey: { type: string, description: "Absent when empty. Live, replay and webhooks." }
@@ -1111,8 +1111,8 @@ components:
       properties:
         status:
           type: string
-          enum: [none, lobby, promoted, member]
-          description: "`member` when the level is met; `none` is below it without having entered the lobby yet."
+          enum: [lobby, member]
+          description: "`lobby` while the session is confined to the lobby and the level is unmet; `member` otherwise. It follows the session's scope: asking with the level met (or the floor lowered) releases a confined session, so a client never sees `member` while member routes still answer 403 `lobby_scope_confined`."
         required_level: { type: integer }
         current_level: { type: integer }
         entered_at: { type: integer, format: int64, nullable: true }
@@ -3656,6 +3656,15 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/HubIcon' }
+        "400":
+          description: >-
+            Empty name, content over 50 KB, or an SVG the hub refuses: a root
+            other than `<svg>`, an element outside the drawing set, an event
+            handler, a link or `url(` that does not point inside the icon
+            (`#id`), and any comment, processing instruction, DOCTYPE, CDATA,
+            `&` or backslash.
+        "403":
+          description: Missing hub.appearance
 
   /hub/icons/{icon_id}:
     patch:
@@ -4788,6 +4797,8 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Role' }
+        "400":
+          description: Empty name, a name over 100 characters, or an invalid color, icon or category_id
 
   /roles/order:
     put:
@@ -4921,6 +4932,8 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/RoleCategory' }
+        "400":
+          description: Empty name, a name over 100 characters, or an invalid color or icon
 
   /role-categories/{category_id}:
     patch:
@@ -5083,11 +5096,15 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Ban' }
         "400":
-          description: "`duration_seconds` was zero."
+          description: "`duration_seconds` was zero, or `target_public_key` is not a hex string."
         "403":
           description: >-
             The caller lacks the permission this request shape needs, or does
-            not out-rank the target.
+            not out-rank the target. The caller's permission is checked before
+            the target is looked up, so this is the answer for any key when the
+            caller may not ban.
+        "404":
+          description: The target is not a user this hub knows. Keys are compared in lowercase hex.
 
   /moderation/bans/{pubkey}:
     delete:
@@ -5132,6 +5149,9 @@ paths:
     post:
       operationId: createModerationMute
       summary: Mute a user (manage_users)
+      description: >-
+        The caller's permission is checked before the target is looked up;
+        keys are compared in lowercase hex.
       tags: [Moderation]
       requestBody:
         required: true
@@ -5149,6 +5169,12 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Mute' }
+        "400":
+          description: "`target_public_key` is not a hex string."
+        "403":
+          description: The caller lacks the permission, or does not out-rank the target.
+        "404":
+          description: The target is not a user this hub knows.
 
   /moderation/mutes/{pubkey}:
     delete:
@@ -5359,6 +5385,8 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/AllianceInfo' }
+        "400":
+          description: Empty name, or a name over 100 characters
 
   /alliances/join:
     post:
@@ -6598,6 +6626,8 @@ paths:
       responses:
         "200":
           description: OK
+        "409":
+          description: A question or choice id is already used (ids are unique across the hub, not only within one survey)
 
   /admin/survey/responses:
     get:
@@ -6723,6 +6753,8 @@ paths:
       responses:
         "200":
           description: OK
+        "409":
+          description: A question or choice id is already used (ids are unique across the hub, not only within one application)
 
   /admin/application/responses/{pubkey}:
     get:
@@ -9336,8 +9368,12 @@ paths:
       responses:
         "201":
           description: Emoji created
+        "400":
+          description: Invalid emoji (empty name, undecodable or oversized image)
         "403":
           description: Missing emojis.manage
+        "409":
+          description: "`name_taken`: another emoji has that name"
 
   /admin/emojis/{id}:
     patch:
@@ -11845,7 +11881,7 @@ paths:
     put:
       operationId: setAdminOutgoingWebhookSubscriptions
       summary: Replace an outgoing webhook's event subscriptions (admin)
-      description: "`message.*` events (other than `message.mention_bot`) require an explicit `channels` list."
+      description: "`message.*` events (other than `message.mention`) require an explicit `channels` list. An event type the hub does not publish is a 400."
       tags: [OutgoingWebhooks]
       parameters:
         - name: id
@@ -11871,6 +11907,10 @@ paths:
                 required: [count]
                 properties:
                   count: { type: integer, format: int64 }
+        "400":
+          description: An unknown event type, or a message.* subscription without a channels list
+        "404":
+          description: No such webhook
 
   /admin/outgoing-webhooks/{id}/rotate-secret:
     post:
