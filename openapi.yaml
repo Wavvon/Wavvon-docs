@@ -671,6 +671,16 @@ components:
         color: { type: string, nullable: true }
         icon: { type: string, nullable: true }
         category_id: { type: string, nullable: true }
+        talk_power:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 1000000
+          description: |
+            What this role adds to its holders' talk power. A voice channel
+            with a `min_talk_power` lets a member transmit when the highest
+            value across their roles reaches it. Capability
+            `roles.talkpower`; an older hub omits it.
 
     RoleCategory:
       type: object
@@ -4788,6 +4798,7 @@ paths:
                 priority: { type: integer, format: int64 }
                 display_separately: { type: boolean }
                 mentionable: { type: boolean, default: false }
+                talk_power: { type: integer, format: int64, minimum: 0, maximum: 1000000, default: 0, description: "Refused with 400 outside 0 to 1,000,000. Capability `roles.talkpower`." }
                 color: { type: string, nullable: true }
                 icon: { type: string, nullable: true }
                 category_id: { type: string, nullable: true }
@@ -4856,6 +4867,7 @@ paths:
                 mentionable:
                   type: boolean
                   description: Refused on the built-in everyone role.
+                talk_power: { type: integer, format: int64, minimum: 0, maximum: 1000000, description: "Refused with 400 outside 0 to 1,000,000, and on the built-in everyone role. Capability `roles.talkpower`." }
                 color: { type: string, nullable: true }
                 icon: { type: string, nullable: true }
                 category_id: { type: string, nullable: true }
