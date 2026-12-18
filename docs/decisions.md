@@ -6,6 +6,83 @@ the top. This file holds the most recent entries; older ones are
 relocated verbatim to [decisions-archive.md](decisions-archive.md)
 so this file stays small enough to read whole.
 
+## Every linked device reads and writes every DM
+
+**Decision** (2026-12-18, the user's direction): every device linked to an
+identity receives every direct message from the moment it is linked, can send,
+and can read what the user's other devices sent. Design in
+[multi-device-dms.md](multi-device-dms.md), with
+[multi-device-dms-plan.md](multi-device-dms-plan.md) and
+[multi-device-dms-rollout.md](multi-device-dms-rollout.md).
+
+- **Per-device keys.** Each install has its own random X25519 key, signed by
+  the device and chained to the master through its `SubkeyCert`.
+- **One ratchet per pair of devices.** A message body is encrypted once, under
+  a fresh key, and that key is wrapped for every device of the recipient and
+  every other device of the sender, each through a double-ratchet session for
+  that pair of devices (envelope v3).
+- **Voice** moves to the same device keys in the same release, so no device
+  holds the canonical DH scalar any more, and a revoked device can no longer
+  unwrap voice keys.
+- **History** for a newly linked device is transferred at pairing by the
+  confirming device: an encrypted bundle on the home hub for an hour, with its
+  key in `PairingComplete`.
+- **No limit** on the number of devices.
+- **Idle devices.** Each device carries a user-chosen idle setting (default
+  90 days, or Never). The home hubs detach a device unused for longer, and the
+  user's own keys make the detachment final.
+- **No backward compatibility.** v1 and v2 DMs, the canonical DH key and the
+  interim kept-sessions fix are deleted. Every pairing is dropped and every
+  device is linked again.
+- **Release.** All of it, including the Go and Python SDKs, ships in the
+  current minor release.
+
+**This supersedes an assumption that was never decided.** Until now the wiki
+treated "your own DMs are readable only on the device that sent them" as
+settled. That framing is in threat-model.md, in the outcome of "A hub may hold
+what you sign or encrypt", and in "Devices stay subkeys". It was a conclusion
+drawn while closing other questions, never the user's decision. The same goes
+for the September note that called it "decided". The interim fix of
+2026-12-17 (Wavvon-sdk-js#117, Wavvon-sdk-rust#124, Wavvon-clients#1006) kept
+up to three ratchet sessions per conversation and followed the newest. It was
+not approved either, and it made devices take turns rather than all read.
+
+**Alternatives considered.**
+
+- *A Megolm-style sender key per conversation*, as Matrix uses for rooms.
+  Its one advantage, encrypting the body once, the body-plus-wraps layout
+  already has. It still needs a pairwise channel to deliver the key, a revoked
+  device keeps the key unless everyone rotates, and its post-compromise
+  recovery is weaker. Wavvon has no group DMs, so the scaling argument for it
+  does not apply.
+- *A device DM key derived from the device's signing key.* This needs no new
+  record, but two installs restored from the same phrase share subkey 0, so
+  they would share a key and recreate the bug.
+- *History as an encrypted backup on the home hubs*, as Matrix and Signal's
+  Secure Backups do. It is the only way to recover history after losing every
+  device. But its long-lived key ends forward secrecy for history, and a
+  revoked device keeps it unless it rotates on every revocation. Not now.
+- *Keeping v2 readable for a release.* Refused: alpha, no backward
+  compatibility.
+
+**Tradeoff.**
+
+- The envelope grows by about 250 bytes per device.
+- Every client and every DM-capable SDK changes in one release.
+- Every user links every device again, and loses old messages that no device
+  holds a local copy of.
+- A home hub can hide a device or a retirement; it can never add a device.
+  That is the same residual trust as the device list in Signal and WhatsApp.
+
+**Outcome.** Designed 2026-12-18, not built. The work runs in the order in
+multi-device-dms-rollout.md §2: identity crate, hub, docs, sdk-js, sdk-rust,
+sdk-go, sdk-python, clients. This entry supersedes these, each marked:
+
+- "Paired-device DMs attribute to canonical via cert-chained envelopes; DH
+  capability is a wrapped canonical scalar": its DH half; attribution stays.
+- "A peer's DH key is pinned on first use": the pin moves to the master, with
+  a per-device check.
+
 ## A hub hosts the client its admin names, and an invite offers the clients they list
 
 **Decision** (2026-12-18, the user's direction): a hub no longer ships a web
@@ -1358,6 +1435,12 @@ CSP, handover target), #379 (nightly) and #380 (the move to the final
 domain).
 
 ## A peer's DH key is pinned on first use; a change blocks sending until accepted
+
+> **Status (2026-12-18): amended** by "Every linked device reads and writes
+> every DM" (top of this file). There is no single DH key any more. The pin is
+> on the peer's master. A new device under it is a notice. A changed key for a
+> known device blocks that device only, and a changed master blocks the
+> conversation.
 
 **Decision** (2026-11-09): each client remembers the first verified DH key it
 sees for a peer (per account, on the device). A different key later, even one
@@ -2917,6 +3000,10 @@ a backup file loses their identity, permanently, with no recourse — no reset,
 no support path, because there is no account to reset. That is the cost of the
 project's central claim rather than a gap in it, and the honest thing is to
 make the two recovery paths easy and say plainly that they are the only two.
+
+*(2026-12-18: the own-DM limit discussed below was never the user's decision
+and is gone. See "Every linked device reads and writes every DM" at the top
+of this file. The vault rejection itself stands.)*
 
 **Outcome.** It also closes one of the three ways out of the own-DM
 `[decryption failed]` limit: syncing the sender's plaintext stash through the
@@ -5430,6 +5517,10 @@ configured default role; explicit-grant, priority-guard, and
 clear-the-default paths covered by 11 new hub tests.
 
 ## Paired-device DMs attribute to canonical via cert-chained envelopes; DH capability is a wrapped canonical scalar
+
+> **Status (2026-12-18): DH half superseded** by "Every linked device reads and
+> writes every DM" (top of decisions.md). Each device has its own DM key, and
+> the wrapped canonical scalar is removed. Cert-chained attribution stays.
 
 **Decision** (2026-07-11): fix the multi-device DM bug (paired devices
 attributing DMs to their subkey and keying E2E against the wrong X25519
