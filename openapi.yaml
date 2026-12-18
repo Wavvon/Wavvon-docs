@@ -1623,7 +1623,7 @@ components:
       required: [channel_id, min_talk_power]
       properties:
         channel_id: { type: string }
-        min_talk_power: { type: integer, format: int64 }
+        min_talk_power: { type: integer, format: int64, minimum: 0, maximum: 1000000 }
 
     PendingUser:
       type: object
@@ -2692,7 +2692,7 @@ components:
       required: [id, webhook_url, display_name]
       properties:
         id: { type: string }
-        webhook_url: { type: string, description: "Full URL including the secret token" }
+        webhook_url: { type: string, description: "URL including the secret token. Built on the hub's public URL; a hub that has none answers a path relative to the address it was reached at (starting with /webhooks/)." }
         display_name: { type: string }
 
     OutgoingWebhook:
@@ -4009,12 +4009,12 @@ paths:
               type: object
               properties:
                 name: { type: string }
-                description: { type: string }
+                description: { type: string, nullable: true, description: "Absent keeps it; null or an empty string clears it." }
                 parent_id: { type: string, nullable: true }
                 icon: { type: string, nullable: true }
                 color: { type: string, nullable: true }
                 custom_icon_svg: { type: string, nullable: true }
-                min_talk_power: { type: integer, format: int64 }
+                min_talk_power: { type: integer, format: int64, minimum: 0, maximum: 1000000 }
                 retention_days: { type: integer, format: int64, nullable: true }
                 banner_url: { type: string }
                 banner_file_id: { type: string }
