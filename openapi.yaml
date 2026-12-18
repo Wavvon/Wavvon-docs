@@ -8643,7 +8643,7 @@ paths:
               type: object
               required: [name]
               properties:
-                name: { type: string, minLength: 1, maxLength: 64 }
+                name: { type: string, description: "1 to 64 characters, checked by the hub." }
       responses:
         "201":
           description: Created
@@ -8669,7 +8669,7 @@ paths:
               type: object
               required: [name]
               properties:
-                name: { type: string, minLength: 1, maxLength: 64 }
+                name: { type: string, description: "1 to 64 characters, checked by the hub." }
       responses:
         "204": { description: "No content" }
         "400": { description: "Empty or too long name" }
@@ -8710,14 +8710,14 @@ paths:
               required: [file]
               properties:
                 file: { type: string, format: binary }
-                name: { type: string, maxLength: 32 }
+                name: { type: string, description: "Cut to 32 characters by the hub." }
           application/json:
             schema:
               type: object
               required: [sha256]
               properties:
                 sha256: { type: string }
-                name: { type: string, maxLength: 32 }
+                name: { type: string, description: "Cut to 32 characters by the hub." }
       responses:
         "201":
           description: Added
@@ -8751,7 +8751,7 @@ paths:
               type: object
               required: [name]
               properties:
-                name: { type: string, minLength: 1, maxLength: 32 }
+                name: { type: string, description: "Not empty; cut to 32 characters by the hub." }
       responses:
         "200":
           description: The renamed sticker
@@ -8866,7 +8866,7 @@ paths:
               properties:
                 sha256: { type: string }
                 origin_hub_url: { type: string }
-                name: { type: string, maxLength: 32 }
+                name: { type: string, description: "Cut to 32 characters by the hub." }
       responses:
         "200":
           description: Already here
@@ -9071,7 +9071,7 @@ paths:
               type: object
               required: [max_clip_secs]
               properties:
-                max_clip_secs: { type: integer, format: int64, minimum: 1, maximum: 60 }
+                max_clip_secs: { type: integer, format: int64, description: "1 to 60, checked by the hub." }
       responses:
         "200":
           description: The settings now in force
@@ -9360,7 +9360,7 @@ paths:
               type: object
               required: [name]
               properties:
-                name: { type: string, minLength: 1 }
+                name: { type: string, description: "Not empty, checked by the hub." }
       responses:
         "204":
           description: No content
