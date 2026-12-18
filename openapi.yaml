@@ -1558,7 +1558,7 @@ components:
       required: [event]
       properties:
         event: { type: string }
-        channels: { type: array, items: { type: string } }
+        channels: { type: array, nullable: true, items: { type: string }, description: "`null`, absent or `[]`: the whole hub, which `message.*` events refuse." }
 
     Ban:
       type: object
