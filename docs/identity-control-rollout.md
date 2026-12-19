@@ -65,7 +65,7 @@ expires requests; WebSocket events
 `identity_control_changed`, `identity_recovery_requested`,
 `recovery_approval_requested`; the permission `identity.recovery.approve`;
 capabilities `identity.control`, `recovery.guardians`, `recovery.totp`,
-`recovery.passkey`, `recovery.admin_guardian`; the new rows in the member exit
+`recovery.passkey`, `recovery.admin.guardian`; the new rows in the member exit
 cleanup; the old recovery feature deleted. `e2e-topology` stages: transfer seen
 by a peer on another hub; a recovery run at the second of two home hubs with
 phrase plus TOTP (the TOTP enrolled at the first); a cancel posted only to the
