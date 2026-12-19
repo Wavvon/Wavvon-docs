@@ -513,10 +513,11 @@ Sets the sender's presence. Broadcast to everyone as
 Delivery rules worth knowing:
 
 - Channel-scoped events go to all connections subscribed to that channel.
-- Voice events (`voice_participant_*`, `voice_roster_update`) go only to
+- Voice events (`voice_participant_speaking`, `voice_roster_update`) go only to
   connections currently **in that voice channel** (or watching it with
-  [`voice_watch`](#voice_watch)), and a participant's own
-  join/leave/speaking events are not echoed back to them.
+  [`voice_watch`](#voice_watch)), and a participant's own speaking events are
+  not echoed back to them. `voice_participant_joined` and
+  `voice_participant_left` go to every connected client, the actor included.
 - Messages described as *targeted* are delivered only to the named recipient
   even though they carry a channel id.
 
@@ -795,7 +796,9 @@ current sender key for `new_pubkey` and reply with a one-bundle
 | `new_device_id` | string, optional | the joining device, whose record is in the roster entry; absent for a keyless join (wrap nothing) |
 
 #### `voice_participant_joined`
-Broadcast to the voice channel (not echoed to the joiner).
+Broadcast to every connected client, so sidebar rosters stay current for
+clients that are not in the channel. The joiner receives it too (a client
+that is already listed from `voice_joined` ignores the duplicate).
 
 | field | type | notes |
 |---|---|---|
@@ -803,7 +806,8 @@ Broadcast to the voice channel (not echoed to the joiner).
 | `participant` | [VoiceParticipant](#voiceparticipant) | |
 
 #### `voice_participant_left`
-Broadcast to the voice channel (not echoed to the leaver).
+Broadcast to every connected client. The leaver receives it too, which is what
+clears their own sidebar entry for the channel they left.
 
 | field | type | notes |
 |---|---|---|
@@ -1240,7 +1244,8 @@ The same shape as the REST `Message` schema in `openapi.yaml`.
 | `display_name` | string | nullable; for a visitor, hub-asserted, not proven |
 | `sender_id` | integer (u16) | nullable; relay id carried in every downlink datagram header |
 | `visiting_from` | string | omitted when absent; set only for an alliance-voice visitor, the name of the hub that vouched for them. Render as "name · HubName", never as a local member ([alliances.md](alliances.md)) |
-| `device_record` | [DeviceKeyRecord](wire-format.md) | omitted for a keyless join; the record this participant joined with, verified by the hub, which is what peers wrap the voice key to. Present in `voice_joined` and `voice_participant_joined` entries |
+| `device_record` | [DeviceKeyRecord](wire-format.md) | omitted for a keyless join; the record this participant joined with, verified by the hub, which is what peers wrap the voice key to. Present in `voice_joined`, `voice_participant_joined` and `GET /voice/participants` entries |
+| `device_chain` | array of [ControlRecord](wire-format.md) | omitted when the joiner presented none; the control chain it presented with the record. Present wherever `device_record` is |
 
 ### VoiceRosterEntry
 
@@ -1249,6 +1254,8 @@ The same shape as the REST `Message` schema in `openapi.yaml`.
 | `sender_id` | integer (u16) | id carried in the WebTransport voice datagram header |
 | `public_key` | string | |
 | `display_name` | string | omitted when absent |
+| `device_record` | [DeviceKeyRecord](wire-format.md) | omitted for a keyless join; same as in [VoiceParticipant](#voiceparticipant), so a client that learns a participant from a roster update can wrap the voice key without waiting for a rejoin |
+| `device_chain` | array of [ControlRecord](wire-format.md) | omitted when none was presented |
 
 ### WhisperTarget
 

@@ -2100,6 +2100,8 @@ components:
         visiting_from: { type: string, description: "The visitor's own hub; omitted for a member." }
         muted: { type: boolean, description: "Capability `voice.mute.state`." }
         deafened: { type: boolean }
+        device_record: { $ref: '#/components/schemas/DeviceKeyRecord' }
+        device_chain: { type: array, items: { $ref: '#/components/schemas/ControlRecord' }, description: "The chain presented with device_record; omitted when none." }
 
     Friend:
       type: object
