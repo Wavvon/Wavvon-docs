@@ -588,6 +588,15 @@ to every subscribed device. Fields: `identity_id`, `request_id`,
 shows Cancel (`POST /identity/{id}/recovery/cancel`); a slave shows the request
 and who can cancel it.
 
+#### `recovery_approval_requested`
+A member was named as a recovery guardian and a request needs their approval
+([identity-recovery-flow.md](identity-recovery-flow.md) §3). Sent to every open
+session of the friend, and as a push. Fields: `friend_id`, `identity_id`,
+`request_id`, `request_hash`, `factor_id`, `salt`, `running_hub_url`,
+`device_label`, `opened_at`. A hint only: the app fetches the request from
+the running hub before it shows anything, then posts its approval to the
+proofs route there.
+
 #### `webhook_disabled`
 An outgoing webhook was auto-disabled after too many consecutive delivery
 failures ([outgoing-webhooks.md](outgoing-webhooks.md)). Hub-wide; the admin

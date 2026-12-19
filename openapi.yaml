@@ -1670,6 +1670,45 @@ components:
         assertion: { type: object, additionalProperties: true }
         approval: { type: object, additionalProperties: true }
 
+    RecoveryGuardians:
+      type: object
+      properties:
+        policy: { type: object, nullable: true }
+        totp: { type: array, items: { $ref: '#/components/schemas/RecoveryTotpStatus' } }
+        passkeys: { type: array, items: { type: object } }
+        friends: { type: array, items: { type: object } }
+        offers_admin_guardian: { type: boolean }
+        hub_pubkey: { type: string }
+    RecoveryTotpStatus:
+      type: object
+      properties:
+        factor_id: { type: string }
+        state: { type: string, enum: [pending, active] }
+        shared_with_every_home_hub: { type: boolean }
+        holders: { type: array, items: { type: string } }
+        every_home_hub_holds_secret: { type: boolean }
+    RecoveryTotpEnrolment:
+      type: object
+      properties:
+        factor_id: { type: string }
+        secret_base32: { type: string, description: Shown once. }
+        otpauth_uri: { type: string }
+        shared_with_every_home_hub: { type: boolean }
+        home_hubs: { type: array, items: { type: string } }
+    RecoveryFriendsBody:
+      type: object
+      required: [friends]
+      properties:
+        friends:
+          type: array
+          items:
+            type: object
+            required: [friend_id, salt, acceptance]
+            properties:
+              friend_id: { type: string }
+              salt: { type: string }
+              friend_hubs: { type: array, items: { type: string } }
+              acceptance: { type: object }
     RecoveryRequestView:
       type: object
       required: [request, request_hash, state, locked, threshold, factor_count, wait_seconds, proven_factor_ids, webauthn_challenge]
@@ -7606,6 +7645,404 @@ paths:
               schema: { $ref: '#/components/schemas/RecoveryCancelAnswer' }
         "400": { description: Not signed by the head's controller. }
         "409": { description: The request is locked. }
+
+  /identity/{pubkey}/recovery/guardians:
+    get:
+      operationId: getRecoveryGuardians
+      summary: What this hub holds for the identity's guardians
+      description: >-
+        For the identity's own sessions. The policy, every authenticator factor held here with `shared_with_every_home_hub` and the hubs that hold the secret (the client turns this into its warning), the passkey credentials registered at this hub, and the private friend table.
+      tags: [Identity]
+      parameters:
+        - name: pubkey
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryGuardians' }
+        "403": { description: Not this identity's session. }
+
+  /identity/{pubkey}/recovery/friends:
+    get:
+      operationId: getRecoveryFriends
+      summary: The private friend table
+      description: >-
+        Own sessions only.
+      tags: [Identity]
+      parameters:
+        - name: pubkey
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { type: object } }
+        "403": { description: Not this identity's session. }
+
+    put:
+      operationId: putRecoveryFriends
+      summary: Replace the friend table
+      description: >-
+        Master device only. Every entry carries the friend's signed acceptance of the role, which the
+        hub verifies; a friend who did not accept cannot be named. Write it to every home hub, then sign
+        the policy that carries the commitments. **400** for a bad acceptance or salt.
+      tags: [Identity]
+      parameters:
+        - name: pubkey
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RecoveryFriendsBody' }
+      responses:
+        "200": { description: OK }
+        "400": { description: "A bad acceptance, salt or entry." }
+        "403": { description: Not the master device of the identity. }
+
+  /identity/{pubkey}/recovery/totp:
+    post:
+      operationId: enrolRecoveryTotp
+      summary: Start an authenticator-app guardian
+      description: >-
+        Master device only. Creates the secret here and keeps it pending. The secret is returned once, with `shared_with_every_home_hub: true` and the `home_hubs` it will be copied to after the first good code: every home hub holds the secret, which the client must say.
+      tags: [Identity]
+      parameters:
+        - name: pubkey
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryTotpEnrolment' }
+        "403": { description: Not the master device of the identity. }
+
+  /identity/{pubkey}/recovery/totp/{factor_id}/confirm:
+    post:
+      operationId: confirmRecoveryTotp
+      summary: Confirm an enrolment with its first code
+      description: >-
+        Master device only. A good code activates the factor and copies the secret to every other home hub of the signed list.
+      tags: [Identity]
+      parameters:
+        - name: pubkey
+          in: path
+          required: true
+          schema: { type: string }
+        - name: factor_id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [code], properties: { code: { type: string } } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryTotpStatus' }
+        "400": { description: Wrong code. }
+        "403": { description: Not the master device of the identity. }
+
+  /identity/{pubkey}/recovery/totp/{factor_id}/replicate:
+    post:
+      operationId: replicateRecoveryTotp
+      summary: Copy the secret again to home hubs that lack it
+      description: >-
+        Master device only: for a hub that was down, or a home hub added later.
+      tags: [Identity]
+      parameters:
+        - name: pubkey
+          in: path
+          required: true
+          schema: { type: string }
+        - name: factor_id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryTotpStatus' }
+        "403": { description: Not the master device of the identity. }
+        "404": { description: No such enrolment. }
+
+  /identity/{pubkey}/recovery/requests/{request_id}/totp:
+    post:
+      operationId: submitRecoveryTotpCode
+      summary: Prove an authenticator factor with a code
+      description: >-
+        Sent to the hub running the request. A good code becomes an attestation signed with the hub key, stored and forwarded like any proof. A time step that was used is refused; five wrong codes for one request and factor close it (**429**).
+      security: []
+      tags: [Identity]
+      parameters:
+        - name: pubkey
+          in: path
+          required: true
+          schema: { type: string }
+        - name: request_id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [factor_id, code], properties: { factor_id: { type: string }, code: { type: string } } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryRequestView' }
+        "400": { description: Wrong or reused code. }
+        "404": { description: No such request. }
+        "409": { description: The request is not open. }
+        "429": { description: Too many wrong codes. }
+
+  /federation/recovery-totp/{pubkey}:
+    post:
+      operationId: copyRecoveryTotp
+      summary: A home hub copies an authenticator secret to this hub
+      description: >-
+        Hub-to-hub. The receiver checks both its own address and the sender's are in the held designation, that the sender's key is the one that authenticated the call, and refuses a different secret for a factor it holds.
+      tags: [Federation]
+      parameters:
+        - name: pubkey
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        "200":
+          description: OK
+        "200": { description: OK }
+        "403": { description: The sender is not a home hub of the identity. }
+
+  /identity/{pubkey}/recovery/passkeys:
+    get:
+      operationId: listRecoveryPasskeys
+      summary: Passkey credentials registered at this hub
+      description: >-
+        Master device only.
+      tags: [Identity]
+      parameters:
+        - name: pubkey
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { type: object } }
+        "403": { description: Not the master device of the identity. }
+
+  /identity/{pubkey}/recovery/passkeys/registrations:
+    post:
+      operationId: startRecoveryPasskeyRegistration
+      summary: Begin a passkey registration
+      description: >-
+        Master device only. Returns a token and the page of this hub to open in a browser (`/recovery/passkey?registration=<token>`), valid ten minutes. The relying party id is the host of the hub's public address.
+      tags: [Identity]
+      parameters:
+        - name: pubkey
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "403": { description: Not the master device of the identity. }
+        "429": { description: Too many passkeys registered here. }
+
+  /identity/{pubkey}/recovery/requests/{request_id}/passkey-options:
+    get:
+      operationId: getRecoveryPasskeyOptions
+      summary: What the browser needs to prove a passkey for a request
+      description: >-
+        The credentials the policy registers at this hub and the request's challenge (base64url).
+      security: []
+      tags: [Identity]
+      parameters:
+        - name: pubkey
+          in: path
+          required: true
+          schema: { type: string }
+        - name: request_id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "404": { description: "No such request, or no passkey at this hub." }
+
+  /recovery/passkey:
+    get:
+      operationId: getRecoveryPasskeyPage
+      summary: The passkey ceremony page
+      description: >-
+        Served with a strict content security policy; runs `/recovery/passkey.js`.
+      security: []
+      tags: [Identity]
+      responses:
+        "200":
+          description: OK
+        "200": { description: HTML, content: { text/html: { schema: { type: string } } } }
+
+  /recovery/passkey.js:
+    get:
+      operationId: getRecoveryPasskeyScript
+      summary: Script of the passkey page
+      description: >-
+        
+      security: []
+      tags: [Identity]
+      responses:
+        "200":
+          description: OK
+        "200": { description: JavaScript, content: { text/javascript: { schema: { type: string } } } }
+
+  /recovery/passkey/registrations/{token}:
+    get:
+      operationId: getRecoveryPasskeyRegistration
+      summary: Options for navigator.credentials.create
+      description: >-
+        The token is the credential.
+      security: []
+      tags: [Identity]
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "404": { description: "No such registration, or it expired." }
+
+    post:
+      operationId: finishRecoveryPasskeyRegistration
+      summary: Report a created passkey
+      description: >-
+        The page reports the credential, the create clientDataJSON and an assertion over the same
+        challenge, which proves the key is held. One use. **400** when the ceremony was not run for
+        this registration.
+      security: []
+      tags: [Identity]
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "400": { description: The ceremony or the assertion does not verify. }
+        "404": { description: "No such registration, or it expired." }
+
+  /admin/identity-recovery:
+    get:
+      operationId: listAdminRecoveryRequests
+      summary: Open requests this hub's admin is a guardian for
+      description: >-
+        Needs `identity.recovery.approve`.
+      tags: [Admin]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { type: object } }
+        "403": { description: Missing identity.recovery.approve. }
+
+  /admin/identity-recovery/{request_hash}/decision:
+    post:
+      operationId: decideAdminRecovery
+      summary: Approve or decline as an admin guardian
+      description: >-
+        Needs `identity.recovery.approve`. An approval is a hub-signed attestation kept here and forwarded to the other home hubs; a decline is only recorded.
+      tags: [Admin]
+      parameters:
+        - name: request_hash
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [factor_id, decision], properties: { factor_id: { type: string }, decision: { type: string, enum: [approve, decline] } } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "400": { description: "Not an admin guardian of this hub, or a bad decision." }
+        "403": { description: Missing identity.recovery.approve. }
+        "404": { description: No such request. }
+        "409": { description: The request is not open. }
+
+  /federation/recovery-approval-request:
+    post:
+      operationId: federatedRecoveryApprovalRequest
+      summary: The running hub asks this hub's member to approve
+      description: >-
+        Hub-to-hub. The member's sessions receive `recovery_approval_requested`; the app fetches the request from the running hub before showing anything.
+      tags: [Federation]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "404": { description: No such member here. }
 
   /identity/{pubkey}/designation:
     get:
