@@ -1,5 +1,11 @@
 # Identity Recovery UX
 
+> **Superseded (2026-12-19)** by [identity-control.md](identity-control.md) and
+> [identity-recovery-guardians.md](identity-recovery-guardians.md). The recovery
+> contacts, rotation requests and the per-hub `/recovery/*` routes described
+> here are deleted from the hub. `.wavvon-backup` (Part 1) is unaffected. Kept
+> as the record of what shipped in July 2026.
+
 **Status**: **both parts shipped.** Part 1 (`.wavvon-backup`) landed with the
 2026-07-20 Settings IA work — one Argon2id + AES-256-GCM format shared by TS
 and Rust, asserted byte-identical against a common test vector. Part 2

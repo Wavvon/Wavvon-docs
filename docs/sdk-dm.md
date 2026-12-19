@@ -124,6 +124,14 @@ become identity id plus the highest control sequence seen. Losing the ratchet se
 unreadable from then on, the same as a client that wipes its storage; the SDK
 reports a decryption failure per message and does not try to repair it.
 
+**The history bundle** a device hands to one it is pairing (Wavvon-docs#53),
+as the JS and Rust SDKs implement it: UTF-8 JSON
+`{"format":"wavvon-dm-history","v":1,"messages":[...]}`, gzip-compressed, then
+`nonce(12) || AES-256-GCM(H, nonce, gz, aad "wavvon/dm-history/v1")` with a
+fresh 32-byte key H, at most 100 MB. `history_sha256` is the lowercase hex
+SHA-256 of the whole bundle as uploaded; H is wrapped to the claiming subkey in
+`PairingComplete.wrapped_history_key_hex`. The vector is `history_wrap`.
+
 ## 5. Reuse and vectors
 
 **Rust reuses from `wavvon-identity`** (Wavvon-server `crates/identity/src/`,
