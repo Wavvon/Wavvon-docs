@@ -1567,6 +1567,132 @@ components:
         subkey: { type: string, description: "The offering device's subkey." }
         signature: { type: string }
 
+    RecoveryPolicy:
+      type: object
+      description: >-
+        What the user chose and signed (wire-format.md, `wavvon/recovery-policy/v1`). Highest
+        `sequence` wins.
+      required: [identity_id, control_seq, sequence, threshold, wait_seconds, home_hubs, factors, issued_at, signature]
+      properties:
+        identity_id: { type: string }
+        control_seq: { type: integer, format: int64 }
+        sequence: { type: integer, format: int64 }
+        threshold: { type: integer, minimum: 2 }
+        wait_seconds: { type: integer, format: int64, minimum: 86400 }
+        home_hubs:
+          type: array
+          items:
+            type: object
+            required: [url, hub_pubkey]
+            properties:
+              url: { type: string }
+              hub_pubkey: { type: string }
+        factors:
+          type: array
+          items:
+            type: object
+            required: [factor_id, kind]
+            properties:
+              factor_id: { type: string }
+              kind: { type: string, enum: [phrase, totp, passkey, friend, admin] }
+              admin_hub: { type: string, nullable: true }
+              public_data: { type: array, items: { type: string } }
+        issued_at: { type: integer, format: int64 }
+        signature: { type: string }
+
+    RecoveryLookupHit:
+      type: object
+      required: [identity_id, policy_sequence]
+      properties:
+        identity_id: { type: string }
+        policy_sequence: { type: integer, format: int64 }
+
+    RecoveryRequest:
+      type: object
+      description: >-
+        Signed by the new controller key (wire-format.md, `wavvon/recovery-request/v2`).
+      required: [identity_id, request_id, running_hub, based_on_seq, policy_hash, home_hubs_hash, new_controller, new_subkey, device_label, opened_at, signature]
+      properties:
+        identity_id: { type: string }
+        request_id: { type: string, description: "1-64 letters, digits, - or _." }
+        running_hub: { type: string, description: "Key of the home hub the request runs at." }
+        based_on_seq: { type: integer, format: int64 }
+        policy_hash: { type: string }
+        home_hubs_hash: { type: string }
+        new_controller: { type: string }
+        new_subkey: { type: string }
+        device_label: { type: string }
+        opened_at: { type: integer, format: int64 }
+        signature: { type: string }
+
+    RecoveryCancel:
+      type: object
+      description: Signed by the head's controller key (`wavvon/recovery-cancel/v1`).
+      required: [identity_id, request_hash, cancelled_at, signature]
+      properties:
+        identity_id: { type: string }
+        request_hash: { type: string }
+        cancelled_at: { type: integer, format: int64 }
+        signature: { type: string }
+
+    RecoveryCancelAnswer:
+      type: object
+      required: [outcome]
+      properties:
+        outcome: { type: string, enum: [stored, unchanged] }
+
+    RecoveryVouch:
+      type: object
+      description: A home hub's visible vouch (`wavvon/recovery-vouch/v1`), signed by the hub key.
+      required: [hub_pubkey, request_hash, factor_ids, opened_at, vouched_at, signature]
+      properties:
+        hub_pubkey: { type: string }
+        request_hash: { type: string }
+        factor_ids: { type: array, items: { type: string } }
+        opened_at: { type: integer, format: int64 }
+        vouched_at: { type: integer, format: int64 }
+        signature: { type: string }
+
+    FactorProof:
+      type: object
+      description: >-
+        One proof of one factor, tagged by `kind`. `phrase`: `{factor_id, signature}`. `totp` and
+        `admin`: `{attestation}`, a hub-signed `FactorAttestation`. `passkey`: `{factor_id,
+        hub_pubkey, assertion}` with the WebAuthn assertion. `friend`: `{factor_id, approval}`, a
+        `GuardianApproval` with the friend's cert and chain (wire-format.md).
+      required: [kind]
+      properties:
+        kind: { type: string, enum: [phrase, totp, admin, passkey, friend] }
+        factor_id: { type: string }
+        signature: { type: string }
+        attestation: { type: object, additionalProperties: true }
+        hub_pubkey: { type: string }
+        assertion: { type: object, additionalProperties: true }
+        approval: { type: object, additionalProperties: true }
+
+    RecoveryRequestView:
+      type: object
+      required: [request, request_hash, state, locked, threshold, factor_count, wait_seconds, proven_factor_ids, webauthn_challenge]
+      properties:
+        request: { $ref: '#/components/schemas/RecoveryRequest' }
+        request_hash: { type: string }
+        state: { type: string, enum: [open, cancelled, void, completed, expired] }
+        locked: { type: boolean, description: "Every guardian is proven: nobody can cancel it any more." }
+        threshold: { type: integer }
+        factor_count: { type: integer }
+        wait_seconds: { type: integer, format: int64 }
+        clock_started_at: { type: integer, format: int64, nullable: true, description: "Null until the running hub has announced the request." }
+        wait_ends_at: { type: integer, format: int64, nullable: true }
+        expires_at: { type: integer, format: int64, nullable: true, description: "Fourteen days after the wait ends." }
+        proven_factor_ids: { type: array, items: { type: string } }
+        webauthn_challenge: { type: string, description: "SHA-256 of the request signing bytes, lowercase hex: the challenge a passkey ceremony signs." }
+        vouch: { allOf: [{ $ref: '#/components/schemas/RecoveryVouch' }], nullable: true }
+        proofs:
+          type: array
+          nullable: true
+          description: What the recovering device puts in its recovery record's evidence. Present once vouched.
+          items: { $ref: '#/components/schemas/FactorProof' }
+
     SubkeyCert:
       type: object
       description: >-
@@ -7174,6 +7300,312 @@ paths:
         "403": { description: The device is not linked. }
         "409": { description: Another head. }
         "429": { description: Too many candidates waiting. }
+
+  /identity/recovery-lookup:
+    get:
+      operationId: lookupRecoveryPolicy
+      summary: Find identities by the public key of their recovery phrase
+      description: >-
+        For a device that holds only the words (identity-recovery-flow.md §1, step 1). The policy is
+        public already. Capability `recovery.guardians`.
+      security: []
+      tags: [Identity]
+      parameters:
+        - name: phrase_pubkey
+          in: query
+          required: true
+          schema: { type: string }
+          description: 64 hex characters, the Ed25519 half of the phrase key.
+      responses:
+        "200":
+          description: OK (an empty array when nothing matches)
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/RecoveryLookupHit' } }
+        "400": { description: Not a 64-hex key. }
+
+  /identity/{pubkey}/recovery-policy:
+    get:
+      operationId: getRecoveryPolicy
+      summary: The recovery policy this hub holds
+      description: >-
+        Public, because a peer needs it to check a recovery; friends appear only as commitments.
+        Capability `recovery.guardians`.
+      security: []
+      tags: [Identity]
+      parameters:
+        - name: pubkey
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryPolicy' }
+        "404": { description: No policy. }
+    put:
+      operationId: putRecoveryPolicy
+      summary: Store a controller-signed recovery policy
+      description: >-
+        Unauthenticated like every personal-axis write: the signature is the proof. A higher
+        `sequence` replaces the stored policy and voids every open request. **422** when the policy
+        breaks the rules (fewer than 2 guardians, K outside 2..guardians, a wait under a day, or a
+        single home hub able to reach K alone). **400** when the signature is not a live
+        controller's. **409** when the home hubs are not the stored home hub list, the sequence does
+        not exceed the stored one, or a locked request is running. **403** when this hub is not a
+        home hub in the policy.
+      security: []
+      tags: [Identity]
+      parameters:
+        - name: pubkey
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RecoveryPolicy' }
+      responses:
+        "200": { description: OK }
+        "400": { description: Bad signature or identity mismatch. }
+        "403": { description: This hub is not a home hub in the policy. }
+        "409": { description: "Home hubs differ, stale sequence, or a locked request." }
+        "422": { description: The policy breaks the rules. }
+
+  /identity/{pubkey}/recovery/requests:
+    get:
+      operationId: listRecoveryRequests
+      summary: The recovery requests still open at this hub
+      description: At most three. Public. Capability `recovery.guardians`.
+      security: []
+      tags: [Identity]
+      parameters:
+        - name: pubkey
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/RecoveryRequestView' } }
+    post:
+      operationId: openRecoveryRequest
+      summary: Open a recovery request; this hub becomes the running hub
+      description: >-
+        Called by the recovering device, which has no session: the request is signed by its new
+        controller key. The hub announces the request to the other home hubs before it starts its
+        clock. **404** without a policy, **409** when the request was made against another head,
+        policy or home hub list, **400** for a bad signature, a clock more than ten minutes off, a
+        controller key the identity already used, or `running_hub` not this hub, **429** at three
+        open requests. A cancel that arrived first makes the request `cancelled` from the start.
+      security: []
+      tags: [Identity]
+      parameters:
+        - name: pubkey
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RecoveryRequest' }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryRequestView' }
+        "400": { description: Bad request body. }
+        "403": { description: This hub is not a home hub in the policy. }
+        "404": { description: No policy. }
+        "409": { description: "Another head, policy or home hub list, or the request id is taken." }
+        "429": { description: Three requests are already open. }
+
+  /identity/{pubkey}/recovery/requests/{request_id}:
+    get:
+      operationId: getRecoveryRequest
+      summary: One recovery request, with its progress
+      description: >-
+        Public. `proofs` is present only once the running hub has vouched: a friend's approval
+        names the friend, so it is not served before the request has succeeded.
+      security: []
+      tags: [Identity]
+      parameters:
+        - name: pubkey
+          in: path
+          required: true
+          schema: { type: string }
+        - name: request_id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryRequestView' }
+        "404": { description: No such request. }
+
+  /identity/{pubkey}/recovery/requests/{request_id}/proofs:
+    post:
+      operationId: submitRecoveryProof
+      summary: Prove one guardian factor of an open request
+      description: >-
+        Verified against the policy: a phrase signature, a WebAuthn assertion, a friend's approval,
+        or a hub attestation (TOTP, admin) signed by the right hub. The hub forwards a new proof to
+        the other home hubs. When every factor of the policy is proven the request is locked: no
+        cancel, transfer or new policy until it completes or expires. **409** when the request is
+        not open (cancelled, void, completed, expired) or its head or policy changed; **400** when
+        the proof does not verify.
+      security: []
+      tags: [Identity]
+      parameters:
+        - name: pubkey
+          in: path
+          required: true
+          schema: { type: string }
+        - name: request_id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/FactorProof' }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryRequestView' }
+        "400": { description: The proof does not verify. }
+        "404": { description: No such request. }
+        "409": { description: The request is not open. }
+
+  /identity/{pubkey}/recovery/cancel:
+    post:
+      operationId: cancelRecovery
+      summary: The master stops a recovery request
+      description: >-
+        Signed by the head's controller key: only the master cancels. Any home hub takes it and
+        forwards it to the others, the running hub included. A cancel for a request this hub has not
+        heard of yet is kept, so the request is born cancelled. **409** when the request is locked
+        (every guardian proven): "This recovery used all your guardians and cannot be cancelled."
+      security: []
+      tags: [Identity]
+      parameters:
+        - name: pubkey
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RecoveryCancel' }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryCancelAnswer' }
+        "400": { description: Not signed by the head's controller. }
+        "409": { description: The request is locked. }
+
+  /federation/recovery/{pubkey}/request:
+    post:
+      operationId: forwardRecoveryRequest
+      summary: The running hub announces a request to this hub
+      description: >-
+        Hub-to-hub. Same checks as opening one, except that `running_hub` must be another home hub of
+        the policy and the clock-skew check does not apply. This hub sends
+        `identity_recovery_requested` to every session of the identity and a push to every
+        subscribed device.
+      security: []
+      tags: [Federation]
+      parameters:
+        - name: pubkey
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RecoveryRequest' }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryRequestView' }
+        "409": { description: "Another head, policy or home hub list." }
+        "429": { description: Three requests are already open. }
+
+  /federation/recovery/{pubkey}/request/{request_id}/proof:
+    post:
+      operationId: forwardRecoveryProof
+      summary: A home hub forwards a verified proof to this hub
+      description: Hub-to-hub; same body and answer as the proof route. A hub that already holds the proof forwards nothing.
+      security: []
+      tags: [Federation]
+      parameters:
+        - name: pubkey
+          in: path
+          required: true
+          schema: { type: string }
+        - name: request_id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/FactorProof' }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryRequestView' }
+        "400": { description: The proof does not verify. }
+        "404": { description: This hub has not heard of the request. }
+        "409": { description: The request is not open. }
+
+  /federation/recovery/{pubkey}/cancel:
+    post:
+      operationId: forwardRecoveryCancel
+      summary: A home hub forwards a cancel to this hub
+      description: Hub-to-hub; same body, answer and refusal as the cancel route.
+      security: []
+      tags: [Federation]
+      parameters:
+        - name: pubkey
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RecoveryCancel' }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryCancelAnswer' }
+        "400": { description: Not signed by the head's controller. }
+        "409": { description: The request is locked. }
 
   /identity/{pubkey}/designation:
     get:
