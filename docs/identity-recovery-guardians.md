@@ -69,7 +69,7 @@
   works at the other hubs.
 - **Friend.** The friend must accept the role (a `GuardianAcceptance` signed by
   one of their devices) before the master can put them in the policy.
-- **Admin.** A hub offers it or not (capability `recovery.admin_guardian`).
+- **Admin.** A hub offers it or not (capability `recovery.admin.guardian`).
   The user may pick the admin of any of their home hubs, and each admin picked
   is one factor. Who decides is that hub's business; the default is the owner,
   or a role holding the new permission `identity.recovery.approve`. When the

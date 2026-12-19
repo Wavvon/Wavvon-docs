@@ -52,7 +52,7 @@ A wizard; every step is the user's choice, and the last step signs.
    Saving this step alone signs the `HomeHubList` and turns on DMs, linking and
    synced preferences; the recovery banner stays.
 2. **Guardians.** Cards for the five kinds; "Hub admin" is disabled with "No
-   home hub of yours offers this" when no hub has `recovery.admin_guardian`.
+   home hub of yours offers this" when no hub has `recovery.admin.guardian`.
    Each card enrolls one factor:
    - *Recovery phrase*: 24 words, shown with the identity's home hub addresses
      and short id beside them ("write these down together"), confirmed by typing
