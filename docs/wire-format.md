@@ -681,6 +681,32 @@ signature (friend):
 
 ---
 
+### Recovery evidence and factor proofs
+
+The evidence of a recovery `ControlRecord` (field `evidence`, not signed) is
+`{request, policy, proofs, vouch}`. Its hash, which the record's
+`evidence_hash` binds, is SHA-256 of:
+
+```
+prefix : "wavvon/recovery-evidence/v1\0"
+        write_str(request_hash), write_str(policy_hash), write_str(vouch_hash),
+        write_str_vec(sorted proof digests)
+```
+
+where each hash is the signed-record hash (SHA-256 of signing bytes and
+signature) and a proof digest is the lowercase hex SHA-256 of a kind byte and
+the proof's identifying parts: `1` phrase (factor_id, signature), `2` TOTP
+and `3` admin (the attestation's record hash), `4` passkey (factor_id,
+hub_pubkey, then the assertion's credential id, authenticator data, client data
+JSON and signature, each length-prefixed), `5` friend (factor_id, the
+approval's record hash), each string written with `write_str`. A verifier
+checks the request, then the policy against the previous era (it must be live
+there), then the vouch (a home hub of the policy that ran the request, the wait
+elapsed, at least K distinct factors) and every proof against its factor; a TOTP
+attestation must be signed by the vouching hub and an admin attestation by the
+factor's `admin_hub`. The JSON of a proof is tagged by `kind` (`phrase`,
+`totp`, `admin`, `passkey`, `friend`).
+
 ### Recovery phrase guardian
 
 24 BIP39 words of 32 bytes of entropy, generated when the user adds the guardian (never at identity creation). Ed25519 key = HKDF-SHA256(entropy, info `wavvon/recovery-phrase/v1`), X25519 key = HKDF-SHA256(entropy, info `wavvon/recovery-phrase-dh/v1`). The proof signs `"wavvon/recovery-phrase-proof/v1\0"`, `write_str(request_hash)`, `write_str(factor_id)`. Vector: `recovery_phrase`.

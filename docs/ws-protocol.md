@@ -573,6 +573,21 @@ given or lost one (by an admin, the onboarding survey, a program's role, or an
 approved identity recovery). Refetch `GET /me` for your own roles and
 `GET /roles` for the list the composer offers.
 
+#### `identity_control_changed`
+The identity's control chain moved: a transfer, a recovery or a new controller.
+Sent to every open session of the identity. Fields: `identity_id`,
+`sequence`. Refetch `GET /identity/{id}/control`.
+
+#### `identity_recovery_requested`
+A recovery request exists for this identity
+([identity-recovery-flow.md](identity-recovery-flow.md) §1). Sent to every open
+session of the identity at every home hub that holds the request, and as a push
+to every subscribed device. Fields: `identity_id`, `request_id`,
+`request_hash`, `running_hub`, `device_label`, `opened_at`,
+`wait_ends_at` (null until the running hub has announced it). The master
+shows Cancel (`POST /identity/{id}/recovery/cancel`); a slave shows the request
+and who can cancel it.
+
 #### `webhook_disabled`
 An outgoing webhook was auto-disabled after too many consecutive delivery
 failures ([outgoing-webhooks.md](outgoing-webhooks.md)). Hub-wide; the admin
