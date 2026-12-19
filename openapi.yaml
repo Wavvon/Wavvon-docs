@@ -7835,8 +7835,6 @@ paths:
           application/json:
             schema: { type: object }
       responses:
-        "200":
-          description: OK
         "200": { description: OK }
         "403": { description: The sender is not a home hub of the identity. }
 
@@ -7915,8 +7913,6 @@ paths:
       security: []
       tags: [Identity]
       responses:
-        "200":
-          description: OK
         "200": { description: HTML, content: { text/html: { schema: { type: string } } } }
 
   /recovery/passkey.js:
@@ -7924,12 +7920,10 @@ paths:
       operationId: getRecoveryPasskeyScript
       summary: Script of the passkey page
       description: >-
-        
+        The script the passkey page runs.
       security: []
       tags: [Identity]
       responses:
-        "200":
-          description: OK
         "200": { description: JavaScript, content: { text/javascript: { schema: { type: string } } } }
 
   /recovery/passkey/registrations/{token}:
