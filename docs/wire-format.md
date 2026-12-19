@@ -2,8 +2,9 @@
 
 Canonical byte-level reference for every signed binary envelope produced by
 the `identity` crate (`crates/identity/src/wire.rs` in Wavvon-server). This spec
-spans three feature areas: multi-device identity (SubkeyCert, Pairing*,
-RevocationEntry, HomeHubList, DeviceKeyRecord, DeviceKeyRetirement, DeviceIdlePolicy), E2E encrypted
+spans four feature areas: the identity and its control chain (ControlRecord), multi-device identity (SubkeyCert, Pairing*,
+RevocationEntry, HomeHubList, DeviceKeyRecord, DeviceKeyRetirement, DeviceIdlePolicy), recovery by guardians (RecoveryPolicy,
+RecoveryRequest, FactorAttestation, RecoveryVouch, RecoveryCancel), E2E encrypted
 DMs and voice keys (the v3 DM envelope, the device-keyed voice wrap), and identity verification
 (PublicHubProfile, SignedPrefsBlob).
 
@@ -34,178 +35,227 @@ All multi-byte integers are **little-endian**.
 
 ## Fixed inputs for test vectors
 
-```
-master seed : 01 02 03 … 20  (bytes 1–32)
-subkey seed : 21 22 23 … 40  (bytes 33–64)
-timestamp   : 1_700_000_000  (0x65_53_F1_00, u64 LE = 00 f1 53 65 00 00 00 00)
-```
-
-Derived public keys (Ed25519, encoded as hex):
-
-```
-master_pub : 79b5562e8fe654f94078b112e8a98ba7901f853ae695bed7e0e3910bad049664
-subkey_pub : e7f162a10bec559afea195e4dce84b69568d5d2cb0963eb446c0685e2b17f2f0
-```
-
-Device keys are random, never derived, so the vectors carry them as fixtures
-(`device_scalar_a/b`, `device_pub_a/b`, `device_id_a/b/c`, `history_key`,
-`dm_message_key`, `dm_body_nonce`, `history_bundle` in `wire-vectors.json`).
-A `device_id` is 16 random bytes written as 32 lowercase hex characters.
+Seeds, keys, nonces and byte inputs are named fixtures in the `fixtures` object
+of `wire-vectors.json`; a value beginning with `@` refers to the fixture of that
+name. The genesis key, the controller keys and the device subkeys are all
+fixtures (a controller key is random in production, never derived from words).
+A `device_id` is 16 random bytes written as 32 lowercase hex characters. Every
+output below is copied from the vectors; the file is the authority.
 
 ---
 
 ## Envelope layouts
 
-### HomeHubList
+### ControlRecord
 
-Signed by the master key. Fields used for signature:
+One record of an identity control chain. The identity id is the public key of a
+one-time genesis key; that key signs record 0 and is then dropped. Record 0
+names the first controller key and the master device subkey. A **transfer**
+(record n) is signed by the OUTGOING controller; a **recovery** is signed by the
+INCOMING controller and carries the guardians' evidence. `record_hash` =
+SHA-256(signing_bytes || signature bytes); `prev_hash` is the previous
+record `record_hash` (empty for genesis). `evidence` rides beside a recovery
+record and is not signed: `evidence_hash` binds it.
 
 ```
-prefix       : "wavvon/home-hub-list/v1\0"   (24 bytes incl. NUL)
-master_pubkey: write_str(master_pubkey_hex)
-hubs         : write_str_vec(hubs)
-issued_at    : write_u64_le(issued_at)
-sequence     : write_u64_le(sequence)
+prefix            : "wavvon/identity-control/v1\0"
+identity_id       : write_str
+sequence          : write_u64_le
+prev_hash         : write_str
+kind              : write_str("genesis" | "transfer" | "recovery")
+controller_pubkey : write_str
+controller_subkey : write_str     (the master device own subkey)
+carried_subkeys   : write_str_vec, sorted
+carried_records   : write_str_vec, sorted   (hashes of the home hub list, the
+                                            recovery policy, each idle policy)
+issued_at         : write_u64_le
+evidence_hash     : write_str      (empty unless kind is recovery)
 ```
 
-**Test vector** — hubs = `["https://hub.example"]`, sequence = 1:
+**Test vector** `control_genesis`: ControlRecord 0, tag wavvon/identity-control/v1: identity_id, sequence, prev_hash, kind, controller_pubkey, controller_subkey, carried_subkeys (sorted), carried_records (sorted), issued_at, evidence_hash (each string length-prefixed). Signed by the genesis key (the identity id). record_hash = SHA-256(signing_bytes || signature).
 
 ```
 signing_bytes:
-  776176766f6e2f686f6d652d6875622d6c6973742f7631004000000037396235
-  3536326538666536353466393430373862313132653861393862613739303166
-  3835336165363935626564376530653339313062616430343936363401000000
-  1300000068747470733a2f2f6875622e6578616d706c6500f153650000000001
-  00000000000000
+  776176766f6e2f6964656e746974792d636f6e74726f6c2f7631004000000064
+  3034616232333237343262623461623361313336386264343631356534653664
+  3032323461623731613031366261663835323061333332633937373837333700
+  00000000000000000000000700000067656e6573697340000000373962353536
+  3265386665363534663934303738623131326538613938626137393031663835
+  3361653639356265643765306533393130626164303439363634400000006537
+  6631363261313062656335353961666561313935653464636538346236393536
+  3864356432636230393633656234343663303638356532623137663266300000
+  00000000000000f153650000000000000000
 
-signature (master):
-  193d446382d6dde14c0d85cf3b92a13858c7daa702bf284688af0514019de566
-  5dbe52be683d41f85fa004c2b0c8be329ac608dbb18a4c03e9e0fd4380db0907
+signature (genesis key):
+  5198d1bc54054b1f4633d01d274bd56136ebffbb3bb9e212b18fa31f0a397859
+  d99f619cb44c08df1a1d930c15c19ce95f686d9b0661ead788203b6f53bc0d04
+
+record_hash:
+  e2eb0eb742717438ca2681145fe294deee7396e83bd962bb492327800eab1b93
+```
+
+Transfer and recovery vectors: `control_transfer`, `control_recovery` in `wire-vectors.json`.
+
+**Validity.** A controller-signed record (certificate, home hub list, revocation, idle policy, recovery policy) is live when it was signed in the era of the head (`control_seq` equals the head sequence) or is carried by the head (subkeys by pubkey, other records by hash). A transfer must carry the new and the old master device subkeys; a recovery carries exactly the home hub list hash and the policy hash it used. A controller key is never reused within a chain. **Forks:** if either side is a recovery, the lower record hash wins; two transfers are a conflict and neither is taken.
+
+---
+
+### HomeHubList
+
+Signed by the controller key of era `control_seq`.
+
+```
+prefix      : "wavvon/home-hub-list/v2\0"
+identity_id : write_str
+control_seq : write_u64_le
+hubs        : write_str_vec
+issued_at   : write_u64_le
+sequence    : write_u64_le
+```
+
+**Test vector** `home_hub_list`: HomeHubList v2: identity_id, control_seq (u64), hubs (count + length-prefixed), issued_at, sequence. Signed by the controller key of era control_seq.
+
+```
+signing_bytes:
+  776176766f6e2f686f6d652d6875622d6c6973742f7632004000000064303461
+  6232333237343262623461623361313336386264343631356534653664303232
+  3461623731613031366261663835323061333332633937373837333701000000
+  00000000010000001300000068747470733a2f2f6875622e6578616d706c6500
+  f15365000000000100000000000000
+
+signature (controller):
+  1c8c8b872555d982de2d08f439d279534f4ba751d79fed0b845c9e389381ed8e
+  89740e60c227f8608304db7879687814817fca0de995c7fcab6c023ab3bee40b
 ```
 
 ---
 
 ### SubkeyCert
 
-Signed by the master key. Fields used for signature:
+Signed by the controller key of era `control_seq`.
 
 ```
-prefix       : "wavvon/subkey-cert/v1\0"   (22 bytes incl. NUL)
-master_pubkey: write_str(master_pubkey_hex)
-subkey_pubkey: write_str(subkey_pubkey_hex)
-device_label : write_str(device_label)
-issued_at    : write_u64_le(issued_at)
-not_after    : 0x00  if None
-               0x01 + write_u64_le(t)  if Some(t)
-fallback_hubs: write_str_vec(fallback_hubs)
+prefix        : "wavvon/subkey-cert/v2\0"
+identity_id   : write_str
+control_seq   : write_u64_le
+subkey_pubkey : write_str
+device_label  : write_str
+issued_at     : write_u64_le
+not_after     : 0x00 if None, else 0x01 + write_u64_le(t)
+fallback_hubs : write_str_vec
 ```
 
-**Test vector** — device_label = `"laptop"`, not_after = None, fallback_hubs = `[]`:
+**Test vector** `subkey_cert`: SubkeyCert v2 signed by the era-0 controller key, no expiry, no fallback hubs. Live under a head that carries the subkey (control_transfer does).
 
 ```
 signing_bytes:
-  776176766f6e2f7375626b65792d636572742f76310040000000373962353536
-  3265386665363534663934303738623131326538613938626137393031663835
-  3361653639356265643765306533393130626164303439363634400000006537
-  6631363261313062656335353961666561313935653464636538346236393536
-  3864356432636230393633656234343663303638356532623137663266300600
-  00006c6170746f7000f15365000000000000000000
+  776176766f6e2f7375626b65792d636572742f76320040000000643034616232
+  3332373432626234616233613133363862643436313565346536643032323461
+  6237316130313662616638353230613333326339373738373337000000000000
+  0000400000006537663136326131306265633535396166656131393565346463
+  6538346236393536386435643263623039363365623434366330363835653262
+  313766326630060000006c6170746f7000f15365000000000000000000
 
-signature (master):
-  ba99a98b72bef53d3dfc4767728806ca27cd247ecc11383453696d0011fc586e
-  9eaf583c9632ff2805358dfda0de59f0cc8ca9aad33a5877be0d680b40513209
+signature (controller):
+  63b1689f1e467ef988fcb430fb25cf43fe6af88e50ac80ac2c14a6670170dfdd
+  66cf7eb6fb7eb6d547ec224acce9763e821d0e7e79257fd282f76e98553a6203
 ```
 
 ---
 
 ### RevocationEntry
 
-Signed by the master key. Fields used for signature:
+Signed by the controller key of era `control_seq`.
 
 ```
-prefix       : "wavvon/revocation/v1\0"   (21 bytes incl. NUL)
-master_pubkey: write_str(master_pubkey_hex)
-subkey_pubkey: write_str(subkey_pubkey_hex)
-revoked_at   : write_u64_le(revoked_at)
+prefix        : "wavvon/revocation/v2\0"
+identity_id   : write_str
+control_seq   : write_u64_le
+subkey_pubkey : write_str
+revoked_at    : write_u64_le
 ```
 
-**Test vector** — revoked_at = `TS + 500 = 1_700_000_500`:
+**Test vector** `revocation`: RevocationEntry signed by the master key.
 
 ```
 signing_bytes:
-  776176766f6e2f7265766f636174696f6e2f7631004000000037396235353632
-  6538666536353466393430373862313132653861393862613739303166383533
-  6165363935626564376530653339313062616430343936363440000000653766
-  3136326131306265633535396166656131393565346463653834623639353638
-  6435643263623039363365623434366330363835653262313766326630f4f253
-  6500000000
+  776176766f6e2f7265766f636174696f6e2f7632004000000064303461623233
+  3237343262623461623361313336386264343631356534653664303232346162
+  3731613031366261663835323061333332633937373837333701000000000000
+  0040000000653766313632613130626563353539616665613139356534646365
+  3834623639353638643564326362303936336562343436633036383565326231
+  3766326630f4f2536500000000
 
-signature (master):
-  6020787fb48d42085cbc7dbd8b3c78c7a4d1bcaa390baf2a9248af5d1d4b2408
-  13e2775acb86820f4ec106ae3b36df01a65c1db784fc40b36f279af50e0d910d
+signature (controller):
+  551d12a0a8c1c7bd434450b5c448cabca66f3ac86e13f4f069bb29cd4a6814d6
+  6f48d82b6d9772a99bd3119209e02df0793e1eea4567a7fc39511822e66e240f
 ```
 
 ---
 
 ### SignedPrefsBlob
 
-Signed by the master key. Fields used for signature:
+Signed by any linked device subkey, which presents its `SubkeyCert` as
+`signer_cert` (not part of the signing bytes; a reader checks it against the chain).
+The hash is over the raw ciphertext bytes, not the hex string.
 
 ```
-prefix       : "wavvon/prefs-blob/v1\0"   (21 bytes incl. NUL)
-master_pubkey: write_str(master_pubkey_hex)
-blob_version : write_u64_le(blob_version)
-sha256_digest: SHA-256(ciphertext_bytes)   (32 bytes, raw)
+prefix        : "wavvon/prefs-blob/v2\0"
+identity_id   : write_str
+blob_version  : write_u64_le
+sha256_digest : SHA-256(ciphertext_bytes)   (32 bytes, raw)
+signer_pubkey : write_str
 ```
 
-Note: `ciphertext_hex` in the JSON is the hex of the raw ciphertext. The
-hash is computed over the raw bytes, not the hex string.
-
-**Test vector** — blob_version = 1, ciphertext = `"ciphertext"` (UTF-8):
+**Test vector** `prefs_blob`: SignedPrefsBlob v2 over the ciphertext bytes (hex("ciphertext")), signed by a linked device's subkey; signer_cert (the subkey_cert vector) travels beside it.
 
 ```
-ciphertext_hex : 63697068657274657874
 signing_bytes:
-  776176766f6e2f70726566732d626c6f622f7631004000000037396235353632
-  6538666536353466393430373862313132653861393862613739303166383533
-  6165363935626564376530653339313062616430343936363401000000000000
+  776176766f6e2f70726566732d626c6f622f7632004000000064303461623233
+  3237343262623461623361313336386264343631356534653664303232346162
+  3731613031366261663835323061333332633937373837333701000000000000
   00305531dcc50ebca31cf1d5b31e9fc76ed51f66b3b6dd5a030c6539ae6532f9
-  79
+  7940000000653766313632613130626563353539616665613139356534646365
+  3834623639353638643564326362303936336562343436633036383565326231
+  3766326630
 
-signature (master):
-  7c463797b5cc76b3d8f47e6f86eff82bdbb8797bb538efcecfb8f743aed0c621
-  d71d62612bd7aa750745710f0b3796ac60c8b4aefaeeb0f98883c5f47c8a1b0c
+signature (device subkey):
+  40760c122c6a5537b288c706403554ae9f7d1c59914f811ad2a826357e402df8
+  03d0716d13d11d997db2798b45e9332e656576437bb4c02c8b85010c23a02105
 ```
 
 ---
 
 ### PairingOffer
 
-Signed by the master key. Fields used for signature:
+Signed by the controller key; only the master device issues one. It is bound to the chain head it was made against, which the hub checks (409 on a mismatch).
 
 ```
-prefix        : "wavvon/pairing-offer/v1\0"   (24 bytes incl. NUL)
-master_pubkey : write_str(master_pubkey_hex)
-home_hubs     : write_str_vec(home_hubs)
-pairing_token : write_str(pairing_token)
-issued_at     : write_u64_le(issued_at)
-expires_at    : write_u64_le(expires_at)
+prefix        : "wavvon/pairing-offer/v2\0"
+identity_id   : write_str
+control_seq   : write_u64_le
+head_hash     : write_str
+home_hubs     : write_str_vec
+pairing_token : write_str
+issued_at     : write_u64_le
+expires_at    : write_u64_le
 ```
 
-**Test vector** — home_hubs = `["https://hub.example"]`, token = `"tok123"`,
-expires_at = `TS + 300`:
+**Test vector** `pairing_offer`: PairingOffer signed by the master key; expires 300 s after issue.
 
 ```
 signing_bytes:
-  776176766f6e2f70616972696e672d6f666665722f7631004000000037396235
-  3536326538666536353466393430373862313132653861393862613739303166
-  3835336165363935626564376530653339313062616430343936363401000000
-  1300000068747470733a2f2f6875622e6578616d706c6506000000746f6b3132
-  3300f15365000000002cf2536500000000
+  776176766f6e2f70616972696e672d6f666665722f7632004000000064303461
+  6232333237343262623461623361313336386264343631356534653664303232
+  3461623731613031366261663835323061333332633937373837333701000000
+  0000000040000000333661393362313661386434646633623563613135316334
+  3432343262366439383137663434366333666537623839393934376132653032
+  6633346133313666010000001300000068747470733a2f2f6875622e6578616d
+  706c6506000000746f6b31323300f15365000000002cf2536500000000
 
-signature (master):
-  93add8ced681c4dda4060417ba2f7301bff6a64876d015c30fa976307edeec75
-  b69ff0af42a9415a50ce605ef2c561a70d19de0820334c16054336f904ec540f
+signature (controller):
+  2e5a339afe7c97713028d36932dcb97e5ef69baa01b764b510c61557a6e3bd84
+  34d8fb57149745ef482a4bb77bbcb32d682234b87a02793483483884389c9803
 ```
 
 ---
@@ -277,99 +327,367 @@ wrapped:
 
 ### DeviceKeyRecord
 
-A device's own DM and voice key. Signed by the device's subkey; the master's
-`SubkeyCert` for that subkey (`signer_cert`) travels beside it and is not part
-of the signing bytes. A verifier checks the cert (master to subkey), that
-`signer_pubkey` is the cert's subkey, and the signature.
+A device own DM and voice key. Signed by the device subkey; the controller `SubkeyCert` for that subkey (`signer_cert`) travels beside it and is not part of the signing bytes. The X25519 key never changes for a `device_id`.
 
 ```
-prefix       : "wavvon/device-dh-key/v1\0"   (24 bytes incl. NUL)
-master_pubkey: write_str(master_pubkey_hex)
-device_id    : write_str(device_id)
-signer_pubkey: write_str(subkey_pubkey_hex)
-dh_pubkey_hex: write_str(x25519_pubkey_hex)
-label        : write_str(label)
-issued_at    : write_u64_le(issued_at)
+prefix        : "wavvon/device-dh-key/v1\0"
+identity_id   : write_str
+device_id     : write_str
+signer_pubkey : write_str
+dh_pubkey_hex : write_str
+label         : write_str
+issued_at     : write_u64_le
 ```
 
-The X25519 key never changes for a `device_id`; a new key is a new device.
-
-**Test vector** — vector `device_dh_key`: master = `master_pub`, signer =
-`subkey_pub`, device_id = `device_id_a`, dh_pubkey = `device_pub_a`, label
-`"laptop"`, issued_at 1700000100:
+**Test vector** `device_dh_key`: DeviceKeyRecord, tag wavvon/device-dh-key/v1: identity_id, device_id, signer_pubkey, dh_pubkey_hex, label (each length-prefixed), issued_at (u64 LE). Signed by the device's subkey; signer_cert (the subkey_cert vector) travels beside it and is not part of the signing bytes.
 
 ```
 signing_bytes:
-  776176766f6e2f6465766963652d64682d6b65792f763100400000003739623535363265386665363534663934303738623131326538613938626137393031663835336165363935626564376530653339313062616430343936363420000000303031313232333334343535363637373838393961616262636364646565666640000000653766313632613130626563353539616665613139356534646365383462363935363864356432636230393633656234343663303638356532623137663266304000000064383965336261643739343337646265643966383433343138333034663436306666303563376665383166653461393537376138303463623933363766663636060000006c6170746f7064f1536500000000
+  776176766f6e2f6465766963652d64682d6b65792f7631004000000064303461
+  6232333237343262623461623361313336386264343631356534653664303232
+  3461623731613031366261663835323061333332633937373837333720000000
+  3030313132323333343435353636373738383939616162626363646465656666
+  4000000065376631363261313062656335353961666561313935653464636538
+  3462363935363864356432636230393633656234343663303638356532623137
+  6632663040000000643839653362616437393433376462656439663834333431
+  3833303466343630666630356337666538316665346139353737613830346362
+  3933363766663636060000006c6170746f7064f1536500000000
 
-signature (subkey):
-  c2500e761c560cf6dbfc27e732e8790d7663ab14f648c454d10f14b4096ee923
-  40bd51f4ecbad6946b80933b5d1a014e4f846fec0a3af0fbb9a657d76c32ac0c
+signature (device subkey):
+  18a710bbf0f6ac5e543d4681ed383fbc8354a898ae0b0295e2ae7e92867e6b21
+  e872170805e819447eaf581cd88c99af21316172b101cbf498d877f4847b0504
 ```
 
 ---
 
 ### DeviceKeyRetirement
 
-Final: a retired `device_id` is never listed again, by any hub. Signed by the
-master, or by the retiring device's own subkey (the verifier takes the
-device's record to know which key that is).
+Signed by the controller (valid only in the era named by `control_seq`) or by the retiring device own subkey. Final: the `device_id` is never listed again.
 
 ```
-prefix       : "wavvon/device-retire/v1\0"   (24 bytes incl. NUL)
-master_pubkey: write_str(master_pubkey_hex)
-device_id    : write_str(device_id)
-retired_at   : write_u64_le(retired_at)
+prefix      : "wavvon/device-retire/v2\0"
+identity_id : write_str
+control_seq : write_u64_le
+device_id   : write_str
+retired_at  : write_u64_le
 ```
 
-**Test vector** — vector `device_retire`: device_id = `device_id_a`, retired_at
-1700000200. `signature` is the master's, `signature_by_device` the subkey's:
+**Test vector** `device_retire`: DeviceKeyRetirement, tag wavvon/device-retire/v2: identity_id, control_seq (u64), device_id (length-prefixed), retired_at (u64 LE). The same bytes are signed by the head's controller key (signature) or by the retired device's own subkey (signature_by_device).
 
 ```
 signing_bytes:
-  776176766f6e2f6465766963652d7265746972652f7631004000000037396235353632653866653635346639343037386231313265386139386261373930316638353361653639356265643765306533393130626164303439363634200000003030313132323333343435353636373738383939616162626363646465656666c8f1536500000000
+  776176766f6e2f6465766963652d7265746972652f7632004000000064303461
+  6232333237343262623461623361313336386264343631356534653664303232
+  3461623731613031366261663835323061333332633937373837333701000000
+  0000000020000000303031313232333334343535363637373838393961616262
+  6363646465656666c8f1536500000000
 
-signature (master):
-  793190d6e1bb3ac5bb48bcaa38bde98f9a4888ef55460ae2c08646811cc71564
-  393d60b2a1849b92f6da8eebaf48c2d5a2310c2920e917a534d3e01d9f18420b
-
-signature_by_device (subkey):
-  f90a48d21e5a734e51c6de16baf574fbaf4fe8cb443e5fe3c9a85e75be38217a
-  c22c4ae1a81f6803c3178a4feb99ecb29081ffcfd802d8f0368f0f6dbd3ba800
+signature (controller):
+  375266895fcd2e1fb409485b4af4dea488390cfb0ed6488e445ed25b2ff97725
+  6e1158c631e1aed59c0d45fe929451305822b63f788e2ce2c9903ae7f2a5f802
 ```
 
 ---
 
 ### DeviceIdlePolicy
 
-How long one device may go unused before its home hubs detach it (0 = never;
-a device without a policy is "never"). The highest `sequence` wins. Signed by
-the master or by the device's own subkey.
+Signed by the controller only; a linked device cannot change its own limit. `max_idle_days` 0 is never; the highest `sequence` wins.
 
 ```
-prefix       : "wavvon/device-idle/v1\0"   (22 bytes incl. NUL)
-master_pubkey: write_str(master_pubkey_hex)
-device_id    : write_str(device_id)
-max_idle_days: write_u32_le(max_idle_days)
-sequence     : write_u64_le(sequence)
-issued_at    : write_u64_le(issued_at)
+prefix        : "wavvon/device-idle/v2\0"
+identity_id   : write_str
+control_seq   : write_u64_le
+device_id     : write_str
+max_idle_days : write_u32_le
+sequence      : write_u64_le
+issued_at     : write_u64_le
 ```
 
-**Test vector** — vector `device_idle`: device_id = `device_id_a`, max_idle_days
-90, sequence 3, issued_at 1700000300:
+**Test vector** `device_idle`: DeviceIdlePolicy, tag wavvon/device-idle/v2: identity_id, control_seq (u64), device_id (length-prefixed), max_idle_days (u32 LE, 0 = never), sequence (u64 LE), issued_at (u64 LE). Signed by the controller key only. Era 0, carried by control_transfer.
 
 ```
 signing_bytes:
-  776176766f6e2f6465766963652d69646c652f76310040000000373962353536326538666536353466393430373862313132653861393862613739303166383533616536393562656437653065333931306261643034393636342000000030303131323233333434353536363737383839396161626263636464656566665a00000003000000000000002cf2536500000000
+  776176766f6e2f6465766963652d69646c652f76320040000000643034616232
+  3332373432626234616233613133363862643436313565346536643032323461
+  6237316130313662616638353230613333326339373738373337000000000000
+  0000200000003030313132323333343435353636373738383939616162626363
+  6464656566665a00000003000000000000002cf2536500000000
 
-signature (master):
-  079291b57f923baf9a180769636a7a627a98a1c226a5c20fe34e45c31513c549
-  fe5626cf5e5348e2c16acfe05488d960efef3d3a413b0b7a0035dc989f87a608
-
-signature_by_device (subkey):
-  74226c47f060b6fe46356eb6c8f1b48266745b996cfdac31a027f7bfa8751700
-  6efaefcf95f7cba4f5ad2446a6140d522b8a5ee75670357f22681d60a888d50b
+signature (controller):
+  b6c3d4c6d2e446b620e515ebaa1e3e48f3300035175a5f94ef79d12ea8219c51
+  57fd3506c18c8f8df5188208cbe1902c98a781a5c7e8ebece67d040b197c1207
 ```
+
+---
+
+### ControllerCandidate
+
+A linked device offers a new controller key for a transfer. Signed by the candidate key, bound to the chain head.
+
+```
+prefix           : "wavvon/controller-candidate/v1\0"
+identity_id      : write_str
+head_hash        : write_str
+candidate_pubkey : write_str
+subkey           : write_str
+```
+
+**Test vector** `controller_candidate`: ControllerCandidate, tag wavvon/controller-candidate/v1: identity_id, head_hash, candidate_pubkey, subkey (length-prefixed). Signed by the candidate device's subkey.
+
+```
+signing_bytes:
+  776176766f6e2f636f6e74726f6c6c65722d63616e6469646174652f76310040
+  0000006430346162323332373432626234616233613133363862643436313565
+  3465366430323234616237316130313662616638353230613333326339373738
+  3733374000000065326562306562373432373137343338636132363831313435
+  6665323934646565653733393665383362643936326262343932333237383030
+  6561623162393340000000616463313430313166383264316335366439353661
+  6134663964373364383835383336316136303630343835323565306430386336
+  3338646337356464386337400000003137636237396662326234313230663262
+  3165633635653431393864366530386232386538313366656230316534613430
+  303833396238356531383038306365
+
+signature (candidate key):
+  174769f2e13d2fa2626c6e1e35ff4ff2df4720ef379fc2bece4680e972e2481a
+  939c077756178a0592ccb2d64b05c1bd6170fdb78b65ff0c6ab2b43e07e1da03
+```
+
+---
+
+### RecoveryPolicy
+
+What the user chose and signed: guardians (factors), a threshold K of at least 2, a wait (at least 86400 seconds) and the home hubs that run recovery. A policy is refused when a single home hub could reach K alone: for each home hub H, (TOTP factors + admin factors whose `admin_hub` is H) must be below K. Factor kinds: `phrase`, `totp`, `passkey`, `friend`, `admin`. The passkey datum is `hub_pubkey|rp_id|credential_id|alg|spki_hex`.
+
+```
+prefix       : "wavvon/recovery-policy/v1\0"
+identity_id  : write_str
+control_seq  : write_u64_le
+sequence     : write_u64_le
+threshold    : write_u32_le
+wait_seconds : write_u64_le
+home_hubs    : count (u32) then, sorted by hub_pubkey: write_str(url), write_str(hub_pubkey)
+factors      : count (u32) then, sorted by factor_id: write_str(factor_id), write_str(kind),
+               admin_hub as 0x00 or 0x01 + write_str, public_data as sorted write_str_vec
+issued_at    : write_u64_le
+```
+
+**Test vector** `recovery_policy`: RecoveryPolicy, tag wavvon/recovery-policy/v1: identity_id, control_seq, sequence (u64), threshold (u32), wait_seconds (u64), home_hubs sorted by hub_pubkey (count, url, hub_pubkey), factors sorted by factor_id (count; factor_id, kind, admin_hub as u8 flag + string, public_data sorted as count + strings), issued_at. Signed by the controller of era control_seq. The passkey datum is hub_pubkey|rp_id|credential_id|alg|spki_hex.
+
+```
+signing_bytes:
+  776176766f6e2f7265636f766572792d706f6c6963792f763100400000006430
+  3461623233323734326262346162336131333638626434363135653465366430
+  3232346162373161303136626166383532306133333263393737383733370100
+  0000000000000100000000000000020000008051010000000000020000001500
+  000068747470733a2f2f6875622d622e6578616d706c65400000003334623464
+  3930343331353663623664636630626562306132393439623735353963393430
+  6432626362366462653863353361396233303237386533613734361500000068
+  747470733a2f2f6875622d612e6578616d706c65400000006336383232363337
+  6337643331306563353736323762653030626132353964323533373439663461
+  6166363434343730636666626535336133356637333234320300000009000000
+  662d706173736b657907000000706173736b657900010000000f010000633638
+  3232363337633764333130656335373632376265303062613235396432353337
+  34396634616166363434343730636666626535336133356637333234327c6875
+  622d612e6578616d706c657c6330666665657c2d377c33303539333031333036
+  3037326138363438636533643032303130363038326138363438636533643033
+  3031303730333432303030343734333162313866303535616338373362316562
+  3764373464383731366164316533646630363930386230306363326639303131
+  3533663865623634323831383438363763306664616233333963366334393061
+  3339616537303464323962356234633266313234343335306132393035393632
+  32636634396234323131353508000000662d7068726173650600000070687261
+  7365000200000040000000663230626561343432636561313237333266336665
+  6663366566373930363566666663666533623234353439663032616133333433
+  6661343535363765626161400000006662333131363061396630306639643839
+  3262633439643534363464336237646235613435633661646637363436383264
+  61393161363162383733636539313206000000662d746f747004000000746f74
+  700000000000d0f8536500000000
+
+signature (controller):
+  d240bb81bd371c385da891651e6713c756e32018c1250ddf91d132a52d8d88a1
+  5404db8bcfe911f43674b1980c5692e10b00dd4ad0084b40ff9efa55e6a69401
+
+record_hash:
+  d2341fd403856c47c57d6d4d3b59531d0a62baac9b65ea47ebbd3ce1d4769d13
+```
+
+---
+
+### RecoveryRequest
+
+Signed by the NEW controller key. `request_hash` = SHA-256(signing_bytes || signature). The passkey challenge is SHA-256 of the signing bytes.
+
+```
+prefix         : "wavvon/recovery-request/v2\0"
+identity_id    : write_str
+request_id     : write_str
+running_hub    : write_str      (hub pubkey)
+based_on_seq   : write_u64_le
+policy_hash    : write_str
+home_hubs_hash : write_str
+new_controller : write_str
+new_subkey     : write_str
+device_label   : write_str
+opened_at      : write_u64_le
+```
+
+**Test vector** `recovery_request`: RecoveryRequest v2, tag wavvon/recovery-request/v2: identity_id, request_id, running_hub, based_on_seq (u64), policy_hash, home_hubs_hash, new_controller, new_subkey, device_label (length-prefixed), opened_at. Signed by the NEW controller key. request_hash = SHA-256(signing_bytes || signature); a passkey challenge is SHA-256(signing_bytes).
+
+```
+signing_bytes:
+  776176766f6e2f7265636f766572792d726571756573742f7632004000000064
+  3034616232333237343262623461623361313336386264343631356534653664
+  3032323461623731613031366261663835323061333332633937373837333708
+  0000007265712d30303031400000006336383232363337633764333130656335
+  3736323762653030626132353964323533373439663461616636343434373063
+  6666626535336133356637333234320100000000000000400000006432333431
+  6664343033383536633437633537643664346433623539353331643061363262
+  6161633962363565613437656262643363653164343736396431334000000034
+  6435373663613263363266616434663361633165306533373263626639386366
+  3834393665656461343939616465333139373361636533663433643861643540
+  0000006164633134303131663832643163353664393536616134663964373364
+  3838353833363161363036303438353235653064303863363338646337356464
+  3863374000000064373539373933626263313361323831396138323763373661
+  6462366662613861343961656530303766343966326430393932643939623832
+  356164326334380a0000006e6577206c6170746f70a077556500000000
+
+signature (new controller):
+  20ce859d8a6e6367b75b987db31e142bbf6035436d19cb46527ea0b38d665e10
+  99aaf7cd1b664d922dcff19d403e097f220bf78a8cecfed83df4e0d8df428e0d
+```
+
+---
+
+### FactorAttestation
+
+A hub attests that a factor was proven (TOTP, passkey, admin approval, friend approval). Signed by the attesting hub key.
+
+```
+prefix       : "wavvon/factor-attestation/v1\0"
+identity_id  : write_str
+request_hash : write_str
+factor_id    : write_str
+kind         : write_str
+hub_pubkey   : write_str
+attested_at  : write_u64_le
+```
+
+**Test vector** `factor_attestation`: FactorAttestation, tag wavvon/factor-attestation/v1: identity_id, request_hash, factor_id, kind, hub_pubkey (length-prefixed), attested_at. Signed by the hub key: a TOTP attestation by the running hub, an admin one by the admin's hub.
+
+```
+signing_bytes:
+  776176766f6e2f666163746f722d6174746573746174696f6e2f763100400000
+  0064303461623233323734326262346162336131333638626434363135653465
+  3664303232346162373161303136626166383532306133333263393737383733
+  3740000000356364656637623839303961613866386235373464316535313131
+  3164303336646564363234653737313735323835656332376136373535613434
+  353961346606000000662d746f747004000000746f7470400000006336383232
+  3633376337643331306563353736323762653030626132353964323533373439
+  6634616166363434343730636666626535336133356637333234320478556500
+  000000
+
+signature (hub):
+  968af671697d7190d41b4cf9ae01b663b0290f8250e40b8bbeab3409e617f225
+  f17a0bd2958eb1611750722b2fba818b1602cb40b99cfefe5d558b5625afd303
+```
+
+---
+
+### RecoveryVouch
+
+The running hub vouches once K factors are proven and the wait has elapsed. Signed by the hub key.
+
+```
+prefix       : "wavvon/recovery-vouch/v1\0"
+hub_pubkey   : write_str
+request_hash : write_str
+factor_ids   : write_str_vec, sorted
+opened_at    : write_u64_le
+vouched_at   : write_u64_le
+```
+
+**Test vector** `recovery_vouch`: RecoveryVouch, tag wavvon/recovery-vouch/v1: hub_pubkey, request_hash, factor_ids (sorted, count + strings), opened_at, vouched_at. Signed by the hub key.
+
+```
+signing_bytes:
+  776176766f6e2f7265636f766572792d766f7563682f76310040000000633638
+  3232363337633764333130656335373632376265303062613235396432353337
+  3439663461616636343434373063666662653533613335663733323432400000
+  0035636465663762383930396161386638623537346431653531313131643033
+  3664656436323465373731373532383565633237613637353561343435396134
+  660200000008000000662d70687261736506000000662d746f7470a077556500
+  00000020c9566500000000
+
+signature (hub):
+  a8d3330cac770160700e6043cf5fb7519f6a29e9e5b693e4a6f4a15f66db17d0
+  889aee194753bdd50b72e7ade593626e4e8a9795ea71f57d94ff9b7f34eec805
+```
+
+---
+
+### RecoveryCancel
+
+Cancels an open request. Signed by the controller.
+
+```
+prefix       : "wavvon/recovery-cancel/v1\0"
+identity_id  : write_str
+request_hash : write_str
+cancelled_at : write_u64_le
+```
+
+**Test vector** `recovery_cancel`: RecoveryCancel, tag wavvon/recovery-cancel/v1: identity_id, request_hash, cancelled_at. Signed by the head's controller key (control_transfer's).
+
+```
+signing_bytes:
+  776176766f6e2f7265636f766572792d63616e63656c2f763100400000006430
+  3461623233323734326262346162336131333638626434363135653465366430
+  3232346162373161303136626166383532306133333263393737383733374000
+  0000356364656637623839303961613866386235373464316535313131316430
+  3336646564363234653737313735323835656332376136373535613434353961
+  34669479556500000000
+
+signature (controller):
+  4cb213b35da67fd02c9aa7a1218883b32f716625b264b85aa6939c5088c0e56d
+  37844c253e29811983310cc018422fb139937deab573c6dbb58ea465cdb85107
+```
+
+---
+
+### GuardianAcceptance and GuardianApproval
+
+A friend guardian accepts the role (acceptance, signed by the friend) and later approves a request (approval, signed by the friend). The policy stores `commitment` = SHA-256(salt bytes || friend id bytes), so the policy does not name the friend.
+
+```
+acceptance : "wavvon/guardian-acceptance/v1\0"  identity_id, friend_id, accepted_at (u64)
+approval   : "wavvon/guardian-approval/v1\0"    identity_id, request_hash, factor_id, salt, approved_at (u64)
+```
+
+**Test vector** `guardian_approval`: GuardianApproval, tag wavvon/guardian-approval/v1: identity_id, request_hash, factor_id, salt, approved_at. commitment = SHA-256(salt bytes || friend id bytes), what the policy stores.
+
+```
+signing_bytes:
+  776176766f6e2f677561726469616e2d617070726f76616c2f76310040000000
+  6430346162323332373432626234616233613133363862643436313565346536
+  6430323234616237316130313662616638353230613333326339373738373337
+  4000000035636465663762383930396161386638623537346431653531313131
+  6430333664656436323465373731373532383565633237613637353561343435
+  3961346608000000662d667269656e6420000000306630653064306330623061
+  30393038303730363035303430333032303130306878556500000000
+
+signature (friend):
+  2a7cc11b859dc55912e287d08f8ce61f33dc41cec5d09502b863f676f3ef7795
+  708d62dff82f93df8887a2ea74768e782d4b652d40ce496b85c31612a6a9000d
+```
+
+---
+
+### Recovery phrase guardian
+
+24 BIP39 words of 32 bytes of entropy, generated when the user adds the guardian (never at identity creation). Ed25519 key = HKDF-SHA256(entropy, info `wavvon/recovery-phrase/v1`), X25519 key = HKDF-SHA256(entropy, info `wavvon/recovery-phrase-dh/v1`). The proof signs `"wavvon/recovery-phrase-proof/v1\0"`, `write_str(request_hash)`, `write_str(factor_id)`. Vector: `recovery_phrase`.
+
+### WebAuthn passkey proof
+
+Verified in pure Rust (ES256, RS256 and EdDSA). The `clientDataJSON` challenge must be the base64url of the request challenge, the origin must be served from `rp_id`, `authenticator_data` starts with SHA-256(`rp_id`) with the user-present flag, and the signature covers `authenticator_data || SHA-256(client_data_json)`. The public key is a SubjectPublicKeyInfo DER. Vectors: `webauthn_es256`, `webauthn_rs256`, `webauthn_eddsa`.
 
 ---
 
@@ -500,36 +818,32 @@ SDKs' business (sdk-dm.md); the hub only holds the opaque ciphertext.
 
 ### PublicHubProfile
 
+Signed by the controller key. `display_name` and `avatar` travel with the profile but are not signed.
+
 ```
-prefix      : "wavvon/public-hub-profile/v1\0"   (29 bytes incl. NUL)
-pubkey      : write_str(pubkey_hex)
-issued_at   : write_u64_le(issued_at)
-hub_count   : write_u32_le(len(public_hubs))
-per hub     : write_str(hub_url)
-              write_str(hub_name)
-              write_u64_le(joined_at)
+prefix      : "wavvon/public-hub-profile/v2\0"
+pubkey      : write_str     (the identity id)
+control_seq : write_u64_le
+issued_at   : write_u64_le
+hub_count   : write_u32_le
+per hub     : write_str(hub_url), write_str(hub_name), write_u64_le(joined_at)
 ```
 
-Signed by the user's Ed25519 identity key. `display_name` and `avatar` travel
-with the profile but are not signed.
-
-**Test vector** — pubkey = `master_pub`, issued_at = timestamp, hubs =
-(`https://hub.example`, `Example Hub`, 1_690_000_000) and
-(`https://other.example`, `Other`, 1_695_000_000):
+**Test vector** `public_hub_profile`: PublicHubProfile, tag wavvon/public-hub-profile/v1: pubkey, issued_at (u64 LE), entry count (u32 LE), then per entry hub_url, hub_name, joined_at (u64 LE). display_name and avatar are not signed.
 
 ```
 signing_bytes:
-  776176766f6e2f7075626c69632d6875622d70726f66696c652f763100400000
-  0037396235353632653866653635346639343037386231313265386139386261
-  3739303166383533616536393562656437653065333931306261643034393636
-  3400f1536500000000020000001300000068747470733a2f2f6875622e657861
-  6d706c650b0000004578616d706c6520487562805abb64000000001500000068
-  747470733a2f2f6f746865722e6578616d706c65050000004f74686572c0a507
-  6500000000
+  776176766f6e2f7075626c69632d6875622d70726f66696c652f763200400000
+  0064303461623233323734326262346162336131333638626434363135653465
+  3664303232346162373161303136626166383532306133333263393737383733
+  37010000000000000000f1536500000000020000001300000068747470733a2f
+  2f6875622e6578616d706c650b0000004578616d706c6520487562805abb6400
+  0000001500000068747470733a2f2f6f746865722e6578616d706c6505000000
+  4f74686572c0a5076500000000
 
-signature (master):
-  9f7ea02f84a3590bb2f9d670aafa0c245c607624b1d6328069d337fc881ae700
-  2ac4190b55da6031e8f137b979b15ea5a351009ae9cf11509723f36c431cf104
+signature (controller):
+  5bf85a2261377342abed5b993f99a3b61ef0b6876b56e3e05f9f7450e64ba9cc
+  40686188bac3bf2699a5e82e908caea3c9c171ad972bc34a6c63218de227aa07
 ```
 
 ---

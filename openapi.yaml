@@ -1524,11 +1524,58 @@ components:
         joined_at: { type: integer, format: int64 }
 
 
+    ControlRecord:
+      type: object
+      description: >-
+        One record of an identity's control chain (wire-format.md, `wavvon/identity-control/v1`).
+        Genesis is signed by the one-time genesis key, a transfer by the outgoing controller, a
+        recovery by the incoming controller with guardian evidence. `evidence` is not signed;
+        `evidence_hash` binds it.
+      required: [identity_id, sequence, prev_hash, kind, controller_pubkey, controller_subkey, issued_at, signature]
+      properties:
+        identity_id: { type: string }
+        sequence: { type: integer, format: int64 }
+        prev_hash: { type: string, description: "Empty for genesis." }
+        kind: { type: string, enum: [genesis, transfer, recovery] }
+        controller_pubkey: { type: string }
+        controller_subkey: { type: string, description: "The master device's own subkey." }
+        carried_subkeys: { type: array, items: { type: string } }
+        carried_records: { type: array, items: { type: string } }
+        issued_at: { type: integer, format: int64 }
+        evidence_hash: { type: string }
+        signature: { type: string }
+        evidence: { type: object, nullable: true, description: "Recovery evidence, present on a recovery record." }
+
+    ControlAnswer:
+      type: object
+      required: [sequence, head_hash, outcome]
+      properties:
+        sequence: { type: integer, format: int64, description: "The control sequence this hub now holds." }
+        head_hash: { type: string }
+        outcome: { type: string, enum: [unchanged, advanced, replaced, conflict] }
+
+    ControllerCandidate:
+      type: object
+      description: >-
+        A linked device's offer of a new controller key (transfer). Signed by the candidate key and
+        bound to the chain head it was made against.
+      required: [identity_id, head_hash, candidate_pubkey, subkey, signature]
+      properties:
+        identity_id: { type: string }
+        head_hash: { type: string }
+        candidate_pubkey: { type: string }
+        subkey: { type: string, description: "The offering device's subkey." }
+        signature: { type: string }
+
     SubkeyCert:
       type: object
-      required: [master_pubkey, subkey_pubkey, device_label, issued_at, signature]
+      description: >-
+        Signed by the controller key of the identity's control chain (wire-format.md). Live
+        when signed in the head's era or carried by the head.
+      required: [identity_id, control_seq, subkey_pubkey, device_label, issued_at, signature]
       properties:
-        master_pubkey: { type: string }
+        identity_id: { type: string, description: "The identity id: the public half of the genesis key." }
+        control_seq: { type: integer, format: int64, description: "The control record whose controller signed this." }
         subkey_pubkey: { type: string }
         device_label: { type: string }
         issued_at: { type: integer, format: int64 }
@@ -1900,10 +1947,11 @@ components:
 
     HomeHubList:
       type: object
-      description: "Signed by the master key (wire-format.md)."
-      required: [master_pubkey, hubs, issued_at, sequence, signature]
+      description: "Signed by the controller key (wire-format.md)."
+      required: [identity_id, control_seq, hubs, issued_at, sequence, signature]
       properties:
-        master_pubkey: { type: string }
+        identity_id: { type: string }
+        control_seq: { type: integer, format: int64 }
         hubs: { type: array, items: { type: string } }
         issued_at: { type: integer, format: int64 }
         sequence: { type: integer, format: int64 }
@@ -1911,22 +1959,25 @@ components:
 
     RevocationEntry:
       type: object
-      description: "Signed by the master key (wire-format.md)."
-      required: [master_pubkey, subkey_pubkey, revoked_at, signature]
+      description: "Signed by the controller key (wire-format.md)."
+      required: [identity_id, control_seq, subkey_pubkey, revoked_at, signature]
       properties:
-        master_pubkey: { type: string }
+        identity_id: { type: string }
+        control_seq: { type: integer, format: int64 }
         subkey_pubkey: { type: string }
         revoked_at: { type: integer, format: int64 }
         signature: { type: string }
 
     SignedPrefsBlob:
       type: object
-      description: "Signed by the master key (wire-format.md)."
-      required: [master_pubkey, blob_version, ciphertext_hex, signature]
+      description: "Signed by a linked device's subkey, which presents its cert (wire-format.md)."
+      required: [identity_id, blob_version, ciphertext_hex, signer_pubkey, signer_cert, signature]
       properties:
-        master_pubkey: { type: string }
+        identity_id: { type: string }
         blob_version: { type: integer, format: int64 }
         ciphertext_hex: { type: string }
+        signer_pubkey: { type: string }
+        signer_cert: { $ref: '#/components/schemas/SubkeyCert' }
         signature: { type: string }
 
     DeviceKeyRecord:
@@ -1935,9 +1986,9 @@ components:
         A device's own DM and voice key, signed by the device's subkey and chained to the master
         by `signer_cert` (wire-format.md, DeviceKeyRecord). A client verifies it; a hub only
         stores it.
-      required: [master_pubkey, device_id, signer_pubkey, dh_pubkey_hex, label, issued_at, signer_cert, signature]
+      required: [identity_id, device_id, signer_pubkey, dh_pubkey_hex, label, issued_at, signer_cert, signature]
       properties:
-        master_pubkey: { type: string }
+        identity_id: { type: string }
         device_id: { type: string, description: "16 random bytes as 32 lowercase hex characters." }
         signer_pubkey: { type: string }
         dh_pubkey_hex: { type: string, description: "The device's X25519 public key. It never changes for a device_id." }
@@ -1949,11 +2000,12 @@ components:
     DeviceKeyRetirement:
       type: object
       description: >-
-        Signed by the master (any device holding the phrase) or by the retiring device's own subkey.
-        Final: the device_id is never listed again.
-      required: [master_pubkey, device_id, retired_at, signer_pubkey, signature]
+        Signed by the controller (valid in the current era only) or by the retiring device's own
+        subkey. Final: the device_id is never listed again.
+      required: [identity_id, control_seq, device_id, retired_at, signer_pubkey, signature]
       properties:
-        master_pubkey: { type: string }
+        identity_id: { type: string }
+        control_seq: { type: integer, format: int64 }
         device_id: { type: string }
         retired_at: { type: integer, format: int64 }
         signer_pubkey: { type: string }
@@ -1963,10 +2015,11 @@ components:
       type: object
       description: >-
         How long one device may go unused before its home hubs detach it. `max_idle_days` 0 is
-        never; the highest `sequence` wins. Signed by the master or by the device's own subkey.
-      required: [master_pubkey, device_id, max_idle_days, sequence, issued_at, signer_pubkey, signature]
+        never; the highest `sequence` wins. Signed by the controller only.
+      required: [identity_id, control_seq, device_id, max_idle_days, sequence, issued_at, signature]
       properties:
-        master_pubkey: { type: string }
+        identity_id: { type: string }
+        control_seq: { type: integer, format: int64 }
         device_id: { type: string }
         max_idle_days: { type: integer, format: int32, maximum: 36500 }
         sequence: { type: integer, format: int64 }
@@ -1976,8 +2029,12 @@ components:
 
     DeviceKeys:
       type: object
-      required: [devices, retirements, detached]
+      required: [devices, retirements, detached, control]
       properties:
+        control:
+          type: array
+          description: The control chain this hub holds, genesis first, so a reader can verify every record.
+          items: { $ref: '#/components/schemas/ControlRecord' }
         devices:
           type: array
           description: "Live records: not retired, not detached, signer not revoked."
@@ -2260,10 +2317,10 @@ components:
 
     AlliancePerson:
       type: object
-      required: [public_key, master_pubkey, display_name, avatar]
+      required: [public_key, identity_id, display_name, avatar]
       properties:
         public_key: { type: string, description: Roster pubkey on the owning hub }
-        master_pubkey: { type: string, description: "Master key, for DM routing" }
+        identity_id: { type: string, description: "Identity id, for DM routing" }
         display_name: { type: string, nullable: true }
         avatar: { type: string, nullable: true }
 
@@ -2688,91 +2745,6 @@ components:
         level: { type: integer }
         awarded_at: { type: integer, format: int64 }
 
-    RecoveryContacts:
-      type: object
-      required: [owner_pubkey, contacts, threshold]
-      properties:
-        owner_pubkey: { type: string }
-        contacts:
-          type: array
-          items:
-            $ref: '#/components/schemas/RecoveryContact'
-        threshold: { type: integer, format: int64 }
-
-    RecoveryContact:
-      type: object
-      required: [pubkey, added_at]
-      properties:
-        pubkey: { type: string }
-        added_at: { type: integer, format: int64 }
-
-    RotationRequest:
-      type: object
-      required: [id, old_pubkey, new_pubkey, status, created_at, attestation_count]
-      properties:
-        id: { type: string }
-        old_pubkey: { type: string }
-        new_pubkey: { type: string }
-        nonce: { type: string, description: "What a contact signs to attest." }
-        status: { type: string, enum: [pending, ready_for_review] }
-        created_at: { type: integer, format: int64 }
-        attestation_count: { type: integer, format: int64 }
-
-    MyRotationRequest:
-      type: object
-      required: [id, new_pubkey, status, created_at, attestation_count, threshold]
-      properties:
-        id: { type: string }
-        new_pubkey: { type: string }
-        status: { type: string }
-        created_at: { type: integer, format: int64 }
-        attestation_count: { type: integer, format: int64 }
-        threshold: { type: integer, format: int64 }
-
-    RotationRequestToAttest:
-      type: object
-      required: [id, old_pubkey, new_pubkey, reason, created_at, attestation_count, threshold]
-      properties:
-        id: { type: string }
-        old_pubkey: { type: string }
-        new_pubkey: { type: string }
-        reason: { type: string, nullable: true }
-        created_at: { type: integer, format: int64 }
-        attestation_count: { type: integer, format: int64 }
-        threshold: { type: integer, format: int64 }
-
-    PendingRotationRequest:
-      type: object
-      required: [id, old_pubkey, new_pubkey, reason, status, created_at, attestation_count]
-      properties:
-        id: { type: string }
-        old_pubkey: { type: string }
-        new_pubkey: { type: string }
-        reason: { type: string, nullable: true }
-        status: { type: string }
-        created_at: { type: integer, format: int64 }
-        attestation_count: { type: integer, format: int64 }
-        threshold:
-          type: integer
-          format: int64
-          description: >-
-            Attestations the old key's recovery contacts must give, the
-            number `attestation_count` is measured against; 0 when the old
-            key has no recovery settings. Capability `settings.readback`.
-
-    RotationRequestBundle:
-      type: object
-      required: [id, hub_pubkey, old_pubkey, new_pubkey, nonce, status, attestation_count, threshold]
-      properties:
-        id: { type: string }
-        hub_pubkey: { type: string }
-        old_pubkey: { type: string }
-        new_pubkey: { type: string }
-        nonce: { type: string }
-        status: { type: string, enum: [pending, ready_for_review, approved, rejected, expired] }
-        attestation_count: { type: integer, format: int64 }
-        threshold: { type: integer, format: int64 }
-
     Webhook:
       type: object
       required: [id, display_name, channel_id, channel_name, webhook_url, created_by, created_at]
@@ -3164,7 +3136,14 @@ paths:
                 security_level: { type: integer, description: Claimed PoW level }
                 subkey_cert:
                   allOf: [{ $ref: '#/components/schemas/SubkeyCert' }]
-                  description: "Multi-device: links a device subkey to a master key"
+                  description: >-
+                    Multi-device: links a device subkey to an identity. Needs `control_chain`
+                    unless the hub already holds the chain (401 otherwise). The hub judges the
+                    cert against the higher of the two chains.
+                control_chain:
+                  type: array
+                  items: { $ref: '#/components/schemas/ControlRecord' }
+                  description: "The control chain the cert was issued under, genesis first."
                 challenge_token:
                   type: string
                   description: Token from POST /challenge/verify (required when challenge_mode != off)
@@ -7076,10 +7055,130 @@ paths:
 
   # ── Identity / Multi-device ───────────────────────────────────────────────
 
+  /identity/{pubkey}/control:
+    get:
+      operationId: getIdentityControl
+      summary: The control chain this hub holds for an identity
+      description: >-
+        Genesis first. Public: it holds no secret, and a peer needs it to verify anything the
+        identity signed. Capability `identity.control`.
+      security: []
+      tags: [Identity]
+      parameters:
+        - name: pubkey
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/ControlRecord' } }
+        "404": { description: This hub holds no chain for that identity. }
+    post:
+      operationId: createIdentityControl
+      summary: Publish a control chain, or the records after what this hub holds
+      description: >-
+        Unauthenticated, like every personal-axis write: the signatures are the proof. A run that
+        starts at sequence 0 is a whole chain; otherwise it extends the stored chain. A fork is
+        settled by the fork rule (a recovery beats a transfer, the lower record hash beats the
+        other recovery); two transfers are a `conflict`. **403** when this hub has never met the
+        identity. **400** when a record does not verify. The hub forwards an advance to the other
+        home hubs in the stored designation and tells the identity's sockets with the
+        `identity_control_changed` WebSocket event.
+      security: []
+      tags: [Identity]
+      parameters:
+        - name: pubkey
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: array, items: { $ref: '#/components/schemas/ControlRecord' } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ControlAnswer' }
+        "400": { description: A record does not verify. }
+        "403": { description: This hub has never met the identity. }
+
+  /federation/identity-control/{pubkey}:
+    post:
+      operationId: forwardIdentityControl
+      summary: A home hub forwards a control chain to this hub
+      description: Hub-to-hub; same body and answer as `POST /identity/{pubkey}/control`.
+      security: []
+      tags: [Federation]
+      parameters:
+        - name: pubkey
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: array, items: { $ref: '#/components/schemas/ControlRecord' } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ControlAnswer' }
+
+  /identity/{pubkey}/controller-candidates:
+    get:
+      operationId: listControllerCandidates
+      summary: Candidate controller keys waiting for the master
+      description: Short-lived (ten minutes), at most eight per identity.
+      security: []
+      tags: [Identity]
+      parameters:
+        - name: pubkey
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/ControllerCandidate' } }
+    post:
+      operationId: createControllerCandidate
+      summary: A linked device offers a new controller key
+      description: >-
+        **409** when the candidate was made against another chain head, **403** when its device is
+        not live under the chain, **429** at the cap.
+      security: []
+      tags: [Identity]
+      parameters:
+        - name: pubkey
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ControllerCandidate' }
+      responses:
+        "200": { description: OK }
+        "400": { description: Bad signature or identity mismatch. }
+        "403": { description: The device is not linked. }
+        "409": { description: Another head. }
+        "429": { description: Too many candidates waiting. }
+
   /identity/{pubkey}/designation:
     get:
       operationId: getIdentityDesignation
-      summary: Get the home-hub list a master key has published here
+      summary: Get the home-hub list an identity has published here
       tags: [Identity]
       parameters:
         - name: pubkey
@@ -7094,18 +7193,18 @@ paths:
               schema: { $ref: '#/components/schemas/HomeHubList' }
     post:
       operationId: createIdentityDesignation
-      summary: Publish a master-signed home-hub list
+      summary: Publish a controller-signed home-hub list
       description: >-
         Unauthenticated on purpose: a client publishes the same designation to
         every hub in the list it just signed, and holds a session with at most
         one of them. The signature is what makes it safe — you can only write
-        your own designation, one row per master, and only forward (`sequence`
-        must exceed the stored one).
+        your own designation, one row per identity, and only forward (`sequence`
+        must exceed the stored one). It is verified against the control chain this
+        hub holds (**409** when it holds none). A hub never lists itself: every
+        entry is the user's own choice.
 
 
-        **403** when this hub has never met the identity behind `master`: no
-        member carries it, and no device cert for it names a subkey that is a
-        member here. Such a row could never be read — the lookup starts from a
+        **403** when this hub has never met the identity: no member carries it. Such a row could never be read — the lookup starts from a
         member — so it was only ever a way for a stranger to leave rows behind.
       tags: [Identity]
       parameters:
@@ -7119,9 +7218,10 @@ paths:
           application/json:
             schema:
               type: object
-              required: [master_pubkey, hubs, issued_at, sequence, signature]
+              required: [identity_id, control_seq, hubs, issued_at, sequence, signature]
               properties:
-                master_pubkey: { type: string }
+                identity_id: { type: string }
+                control_seq: { type: integer, format: int64 }
                 hubs: { type: array, items: { type: string } }
                 issued_at: { type: integer, format: int64 }
                 sequence: { type: integer, format: int64 }
@@ -7133,7 +7233,7 @@ paths:
   /identity/{pubkey}/devices:
     get:
       operationId: listIdentityDevices
-      summary: List devices linked to a master key
+      summary: List devices linked to an identity
       tags: [Identity]
       parameters:
         - name: pubkey
@@ -7149,6 +7249,9 @@ paths:
     post:
       operationId: createIdentityDevice
       summary: Register a new device subkey
+      description: >-
+        The session must be the identity itself. The cert is verified against the control chain
+        (**403** when it is not live); **409** when the subkey already belongs to another identity.
       tags: [Identity]
       parameters:
         - name: pubkey
@@ -7194,9 +7297,10 @@ paths:
           application/json:
             schema:
               type: object
-              required: [master_pubkey, subkey_pubkey, revoked_at, signature]
+              required: [identity_id, control_seq, subkey_pubkey, revoked_at, signature]
               properties:
-                master_pubkey: { type: string }
+                identity_id: { type: string }
+                control_seq: { type: integer, format: int64 }
                 subkey_pubkey: { type: string }
                 revoked_at: { type: integer, format: int64 }
                 signature: { type: string }
@@ -7235,11 +7339,13 @@ paths:
           application/json:
             schema:
               type: object
-              required: [master_pubkey, blob_version, ciphertext_hex, signature]
+              required: [identity_id, blob_version, ciphertext_hex, signer_pubkey, signer_cert, signature]
               properties:
-                master_pubkey: { type: string }
+                identity_id: { type: string }
                 blob_version: { type: integer, format: int64 }
                 ciphertext_hex: { type: string }
+                signer_pubkey: { type: string }
+                signer_cert: { $ref: '#/components/schemas/SubkeyCert' }
                 signature: { type: string }
       responses:
         "200":
@@ -7250,9 +7356,12 @@ paths:
       operationId: getIdentityDeviceKeys
       summary: List a master's device DM keys
       description: >-
-        Local when this hub is a home hub of the master. Otherwise `hub` names a hub this one already
-        knows; the hub reads the master's designation from it and the union of its home hubs' lists
-        (cached for ten minutes). A client verifies every record chain itself. `last_seen_at` is
+        `pubkey` is an identity id, which is also the roster pubkey of any user who presented a
+        device cert; a raw key with no chain has no devices. Local when this hub is a home hub of the
+        identity. Otherwise `hub` names a hub this one already knows; the hub reads the identity's
+        designation and control chain from it and the union of its home hubs' lists
+        (cached for ten minutes). `control` carries the chain, so a client verifies every record and
+        cert itself. `last_seen_at` is
         given only to the owner's own session.
       tags: [Identity]
       parameters:
@@ -7385,9 +7494,11 @@ paths:
           application/json:
             schema:
               type: object
-              required: [master_pubkey, home_hubs, pairing_token, issued_at, expires_at, signature]
+              required: [identity_id, control_seq, head_hash, home_hubs, pairing_token, issued_at, expires_at, signature]
               properties:
-                master_pubkey: { type: string }
+                identity_id: { type: string }
+                control_seq: { type: integer, format: int64, description: "Must equal the stored chain's head sequence (409 otherwise)." }
+                head_hash: { type: string, description: "Must equal the stored chain's head hash (409 otherwise)." }
                 home_hubs: { type: array, items: { type: string } }
                 pairing_token: { type: string }
                 issued_at: { type: integer, format: int64 }
@@ -11871,220 +11982,6 @@ paths:
                 type: array
                 items: { $ref: '#/components/schemas/Certification' }
 
-  # ── Recovery contacts / key rotation ──────────────────────────────────────
-
-  /recovery/contacts:
-    get:
-      operationId: listRecoveryContacts
-      summary: Get the caller's recovery contacts and threshold
-      tags: [Recovery]
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RecoveryContacts'
-    put:
-      operationId: setRecoveryContacts
-      summary: Replace the caller's recovery contact list
-      description: Max 5 contacts; threshold must be between 1 and the contact count; the caller cannot be their own contact.
-      tags: [Recovery]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [contacts, threshold]
-              properties:
-                contacts: { type: array, items: { type: string } }
-                threshold: { type: integer }
-      responses:
-        "200":
-          description: OK
-
-  /recovery/contacts/{pubkey}:
-    delete:
-      operationId: deleteRecoveryContact
-      summary: Remove one recovery contact
-      tags: [Recovery]
-      parameters:
-        - name: pubkey
-          in: path
-          required: true
-          schema: { type: string }
-      responses:
-        "200":
-          description: OK
-
-  /recovery/rotate-key:
-    post:
-      operationId: rotateRecoveryKey
-      summary: Open a key-rotation request with inline attestations
-      description: >-
-        Called by the NEW key — no Bearer token required. Attestations from
-        configured recovery contacts are validated; once the count reaches the
-        owner's threshold the request flips to `ready_for_review` for admin
-        action.
-      security: []
-      tags: [Recovery]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [old_pubkey, new_pubkey, new_key_signature]
-              properties:
-                old_pubkey: { type: string }
-                new_pubkey: { type: string }
-                reason: { type: string }
-                new_key_signature: { type: string }
-                attestations: { type: array, items: { $ref: '#/components/schemas/AttestationInput' } }
-      responses:
-        "201":
-          description: Created
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RotationRequest'
-
-  /recovery/requests:
-    get:
-      operationId: listRecoveryRequests
-      summary: List the caller's own rotation requests
-      tags: [Recovery]
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/MyRotationRequest'
-
-  /recovery/requests/to-attest:
-    get:
-      operationId: listRecoveryRequestsToAttest
-      summary: Open rotation requests that name the caller as a recovery contact
-      description: >-
-        Pending requests whose old key designated the caller, directly or by
-        master key, as a recovery contact, and which the caller has not attested
-        yet. Advertised by the `recovery.attest.requests` capability; a
-        `recovery_attestation_requested` WebSocket event (`request_id`) tells a
-        connected contact when one opens.
-      tags: [Recovery]
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/RotationRequestToAttest'
-
-  /admin/recovery/pending:
-    get:
-      operationId: listAdminRecoveryPending
-      summary: List rotation requests awaiting admin review (admin)
-      tags: [Recovery]
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/PendingRotationRequest'
-
-  /admin/recovery/{id}/approve:
-    post:
-      operationId: approveAdminRecovery
-      summary: Approve a rotation request (admin)
-      description: Transfers roles to the new key and revokes all sessions for the old key; the user re-authenticates with the new key.
-      tags: [Recovery]
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema: { type: string }
-      responses:
-        "200":
-          description: OK
-
-  /admin/recovery/{id}/deny:
-    post:
-      operationId: denyAdminRecovery
-      summary: Deny a rotation request (admin)
-      tags: [Recovery]
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema: { type: string }
-      responses:
-        "200":
-          description: OK
-
-  /recovery/rotation-request/{id}:
-    get:
-      operationId: getRecoveryRotationRequest
-      summary: The bundle a recovery contact signs, plus progress
-      description: >-
-        No session required: a contact learns the request id out of band and may
-        not hold an account on this hub at all. See recovery-attestation.md §2.
-      security: []
-      tags: [Recovery]
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema: { type: string }
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RotationRequestBundle'
-
-  /recovery/rotation-request/{id}/attest:
-    post:
-      operationId: attestRecoveryRotationRequest
-      summary: A recovery contact vouches for an open rotation request
-      description: >-
-        The signature is over the canonical `wavvon/recovery-attestation/v1`
-        bundle bytes. Signed with the **roster** identity key the hub knows the
-        contact by, never a derived multi-device master key. Deduped per
-        contact; reaching the owner's threshold flips the request from
-        `pending` to `ready_for_review` for admin action.
-      security: []
-      tags: [Recovery]
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema: { type: string }
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [attester, signature]
-              properties:
-                attester: { type: string, description: "Contact's public key, hex" }
-                signature: { type: string, description: "Ed25519 signature over the bundle, hex" }
-      responses:
-        "200": { description: Attestation recorded }
-        "400": { description: "Bad signature, or the attester is the old or new key" }
-        "403": { description: Attester is not a designated contact for this owner }
-        "409": { description: Request is no longer accepting attestations }
-
   # ── Incoming webhooks ─────────────────────────────────────────────────────
 
   /admin/webhooks:
@@ -12687,7 +12584,7 @@ tags:
   - name: Forum
     description: Threaded posts in forum-type channels.
   - name: Recovery
-    description: Social-recovery contacts and key rotation.
+    description: Identity recovery by guardians (identity-recovery-guardians.md).
   - name: Webhooks
     description: Incoming webhooks for posting messages from external services.
   - name: OutgoingWebhooks

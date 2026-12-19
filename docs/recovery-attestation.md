@@ -1,5 +1,10 @@
 # Recovery-contact attestation collection
 
+> **Superseded (2026-12-19)** by [identity-recovery-guardians.md](identity-recovery-guardians.md).
+> The envelopes (`wavvon/recovery-request/v1`, `wavvon/recovery-attestation/v1`),
+> the routes and the tables described here are removed from the hub and the
+> identity crate. Kept as the record of why they were shaped this way.
+
 **Status**: **SHIPPED 2026-07-20** — server `4240377`, clients `cf6b39d`
 (shipped log). Completed Part 2 phase 3 of
 [identity-recovery.md](identity-recovery.md) (recovery contacts): the
