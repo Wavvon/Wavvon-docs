@@ -548,6 +548,7 @@ post) work exactly when the channel grants the matching permission.
 | `webhooks.outgoing.manage` | H | `admin` | Outgoing webhook CRUD, subscriptions, secret rotation, delivery log |
 | `apps.register` | H | `admin`, `manage_roles` | Registering an app: profile, slash commands, event subscriptions, and authoring embeds and game launch cards |
 | `audit.read` | H | `admin` | The hub audit log |
+| `identity.recovery.approve` | H | (new) | Deciding, as the hub admin, recovery requests of identities that named this hub's admin as a guardian (`/admin/identity-recovery`) |
 
 The three `bots.*` strings that stood here were deleted on 2026-09-26 with the
 bot subsystem. Admission is the invite gate, for a program as for anyone;
