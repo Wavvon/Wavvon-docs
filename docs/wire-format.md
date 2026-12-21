@@ -1039,6 +1039,46 @@ starting with `@` in it names an entry of its `fixtures`.
 
 ---
 
+## Identity backup file (`.wavvon-backup`)
+
+Not a signed envelope, but a format the desktop shell and the SDKs must write
+byte for byte ([identity-control-ux.md](identity-control-ux.md) §9). The file
+is pretty-printed JSON:
+
+```json
+{
+  "version": 1,
+  "kdf": "argon2id",
+  "kdf_params": { "m": 65536, "t": 3, "p": 1 },
+  "salt": "<16 bytes, standard base64>",
+  "nonce": "<12 bytes, standard base64>",
+  "ciphertext": "<AES-256-GCM output, 16-byte tag appended, standard base64>"
+}
+```
+
+Key = Argon2id v0x13 over the UTF-8 passphrase with `kdf_params` (`m` KiB,
+`t` passes, `p` lanes), 32-byte output; no associated data. A reader takes
+the cost from the file and refuses one above `m` 2^20, `t` 16 or `p` 16.
+
+The plaintext is compact JSON with exactly these fields, in this order:
+
+```json
+{"label":"…","identity_id":"…","home_hubs":["https://…"]}
+```
+
+`identity_id` is the identity id (64 hex), `home_hubs` the home hub URLs the
+user chose. Under identity control the file carries no key: importing it fills
+in the recovery screen and restores nothing.
+
+**Shared test vector**: passphrase `correct horse battery staple`, salt bytes
+`00 01 … 0f`, nonce bytes `10 11 … 1b`, plaintext `label` `test-account`,
+`identity_id` `a1` × 32, `home_hubs` `["https://hub.example"]`. The ciphertext
+starts `Z09hWEMqmbrPQD9lNMlEFy9pan5h…`. Asserted by Wavvon-clients
+`apps/desktop/src-tauri/src/backup.rs`, Wavvon-sdk-js `test/backup.test.ts` and
+Wavvon-sdk-rust `src/backup.rs`.
+
+---
+
 ## Version bump policy
 
 The version tag is part of the signing bytes. Any change to the field layout
