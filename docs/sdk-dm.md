@@ -30,18 +30,24 @@ primitives (§5).
 - **A device DM key**: a random X25519 key per install (`generate_device_dh_keypair`),
   never derived and never rotated, with a `device_id` (16 random bytes as 32
   hex characters). The program signs a `DeviceKeyRecord` with its subkey and
-  publishes it to every home hub (`PUT /identity/{master}/device-keys`), then
-  reports use with `POST .../{device_id}/seen` on connect. A program derives a
-  master from its seed, self-certifies, names the hub it reached as its home hub
-  and publishes, before its first DM or voice join; it decides nothing about it.
-  Same key for DMs and voice ([sdk-voice.md](sdk-voice.md) §2).
-- **A peer's devices**: `GET /identity/{master}/device-keys` (with `?hub=` for a
-  master on another hub), verify every record's chain (cert, then record
-  signature), take the union of the retirements from every home hub that
-  answers, and consult the **master pin** (decisions.md, "A peer's DH key is
-  pinned on first use", now per master): new, same or changed. A **changed**
-  master is surfaced as a typed `MasterChanged { pinned, fetched }` error and
-  nothing is encrypted to it. A peer with no live record is
+  publishes it to every home hub (`PUT /identity/{id}/device-keys`), then
+  reports use with `POST .../{device_id}/seen` on connect. A program is a
+  one-device identity: it holds the controller key and a subkey cert
+  ([identity-control.md](identity-control.md) §8). It names its home hub by an
+  explicit call, with the hub its operator configured; nothing designates one
+  for it ([identity-control-rollout.md](identity-control-rollout.md) §2), and
+  until it does, its DMs fail with a typed "no home hub" error. Voice needs no
+  home hub: the record travels inline in the join. Same key for DMs and voice
+  ([sdk-voice.md](sdk-voice.md) §2).
+- **A peer's devices**: `GET /identity/{id}/device-keys` (with `?hub=` for an
+  identity on another hub), keyed by identity id. Verify the control chain and
+  every record against it (cert, then record signature), take the union of the
+  retirements from every home hub that answers, and compare the chain with the
+  **identity pin**: id, sequence and head hash, never allowed to go back
+  ([identity-control.md](identity-control.md) §6). A chain below the pin is
+  refused and its hub flagged behind; two transfers on the same head are a
+  typed **identity conflict** that blocks the conversation until the user
+  accepts the new head, and nothing is encrypted to it meanwhile. A peer with no live record is
   `RecipientHasNoDevices`. A 429/5xx/timeout is retried ([sdk.md](sdk.md) §5)
   and never read as either.
 - **No silent downgrade.** The SDK never sends a DM in the clear because
@@ -110,8 +116,8 @@ A program **sends** and **receives** the v3 envelope ([wire-format.md](wire-form
 
 ## 4. State the SDK keeps
 
-One store interface (get, put, delete by key), the one sdk-voice.md uses for
-master pins, with an in-memory default. It holds: master pins, the program's own device key and
+One store interface (get, put, delete by key), the one sdk-voice.md uses,
+with an in-memory default. It holds: identity pins, device pins, the program's own device key and
 id, one ratchet session per (conversation, peer device), and **the plaintext
 of every message it decrypted or sent**, keyed by conversation and
 `message_id`, with the verdict of the signature check made on arrival. Clients
