@@ -1589,16 +1589,21 @@ components:
               hub_pubkey: { type: string }
         factors:
           type: array
-          items:
-            type: object
-            required: [factor_id, kind]
-            properties:
-              factor_id: { type: string }
-              kind: { type: string, enum: [phrase, totp, passkey, friend, admin] }
-              admin_hub: { type: string, nullable: true }
-              public_data: { type: array, items: { type: string } }
+          items: { $ref: '#/components/schemas/RecoveryFactor' }
         issued_at: { type: integer, format: int64 }
         signature: { type: string }
+
+    RecoveryFactor:
+      type: object
+      description: >-
+        One guardian of a recovery policy (identity-recovery-guardians.md). `admin_hub` is the
+        hub key of the hub whose admin decides, for `kind: admin` only.
+      required: [factor_id, kind]
+      properties:
+        factor_id: { type: string }
+        kind: { type: string, enum: [phrase, totp, passkey, friend, admin] }
+        admin_hub: { type: string, nullable: true }
+        public_data: { type: array, items: { type: string } }
 
     RecoveryLookupHit:
       type: object
@@ -1672,13 +1677,96 @@ components:
 
     RecoveryGuardians:
       type: object
+      required: [policy, totp, passkeys, friends, offers_admin_guardian, hub_pubkey]
       properties:
-        policy: { type: object, nullable: true }
+        policy: { allOf: [{ $ref: '#/components/schemas/RecoveryPolicy' }], nullable: true }
         totp: { type: array, items: { $ref: '#/components/schemas/RecoveryTotpStatus' } }
-        passkeys: { type: array, items: { type: object } }
-        friends: { type: array, items: { type: object } }
-        offers_admin_guardian: { type: boolean }
+        passkeys: { type: array, items: { $ref: '#/components/schemas/RecoveryPasskeyHere' } }
+        friends: { type: array, items: { $ref: '#/components/schemas/RecoveryFriendRow' } }
+        offers_admin_guardian: { type: boolean, description: "This hub offers the admin guardian (capability `recovery.admin.guardian`)." }
         hub_pubkey: { type: string }
+    PasskeyCredential:
+      type: object
+      description: A passkey registered as a recovery guardian at one home hub.
+      required: [hub_pubkey, rp_id, credential_id_hex, alg, public_key_hex]
+      properties:
+        hub_pubkey: { type: string, description: The home hub it is registered at (its hub key). }
+        rp_id: { type: string }
+        credential_id_hex: { type: string }
+        alg: { type: integer, description: "COSE algorithm: -7 (ES256), -8 (EdDSA) or -257 (RS256)." }
+        public_key_hex: { type: string, description: SubjectPublicKeyInfo DER, hex. }
+    RecoveryPasskeyHere:
+      type: object
+      required: [credential, datum]
+      properties:
+        credential: { $ref: '#/components/schemas/PasskeyCredential' }
+        datum: { type: string, description: "What goes in the policy factor's `public_data`." }
+    RecoveryFriendRow:
+      type: object
+      required: [friend_id, salt, commitment, friend_hubs, accepted_at]
+      properties:
+        friend_id: { type: string }
+        salt: { type: string }
+        commitment: { type: string, description: "SHA-256(salt || friend_id), what the policy carries." }
+        friend_hubs: { type: array, items: { type: string } }
+        accepted_at: { type: integer, format: int64 }
+    GuardianAcceptance:
+      type: object
+      description: >-
+        A friend's consent to be a recovery guardian, signed by one of their devices
+        (wire-format.md, `wavvon/guardian-acceptance/v1`), with the cert and chain a peer checks.
+      required: [identity_id, friend_id, accepted_at, signer_pubkey, signer_cert, signer_chain, signature]
+      properties:
+        identity_id: { type: string, description: The identity that wants the friend as a guardian. }
+        friend_id: { type: string }
+        accepted_at: { type: integer, format: int64 }
+        signer_pubkey: { type: string }
+        signer_cert: { $ref: '#/components/schemas/SubkeyCert' }
+        signer_chain: { type: array, items: { $ref: '#/components/schemas/ControlRecord' } }
+        signature: { type: string }
+    RecoveryPasskeyRegistrationStart:
+      type: object
+      required: [registration_id, page_url, rp_id, expires_at]
+      properties:
+        registration_id: { type: string }
+        page_url: { type: string, description: The page to open in a browser to run the ceremony. }
+        rp_id: { type: string }
+        expires_at: { type: integer, format: int64 }
+    RecoveryPasskeyOptions:
+      type: object
+      required: [rp_id, hub_pubkey, challenge, allow_credentials]
+      properties:
+        rp_id: { type: string }
+        hub_pubkey: { type: string }
+        challenge: { type: string, description: "base64url of the request's WebAuthn challenge." }
+        allow_credentials:
+          type: array
+          items:
+            type: object
+            required: [factor_id, credential_id_hex]
+            properties:
+              factor_id: { type: string }
+              credential_id_hex: { type: string }
+    AdminRecoveryItem:
+      type: object
+      description: An open request for which this hub's admin is a guardian.
+      required: [identity_id, request_id, request_hash, factor_id, device_label, opened_at, wait_ends_at, proven_factor_ids, decision]
+      properties:
+        identity_id: { type: string }
+        request_id: { type: string }
+        request_hash: { type: string }
+        factor_id: { type: string }
+        device_label: { type: string }
+        opened_at: { type: integer, format: int64 }
+        wait_ends_at: { type: integer, format: int64, nullable: true }
+        proven_factor_ids: { type: array, items: { type: string } }
+        decision: { type: string, enum: [approve, decline], nullable: true }
+    AdminRecoveryDecision:
+      type: object
+      required: [decision, request]
+      properties:
+        decision: { type: string, enum: [approve, decline] }
+        request: { allOf: [{ $ref: '#/components/schemas/RecoveryRequestView' }], nullable: true }
     RecoveryTotpStatus:
       type: object
       properties:
@@ -1708,7 +1796,7 @@ components:
               friend_id: { type: string }
               salt: { type: string }
               friend_hubs: { type: array, items: { type: string } }
-              acceptance: { type: object }
+              acceptance: { $ref: '#/components/schemas/GuardianAcceptance' }
     RecoveryRequestView:
       type: object
       required: [request, request_hash, state, locked, threshold, factor_count, wait_seconds, proven_factor_ids, webauthn_challenge]
@@ -7857,7 +7945,7 @@ paths:
           description: OK
           content:
             application/json:
-              schema: { type: array, items: { type: object } }
+              schema: { type: array, items: { $ref: '#/components/schemas/RecoveryPasskeyHere' } }
         "403": { description: Not the master device of the identity. }
 
   /identity/{pubkey}/recovery/passkeys/registrations:
@@ -7877,7 +7965,7 @@ paths:
           description: OK
           content:
             application/json:
-              schema: { type: object }
+              schema: { $ref: '#/components/schemas/RecoveryPasskeyRegistrationStart' }
         "403": { description: Not the master device of the identity. }
         "429": { description: Too many passkeys registered here. }
 
@@ -7903,7 +7991,7 @@ paths:
           description: OK
           content:
             application/json:
-              schema: { type: object }
+              schema: { $ref: '#/components/schemas/RecoveryPasskeyOptions' }
         "404": { description: "No such request, or no passkey at this hub." }
 
   /recovery/passkey:
@@ -7989,7 +8077,7 @@ paths:
           description: OK
           content:
             application/json:
-              schema: { type: array, items: { type: object } }
+              schema: { type: array, items: { $ref: '#/components/schemas/AdminRecoveryItem' } }
         "403": { description: Missing identity.recovery.approve. }
 
   /admin/identity-recovery/{request_hash}/decision:
@@ -8014,7 +8102,7 @@ paths:
           description: OK
           content:
             application/json:
-              schema: { type: object }
+              schema: { $ref: '#/components/schemas/AdminRecoveryDecision' }
         "400": { description: "Not an admin guardian of this hub, or a bad decision." }
         "403": { description: Missing identity.recovery.approve. }
         "404": { description: No such request. }
