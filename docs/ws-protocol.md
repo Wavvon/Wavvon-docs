@@ -1161,8 +1161,8 @@ A user changed their presence with [`set_status`](#set_status).
 | `custom` | string | nullable; short status text |
 
 #### `member_updated`
-A user changed their display name or avatar; update in place without
-re-fetching `/users`.
+A user changed their display name, avatar or worn crest; update in place
+without re-fetching `/users`.
 
 | field | type | notes |
 |---|---|---|
@@ -1170,6 +1170,7 @@ re-fetching `/users`.
 | `display_name` | string | nullable |
 | `avatar` | string | nullable |
 | `name_color` | string | nullable; server-resolved nickname color |
+| `crest` | object | nullable; the worn crest as `GET /users` gives it, `null` when none. Absent from older hubs: leave the crest as it was |
 
 ### App-only messages
 
