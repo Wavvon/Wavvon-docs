@@ -23,7 +23,12 @@ they are connected and a cancel sent anywhere stops it.
    runs a ceremony with no credential list, and the hub answers the identities
    that registered that credential there, each only if the assertion verifies
    under the key it registered. A wrong passkey leaves the lookup open for
-   another try; starting one is rate-limited like a sign-in. The home hubs are the ones the user chose in
+   another try; starting one is rate-limited like a sign-in. Found this way,
+   the passkey is used twice: once to find the identity, once as the proof
+   (step 4), because the request it proves can only be written once the
+   identity is known. A user who knows their identity id can type it instead:
+   the lookup is skipped and the passkey is used once, as the proof. Both ways
+   are offered. The home hubs are the ones the user chose in
    the setup; nothing designates one automatically.
 2. **Open the request.** The device generates a controller key C', a subkey and
    a device DM key, and signs `RecoveryRequest {identity_id, request_id,

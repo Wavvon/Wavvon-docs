@@ -6,6 +6,23 @@ the top. This file holds the most recent entries; older ones are
 relocated verbatim to [decisions-archive.md](decisions-archive.md)
 so this file stays small enough to read whole.
 
+## Passkey recovery: found by the passkey, or by a typed identity id
+
+**Decision** (2026-12-21, the user): recovering with a passkey offers both
+ways. A user who does not know their identity id lets the passkey find it and
+uses it a second time as the proof. A user who knows the id types it, and the
+passkey is used once, as the proof.
+
+**Alternatives:** two passkey uses always; or one use always, with the id
+required.
+
+**Tradeoff:** one more choice on the recovery screen. The proof signs a
+request that names the identity, so a single use needs the id up front: a
+lookup cannot be folded into the proof.
+
+**Outcome:** nobody is made to remember a long id, and nobody who knows it is
+made to go through the passkey twice (Wavvon-clients#1034).
+
 ## A hub dropped from the home hubs forgets the recovery
 
 **Decision** (2026-12-21, the user): a hub removed from an identity's home hubs
