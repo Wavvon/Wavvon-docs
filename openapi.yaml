@@ -2233,7 +2233,7 @@ components:
       properties:
         identity_id: { type: string }
         control_seq: { type: integer, format: int64 }
-        subkey_pubkey: { type: string }
+        subkey_pubkey: { type: string, description: "The revoked device key, 64 lowercase hex." }
         revoked_at: { type: integer, format: int64 }
         signature: { type: string }
 
@@ -8353,12 +8353,14 @@ paths:
               properties:
                 identity_id: { type: string }
                 control_seq: { type: integer, format: int64 }
-                subkey_pubkey: { type: string }
+                subkey_pubkey: { type: string, description: "The revoked device key: 64 lowercase hex. Any other shape is refused (400). A key no cert here names is accepted: a device unlinked everywhere must be refused by every home hub, including those that never saw its cert." }
                 revoked_at: { type: integer, format: int64 }
                 signature: { type: string }
       responses:
         "200":
           description: OK
+        "400":
+          description: "Not a valid revocation: a subkey that is not 64 lowercase hex, another identity or an older control era, or a signature that does not verify."
 
   /identity/{pubkey}/prefs:
     get:
