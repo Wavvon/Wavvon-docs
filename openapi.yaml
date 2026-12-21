@@ -1675,6 +1675,7 @@ components:
         passkeys: { type: array, items: { $ref: '#/components/schemas/RecoveryPasskeyHere' } }
         friends: { type: array, items: { $ref: '#/components/schemas/RecoveryFriendRow' } }
         offers_admin_guardian: { type: boolean, description: "This hub offers the admin guardian (capability `recovery.admin.guardian`)." }
+        admin_guardian_text: { type: string, nullable: true, description: "The admins' own words on how they decide as a guardian (`recovery_admin_text`); null when unset. Capability `recovery.admin.guardiantext`." }
         hub_pubkey: { type: string }
     PasskeyCredential:
       type: object
@@ -2460,6 +2461,7 @@ components:
         stream_limits: { $ref: '#/components/schemas/StreamLimits' }
         landing: { $ref: '#/components/schemas/Landing' }
         attachments_usage: { $ref: '#/components/schemas/AttachmentsUsage' }
+        recovery_admin_text: { type: string, nullable: true, description: "How the admins decide when a recovery names them as guardian, shown to users in the setup wizard. Capability `recovery.admin.guardiantext`." }
 
     AttachmentsUsage:
       type: object
@@ -3598,6 +3600,7 @@ paths:
                 stickers_copies_cap_bytes: { type: integer, format: int64, description: "64 MB to 1 TB, default 1 GB. Orphans, then least recently used copies, are evicted; a send is never refused." }
                 stickers_per_pack: { type: integer, description: "1 to 500, default 60" }
                 sticker_packs_per_hub: { type: integer, description: "1 to 200, default 20" }
+                recovery_admin_text: { type: string, description: "How the admins decide as a recovery guardian, at most 1000 characters; empty clears it. Capability `recovery.admin.guardiantext`." }
                 stickers_orphan_gc_days: { type: integer, description: "1 to 365, default 30" }
                 stickers_export: { type: boolean, description: "Default true. Off: GET /federation/stickers/{sha256} answers 403." }
       responses:
