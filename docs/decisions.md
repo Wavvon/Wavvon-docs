@@ -6,6 +6,38 @@ the top. This file holds the most recent entries; older ones are
 relocated verbatim to [decisions-archive.md](decisions-archive.md)
 so this file stays small enough to read whole.
 
+## A guardian invitation is a direct message
+
+**Decision** (2026-12-21): the invitation to be a recovery guardian, and the
+friend's answer, travel as **end-to-end direct messages** between the two
+identities. The DM plaintext gains an optional `guardian` object beside
+`content` ([wire-format.md](wire-format.md), "DM plaintext"): an
+`invitation` naming the inviter's identity id, then from the friend either
+an `acceptance` carrying the signed `GuardianAcceptance` or a `decline`. The
+inviter's app keeps "waiting for Anna to accept" in its encrypted prefs blob
+and puts the friend in the policy once a verified acceptance arrives. The
+`content` of each message is a readable sentence, so a client that does not
+know the field still shows what happened.
+
+**Alternatives.** New hub routes: the inviter posts an invitation to the
+friend's home hub, the friend's devices read a list there, and the acceptance
+goes back to the inviter's home hubs, the way an approval request travels
+([identity-recovery-flow.md](identity-recovery-flow.md) §3).
+
+**Tradeoff.** The hub routes would give a list the friend can reopen after
+dismissing a notification, at the cost of two tables, a federation forward, a
+socket event and a push on each side, and of one more place where a hub reads
+who guards whom before the policy exists. A DM already reaches every device of
+both people through their home hubs with a push, already sits in a history the
+friend can scroll back to, and is sealed. Both need home hubs on each side,
+which a friend needs anyway (no home hub, nobody vouches for you). An approval
+request stays on hub routes: it must reach a friend who may never have talked
+to the person recovering, from a device that holds no DM keys yet.
+
+**Outcome.** Wavvon-sdk-js#132: the SDKs carry the field (encode and decode, no
+policy of their own); the clients render the invitation with Accept and
+Decline and run the inviter's side.
+
 ## Identity control: a stable id, one master device, recovery by guardians
 
 **Decision** (2026-12-18, the user's direction): an identity is a **stable id**

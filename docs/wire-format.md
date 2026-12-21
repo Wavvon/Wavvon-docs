@@ -756,6 +756,25 @@ purpose, sender `device_id_c`): its `signing_bytes`, `signature`,
 `body_ciphertext` and `slot_key_ciphertexts` are in `wire-vectors.json`; the
 pairwise ratchet behind a slot is vector `dr_session_v3`.
 
+### DM plaintext
+
+What the v3 body seals: UTF-8 JSON. `content` (string) is always there;
+`attachments` (the descriptors the clients write) only when not empty;
+`guardian` only on a recovery guardian invitation or its answer (decisions.md,
+"A guardian invitation is a direct message"):
+
+```text
+{"type":"invitation","identity_id":"<inviter's id, 64 hex>"}
+{"type":"acceptance","acceptance":<GuardianAcceptance, as in "GuardianAcceptance and GuardianApproval">}
+{"type":"decline","identity_id":"<inviter's id>"}
+```
+
+A decoder keeps a `guardian` it recognises and drops one it does not, and
+reads the message as its `content` either way; nothing in the object is
+trusted until checked (an acceptance verifies on its own, and its
+`identity_id` must be the inviter's). Field order is free: the bytes are
+sealed, not signed.
+
 ---
 
 ### Voice sender-key wrap (voice-transport-v2)
