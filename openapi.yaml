@@ -1723,6 +1723,26 @@ components:
         page_url: { type: string, description: The page to open in a browser to run the ceremony. }
         rp_id: { type: string }
         expires_at: { type: integer, format: int64 }
+    RecoveryPasskeyLookupStart:
+      type: object
+      required: [lookup_id, page_url, rp_id, expires_at]
+      properties:
+        lookup_id: { type: string }
+        page_url: { type: string, description: The page to open in a browser to run the ceremony. }
+        rp_id: { type: string }
+        expires_at: { type: integer, format: int64 }
+    RecoveryPasskeyLookup:
+      type: object
+      required: [rp_id, challenge, expires_at, identity_ids]
+      properties:
+        rp_id: { type: string }
+        challenge: { type: string, description: "base64url, what navigator.credentials.get takes." }
+        expires_at: { type: integer, format: int64 }
+        identity_ids:
+          type: array
+          nullable: true
+          items: { type: string }
+          description: Null until the page has reported; then the identities whose passkey guardian here is that credential.
     RecoveryPasskeyOptions:
       type: object
       required: [rp_id, hub_pubkey, challenge, allow_credentials]
@@ -8009,6 +8029,88 @@ paths:
       tags: [Identity]
       responses:
         "200": { description: JavaScript, content: { text/javascript: { schema: { type: string } } } }
+
+  /recovery/passkey/lookups:
+    post:
+      operationId: startRecoveryPasskeyLookup
+      summary: Start finding an identity by its passkey
+      description: >-
+        For the recover screen (identity-recovery-flow.md §1): no session, since whoever recovers
+        has none. Open `page_url` in a browser; the hub's page runs a discoverable-credential
+        ceremony and reports it. Read the result with `GET` on the lookup. Capability
+        `recovery.passkey.lookup`.
+      security: []
+      tags: [Identity]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryPasskeyLookupStart' }
+        "429": { description: "Too many lookups from this address: the limit sign-in shares." }
+
+  /recovery/passkey/lookups/{token}:
+    get:
+      operationId: getRecoveryPasskeyLookup
+      summary: The lookup's ceremony options and, once run, what it found
+      description: >-
+        The token is the credential. `identity_ids` is null until the page has reported.
+      security: []
+      tags: [Identity]
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryPasskeyLookup' }
+        "404": { description: "No such lookup, or it expired." }
+    post:
+      operationId: finishRecoveryPasskeyLookup
+      summary: Report the passkey assertion
+      description: >-
+        The page reports the assertion over the lookup's challenge. Every identity that registered
+        this credential at this hub counts only when the assertion verifies under the public key it
+        registered. An assertion that names nobody answers an empty list and leaves the lookup open
+        (the browser may have offered the wrong passkey first); one that names an identity is kept,
+        and a later report is **409**.
+      security: []
+      tags: [Identity]
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [assertion]
+              properties:
+                assertion:
+                  type: object
+                  required: [credential_id_hex, authenticator_data_hex, client_data_json, signature_hex]
+                  properties:
+                    credential_id_hex: { type: string }
+                    authenticator_data_hex: { type: string }
+                    client_data_json: { type: string }
+                    signature_hex: { type: string }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryPasskeyLookup' }
+        "404": { description: "No such lookup, or it expired." }
+        "400": { description: The body is not JSON. }
+        "409": { description: The lookup already found its identities. }
+        "422": { description: The body is not an assertion. }
 
   /recovery/passkey/registrations/{token}:
     get:

@@ -17,8 +17,13 @@ they are connected and a cancel sent anywhere stops it.
    an identity". The home hub address comes from the user's memory or from the
    backup file; any of the user's home hubs will do. The identity is found by
    the backup file, the phrase (the hub looks the policy up by phrase public
-   key), a discoverable passkey (its user handle is the identity id), or a
-   recovery link a friend sends. The home hubs are the ones the user chose in
+   key), a discoverable passkey, or a recovery link a friend sends. The
+   passkey is found on the hub's own page, like its registration: the device
+   starts a lookup with no session (`POST /recovery/passkey/lookups`), the page
+   runs a ceremony with no credential list, and the hub answers the identities
+   that registered that credential there, each only if the assertion verifies
+   under the key it registered. A wrong passkey leaves the lookup open for
+   another try; starting one is rate-limited like a sign-in. The home hubs are the ones the user chose in
    the setup; nothing designates one automatically.
 2. **Open the request.** The device generates a controller key C', a subkey and
    a device DM key, and signs `RecoveryRequest {identity_id, request_id,
