@@ -124,6 +124,18 @@ the hub's routes. When the server repo adds or changes an endpoint, this file is
 part of that change — a spec that drifts from the implementation is worse than no
 spec.
 
+Two rules keep strict generated decoders working against every hub a client
+meets, not only the current one (Wavvon-docs#19):
+
+- A response field is `required` only if every published hub release that
+  serves the route sends it. Check the oldest tag (`git grep <field> v0.2.0`
+  in Wavvon-server), not only `develop`; name the release that added a field
+  in the schema's description when you leave it optional.
+- A response value a newer hub may extend (a kind, a state, a mode, a scheme)
+  is an open string: no `enum`, the known values and how to read an unknown
+  one in its `description`. Request enums stay closed: the hub refuses
+  anything else.
+
 ---
 
 ## Project invariants a document must not contradict

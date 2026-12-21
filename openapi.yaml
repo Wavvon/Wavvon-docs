@@ -738,13 +738,15 @@ components:
     HubInfo:
       type: object
       description: |
-        `GET /info`. Additive by rule: ignore fields you do not recognise.
+        `GET /info`. Additive by rule: ignore fields you do not recognise. A field is `required`
+        only if every published hub release sends it (v0.2.0 on): `capabilities` and `birthdays_enabled`
+        arrived in v0.5.0, `emoji_count` in v0.2.1, `lan_mode` in v0.3.0, `max_attachment_bytes` in
+        v0.6.0, so a client reads their absence as empty, false or unknown.
       required:
         - name
         - description
         - icon
         - version
-        - capabilities
         - public_key
         - min_security_level
         - invite_only
@@ -752,10 +754,6 @@ components:
         - self_tags
         - nsfw
         - badges
-        - emoji_count
-        - lan_mode
-        - birthdays_enabled
-        - max_attachment_bytes
       properties:
         name: { type: string }
         description: { type: string, nullable: true }
@@ -851,7 +849,7 @@ components:
                 description: True when a message subscription is hub-scope, so no channel list narrows it.
         invite_only: { type: boolean }
         min_security_level: { type: integer }
-        challenge_mode: { type: string, enum: ["off", click, puzzle, both] }
+        challenge_mode: { type: string, description: "Known values: `off`, `click`, `puzzle`, `both`. Open: a newer hub may add one; treat an unknown value as a challenge you cannot answer." }
         farm_url:
           type: string
           description: When present, send `/auth/*` here instead of to the hub. Omitted unless set.
@@ -946,24 +944,17 @@ components:
 
     MeInfo:
       type: object
+      description: |
+        `GET /me`. Required lists only what v0.2.0 already sent; the profile fields added since
+        (pronouns, status, activities, colours, cover, favourite hubs and the privacy switches,
+        birthday) are absent on an older hub, which a client reads as unset.
       required:
         - public_key
         - display_name
         - avatar
         - bio
-        - pronouns
-        - status_message
-        - activities
-        - accent_color
-        - cover
-        - favorite_hubs
-        - show_hubs
-        - findable_by_allies
-        - widget_hidden
         - approval_status
         - roles
-        - birthday
-        - name_color
       properties:
         public_key: { type: string }
         display_name: { type: string, nullable: true }
@@ -1127,8 +1118,7 @@ components:
       properties:
         status:
           type: string
-          enum: [lobby, member]
-          description: "`lobby` while the session is confined to the lobby and the level is unmet; `member` otherwise. It follows the session's scope: asking with the level met (or the floor lowered) releases a confined session, so a client never sees `member` while member routes still answer 403 `lobby_scope_confined`."
+          description: "`lobby` while the session is confined to the lobby and the level is unmet; `member` otherwise. It follows the session's scope: asking with the level met (or the floor lowered) releases a confined session, so a client never sees `member` while member routes still answer 403 `lobby_scope_confined`. Known values: `lobby`, `member`. A newer hub may add a value: read an unknown one as not yet a member."
         required_level: { type: integer }
         current_level: { type: integer }
         entered_at: { type: integer, format: int64, nullable: true }
@@ -1139,7 +1129,7 @@ components:
       required: [id, mode, prompt_svg, expires_at]
       properties:
         id: { type: string }
-        mode: { type: string, enum: [click, puzzle, both] }
+        mode: { type: string, description: "Known values: `click`, `puzzle`, `both`. A newer hub may add a value: read an unknown one as a challenge this client cannot answer." }
         prompt_svg: { type: string, nullable: true, description: "SVG puzzle image, present when mode includes puzzle" }
         expires_at: { type: integer, format: int64 }
 
@@ -1601,7 +1591,7 @@ components:
       required: [factor_id, kind]
       properties:
         factor_id: { type: string }
-        kind: { type: string, enum: [phrase, totp, passkey, friend, admin] }
+        kind: { type: string, description: "Known values: `phrase`, `totp`, `passkey`, `friend`, `admin`. A newer hub may add a value: read an unknown one as a factor this client cannot prove." }
         admin_hub: { type: string, nullable: true }
         public_data: { type: array, items: { type: string } }
 
@@ -1803,7 +1793,7 @@ components:
       properties:
         request: { $ref: '#/components/schemas/RecoveryRequest' }
         request_hash: { type: string }
-        state: { type: string, enum: [open, cancelled, void, completed, expired] }
+        state: { type: string, description: "Known values: `open`, `cancelled`, `void`, `completed`, `expired`. A newer hub may add a value: read an unknown one as not open." }
         locked: { type: boolean, description: "Every guardian is proven: nobody can cancel it any more." }
         threshold: { type: integer }
         factor_count: { type: integer }
@@ -2322,7 +2312,7 @@ components:
       description: "`claimed` carries `subkey_pubkey` and `device_label`; `complete` carries `cert`, `wrapped_blob_key_hex` and, when the enrolling device sent its history, `wrapped_history_key_hex` and `history_sha256`."
       required: [state]
       properties:
-        state: { type: string, enum: [pending, claimed, complete, expired] }
+        state: { type: string, description: "Known values: `pending`, `claimed`, `complete`, `expired`. A newer hub may add a value: read an unknown one as not complete." }
         subkey_pubkey: { type: string }
         device_label: { type: string }
         cert: { $ref: '#/components/schemas/SubkeyCert' }
@@ -3154,7 +3144,7 @@ components:
         How the membership ended. Present only for a former
         member, and only to a caller who may kick or ban.
       properties:
-        kind: { type: string, enum: [left, kicked, banned] }
+        kind: { type: string, description: "Known values: `left`, `kicked`, `banned`. A newer hub may add a value: read an unknown one as the member is gone." }
         at: { type: integer, format: int64 }
         by: { type: string, nullable: true }
         reason: { type: string, nullable: true, description: "The ban reason, while the ban stands" }
@@ -3340,11 +3330,12 @@ paths:
                   challenge: { type: string, description: "32 random bytes, lowercase hex (64 chars)" }
                   scheme:
                     type: string
-                    enum: [tagged-v2, tagged-v1]
                     description: >-
                       tagged-v2 from a current hub or farm: the answer must be
                       bound to the server's public key (wire-format.md), and
                       no other answer is accepted. tagged-v1 from an older one.
+
+                      Known values: `tagged-v2`, `tagged-v1`. A newer hub may add a value: read an unknown one as a scheme this client cannot sign (refuse, never send a raw signature).
 
   /auth/verify:
     post:
@@ -3435,13 +3426,13 @@ paths:
                     description: "Session token, 32 random bytes hex. Send as `Authorization: Bearer <token>` and as `/ws?token=`."
                   scope:
                     type: string
-                    enum: [member, lobby, alliance_voice, peer]
                     description: |
                       'lobby' means the user must complete PoW in /lobby before full access.
                       'alliance_voice' is a visitor from an allied hub, admitted to one shared
                       voice channel and confined to /info, the DH-key routes and /ws.
                       'peer' is a federating hub (sent `is_hub: true` and is not a member),
                       confined to the federation routes and refused at /ws.
+                      Known values: `member`, `lobby`, `alliance_voice`, `peer`. A newer hub may add a value: read an unknown one as a session this client does not know.
                   canonical_pubkey:
                     type: string
                     description: |
