@@ -26,6 +26,7 @@ self-hosted, for a reader who has not run one. Then read in this order:
 - [hosting.md](hosting.md) — **deployment methods**: Docker Compose + Caddy, Docker behind an existing proxy, bare binary + systemd, build from source; TLS, firewall/UDP, web-client serving, backups, upgrades per method
 - [hub-operations.md](hub-operations.md) — operator features: backup/restore, data retention, Prometheus `/metrics`, hub key rotation (built)
 - [hub-operator-guide.md](hub-operator-guide.md) — **operating** a running hub: config reference, ownership, bootstrap, backup/restore, upgrade path, hardening
+- [client-authors.md](client-authors.md) — for **third-party client authors**: how a client takes a hub's invite (`?invite=<full invite link>`, `wavvon://`), the "Open with..." list, what joining means
 - [packaging.md](packaging.md) — cross-platform packaging, code signing, auto-update, CI/CD, hub Docker image
 - [performance.md](performance.md) — load test plan for WS broadcast, search, voice relay; suspected ceilings and "good enough" thresholds (designed, not started)
 - [hub-scaling.md](hub-scaling.md) — how one hub scales from a handful of users toward a million, and what changes at each threshold (Tantivy search and PostgreSQL shipped; read replicas removed unbuilt)
