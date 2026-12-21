@@ -1426,7 +1426,7 @@ components:
 
     Embed:
       type: object
-      description: Every field is optional: an embed carries what its author gave it.
+      description: "Every field is optional: an embed carries what its author gave it."
       properties:
         title: { type: string }
         url: { type: string }
