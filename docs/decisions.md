@@ -6,6 +6,55 @@ the top. This file holds the most recent entries; older ones are
 relocated verbatim to [decisions-archive.md](decisions-archive.md)
 so this file stays small enough to read whole.
 
+## Every chat is the same chat
+
+**Decision** (2026-12-21, the user): a channel, an alliance shared channel and
+a direct message are all chats and offer the same features in the same
+composer: emoji, stickers, attachments, voice notes, polls and events. "Two
+hubs that want to organise a common event in an alliance channel must be able
+to." Where a feature lives on the hub (a poll, an event), it works through the
+alliance as it does in a channel; in a DM, which the hub cannot read, it is
+carried inside the end-to-end encrypted messages.
+
+**Alternatives:** a reduced composer in DMs and alliances (no polls or events
+there).
+
+**Tradeoff:** polls and events in a DM need their own encrypted form (the vote
+and the RSVP are messages too), and alliance polls and events cross hubs like
+alliance messages do.
+
+**Outcome:** one composer for every chat (Wavvon-clients#843).
+
+## Hub refusals carry a stable code
+
+**Decision** (2026-12-21, the user): every refusal a hub sends carries a
+stable machine-readable `code` next to its English `error` text. Clients
+translate by code, through language-pack keys named after the codes, and show
+the text only for a code they do not know.
+
+**Alternatives:** matching the English text (what the clients did for three
+refusals).
+
+**Tradeoff:** every route's refusals get a code, and the language packs get
+one key per code; a code, once published, is never renamed.
+
+**Outcome:** no refusal reaches a user in English when their language has it
+(Wavvon-server#633).
+
+## A recovery request counts toward the cap after its first proof
+
+**Decision** (2026-12-21, the user): the cap of 3 open recovery requests per
+identity counts only requests that have passed at least one guardian's proof.
+A request with no proof yet does not hold a place.
+
+**Alternatives:** a per-IP and per-identity rate limit; a proof of work.
+
+**Tradeoff:** unproven requests still need a cleanup of their own (they
+expire); but a stranger, who can never pass a proof, can no longer fill the
+cap, whatever their IPs or computing power.
+
+**Outcome:** junk requests cannot block a real recovery (Wavvon-server#665).
+
 ## Passkey recovery: found by the passkey, or by a typed identity id
 
 **Decision** (2026-12-21, the user): recovering with a passkey offers both
