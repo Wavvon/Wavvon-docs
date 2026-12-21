@@ -6,6 +6,24 @@ the top. This file holds the most recent entries; older ones are
 relocated verbatim to [decisions-archive.md](decisions-archive.md)
 so this file stays small enough to read whole.
 
+## A hub dropped from the home hubs forgets the recovery
+
+**Decision** (2026-12-21, the user): a hub removed from an identity's home hubs
+is no longer a recovery hub. As soon as it learns of the removal it deletes
+everything it holds for that identity's recovery, and it learns of it even if
+it was down: the hubs still listed owe it the new list until it takes it.
+
+**Alternatives:** a separate master-signed "withdraw" record; or leaving the
+old policy in place until the user reviews it.
+
+**Tradeoff:** the trigger is the home hub list the master already signs, so
+there is no new record type; a hub keeps its URL for the identity in the
+policy it holds, and one whose advertised URL changed while it had no policy
+is not recognised as dropped (it holds nothing then).
+
+**Outcome:** a removed hub cannot run a recovery under an older, weaker
+policy (Wavvon-clients#1039).
+
 ## A guardian invitation is a direct message
 
 **Decision** (2026-12-21): the invitation to be a recovery guardian, and the

@@ -106,6 +106,15 @@ recovery worker, waiting twice as long each time up to six hours, until that
 hub takes it, refuses it for good, or the request could no longer be open: a
 hub that was down when the master cancelled still learns of it.
 
+**A hub dropped from the home hubs forgets.** A home hub list that no longer
+names a hub, received by that hub, makes it delete everything it holds for the
+identity's recovery: policy, friend table, TOTP secret, passkeys, phrase keys,
+open requests with their proofs and vouches, and what it still owed others.
+From then on the old policy, which names it, is refused there. Every hub still
+listed hands the new list to each hub it drops through the same outbox, so a
+hub that was down when the master removed it forgets when it answers again;
+duplicates are refused as stale (`409`) and dropped.
+
 **The rule, extended.** "A hub may hold what you sign or encrypt, never what can
 reconstitute you" (decisions.md) gains a clause: **a hub may hold one of your
 factors, never a threshold of them.** Every home hub holds the TOTP secret, so
