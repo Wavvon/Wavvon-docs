@@ -598,6 +598,16 @@ session of the friend, and as a push. Fields: `friend_id`, `identity_id`,
 the running hub before it shows anything, then posts its approval to the
 proofs route there.
 
+#### `recovery_admin_decision_needed`
+A recovery request names this hub's admin as a guardian
+([identity-recovery-guardians.md](identity-recovery-guardians.md), "Admin") and
+waits for a decision. Sent, once per admin factor, to every open session of
+each member who holds `identity.recovery.approve` (the owner included), and as
+a push of kind `identity_recovery_admin`. Fields: `identity_id`, `request_id`,
+`request_hash`, `factor_id`, `device_label`, `opened_at`. A hint only: the
+decision is made at `GET /admin/identity-recovery` and
+`POST /admin/identity-recovery/{request_hash}/decision`.
+
 #### `webhook_disabled`
 An outgoing webhook was auto-disabled after too many consecutive delivery
 failures ([outgoing-webhooks.md](outgoing-webhooks.md)). Hub-wide; the admin
