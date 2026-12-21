@@ -1426,6 +1426,7 @@ components:
 
     Embed:
       type: object
+      description: Every field is optional: an embed carries what its author gave it.
       properties:
         title: { type: string }
         url: { type: string }
@@ -1759,14 +1760,16 @@ components:
         request: { allOf: [{ $ref: '#/components/schemas/RecoveryRequestView' }], nullable: true }
     RecoveryTotpStatus:
       type: object
+      required: [factor_id, state, shared_with_every_home_hub, holders, every_home_hub_holds_secret]
       properties:
         factor_id: { type: string }
-        state: { type: string, enum: [pending, active] }
+        state: { type: string, description: "Known values: `pending`, `active`. A newer hub may add a value: read an unknown one as not active." }
         shared_with_every_home_hub: { type: boolean }
         holders: { type: array, items: { type: string } }
         every_home_hub_holds_secret: { type: boolean }
     RecoveryTotpEnrolment:
       type: object
+      required: [factor_id, secret_base32, otpauth_uri, shared_with_every_home_hub, home_hubs]
       properties:
         factor_id: { type: string }
         secret_base32: { type: string, description: Shown once. }
