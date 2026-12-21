@@ -90,8 +90,12 @@ choice is the same everywhere and no fork is shown; the losing device is told
 to start again. The same rule settles a recovery racing a transfer; a transfer
 that reaches the running hub first simply voids the request.
 
-**Limits.** At most 3 open requests per identity across all home hubs; a
-request expires 14 days after its wait has ended (answered 2026-12-18).
+**Limits.** At most 3 open requests per identity that have passed at least
+one proof: a request with no proof yet holds no place, so a stranger cannot
+fill the cap, and its first proof is refused while 3 proven ones are open
+(decided 2026-12-21). Opening a request costs what a sign-in costs (the
+per-IP limiter). A request expires 14 days after its wait has ended
+(answered 2026-12-18).
 
 ## 2. What the hub stores
 
