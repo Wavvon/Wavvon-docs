@@ -92,9 +92,12 @@ that reaches the running hub first simply voids the request.
 
 **Limits.** At most 3 open requests per identity that have passed at least
 one proof: a request with no proof yet holds no place, so a stranger cannot
-fill the cap, and its first proof is refused while 3 proven ones are open
-(decided 2026-12-21). Opening a request costs what a sign-in costs (the
-per-IP limiter). A request expires 14 days after its wait has ended
+fill the cap, and its first proof is refused (409, a definitive answer, not
+429) while 3 proven ones are open (decided 2026-12-21). Opening a request
+costs what a sign-in costs (the per-IP limiter), and so does posting one to
+a home hub's federation route, which anyone can do by naming another home
+hub as the running hub. A request with no proof still notifies the owner:
+someone is trying to take the identity (the user, 2026-12-21). A request expires 14 days after its wait has ended
 (answered 2026-12-18).
 
 ## 2. What the hub stores

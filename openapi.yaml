@@ -7547,9 +7547,9 @@ paths:
         controller key. The hub announces the request to the other home hubs before it starts its
         clock. **404** without a policy, **409** when the request was made against another head,
         policy or home hub list, **400** for a bad signature, a clock more than ten minutes off, a
-        controller key the identity already used, or `running_hub` not this hub, **429** when three
-        requests that passed a proof are open, or from the per-IP limiter (unproven requests hold no
-        place). A cancel that arrived first makes the request `cancelled` from the start.
+        controller key the identity already used, or `running_hub` not this hub, **409** when three
+        requests that passed a proof are open (unproven requests hold no place), **429** from the
+        per-IP limiter. A cancel that arrived first makes the request `cancelled` from the start.
       security: []
       tags: [Identity]
       parameters:
@@ -7571,8 +7571,8 @@ paths:
         "400": { description: Bad request body. }
         "403": { description: This hub is not a home hub in the policy. }
         "404": { description: No policy. }
-        "409": { description: "Another head, policy or home hub list, or the request id is taken." }
-        "429": { description: Three requests are already open. }
+        "409": { description: "Another head, policy or home hub list, or the request id is taken; or three requests that passed a proof are already open." }
+        "429": { description: The per-IP limiter. }
 
   /identity/{pubkey}/recovery/requests/{request_id}:
     get:
@@ -7635,8 +7635,7 @@ paths:
               schema: { $ref: '#/components/schemas/RecoveryRequestView' }
         "400": { description: The proof does not verify. }
         "404": { description: No such request. }
-        "409": { description: The request is not open. }
-        "429": { description: "This is the request's first proof and three proven requests are already open." }
+        "409": { description: "The request is not open, or this is its first proof and three proven requests are already open." }
 
   /identity/{pubkey}/recovery/cancel:
     post:
@@ -7695,8 +7694,8 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/RecoveryRequestView' }
-        "409": { description: "Another head, policy or home hub list." }
-        "429": { description: Three requests are already open. }
+        "409": { description: "Another head, policy or home hub list; or three requests that passed a proof are already open." }
+        "429": { description: The per-IP limiter. }
 
   /federation/recovery/{pubkey}/request/{request_id}/proof:
     post:
