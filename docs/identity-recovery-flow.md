@@ -1,8 +1,8 @@
 # Identity recovery: the flow, what hubs store, friends
 
-> **Status (2026-12-18): decided, the user's direction (decisions.md, "Identity
-> control: a stable id, one master device, recovery by guardians"); not
-> built.** Companion to [identity-recovery-guardians.md](identity-recovery-guardians.md),
+> **Status (2026-12-21): decided, the user's direction (decisions.md, "Identity
+> control: a stable id, one master device, recovery by guardians"); built in
+> the hub, the clients' last pieces landing.** Companion to [identity-recovery-guardians.md](identity-recovery-guardians.md),
 > which holds the rules, the five guardian kinds, the policy and the
 > single-hub refusal. The model is in [identity-control.md](identity-control.md).
 
@@ -100,7 +100,11 @@ master writes the policy and the friend table to every home hub, as for every
 personal record ([home-hub.md](home-hub.md)); the TOTP secret is copied hub to
 hub ([identity-recovery-guardians.md](identity-recovery-guardians.md) §2);
 requests, proofs, cancels and locks are
-forwarded hub to hub as above.
+forwarded hub to hub as above. A proof or cancel a home hub could not hand over
+waits in `recovery_outbox`, one row per target hub, and is sent again by the
+recovery worker, waiting twice as long each time up to six hours, until that
+hub takes it, refuses it for good, or the request could no longer be open: a
+hub that was down when the master cancelled still learns of it.
 
 **The rule, extended.** "A hub may hold what you sign or encrypt, never what can
 reconstitute you" (decisions.md) gains a clause: **a hub may hold one of your
