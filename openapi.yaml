@@ -916,6 +916,13 @@ components:
         timezone: { type: string, description: Omitted unless set. }
         birthdays_enabled: { type: boolean }
         max_attachment_bytes: { type: integer, format: int64 }
+        max_upload_bytes:
+          type: integer
+          format: int64
+          description: >-
+            The most one upload to a channel may carry (banners excepted). A file past it is
+            refused while it is still uploading, which a browser may report as an aborted
+            connection, so a client checks it first. Absent from older hubs.
         stream_limits: { $ref: "#/components/schemas/StreamLimits" }
 
     StreamLimits:
