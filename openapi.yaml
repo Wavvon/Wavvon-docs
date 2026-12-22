@@ -9220,6 +9220,7 @@ paths:
               required: [creator_pubkey, question, options]
               properties:
                 creator_pubkey: { type: string, description: The remote user the calling hub asserts }
+                creator_label: { type: string, description: "The remote user as the calling hub names them, e.g. [alice via hub-b]; heads the card posted here. At most 120 characters are kept." }
                 question: { type: string }
                 options: { type: array, items: { $ref: '#/components/schemas/PollOption' } }
                 ends_at: { type: integer, format: int64, nullable: true }
@@ -9278,6 +9279,7 @@ paths:
               required: [creator_pubkey, title, starts_at]
               properties:
                 creator_pubkey: { type: string, description: The remote user the calling hub asserts }
+                creator_label: { type: string, description: "The remote user as the calling hub names them, e.g. [alice via hub-b]; heads the card posted here. At most 120 characters are kept." }
                 title: { type: string }
                 description: { type: string, nullable: true }
                 starts_at: { type: integer, format: int64 }
