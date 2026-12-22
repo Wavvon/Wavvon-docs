@@ -6586,6 +6586,52 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Message' }
 
+  /alliances/{alliance_id}/channels/{channel_id}/stickers:
+    post:
+      operationId: ensureAllianceChannelSticker
+      summary: Make the hub that owns a shared channel hold a sticker
+      description: >-
+        The alliance counterpart of `POST /channels/{channel_id}/stickers`, with the same body.
+        In a channel this hub owns, it is that route with the caller's permissions there (a peer
+        relaying for a member: the visitor's, from the share and the vouched roles). In a channel
+        another member hub owns, this hub checks `messages.send` and the caller's mutes, then
+        relays the call to the owning hub, which fetches the sticker from its origin; the answer's
+        `url` is rewritten to `/alliances/{alliance_id}/stickers/{sha256}`. Then send the
+        alliance message with `sticker_id`. Capability `alliance.stickers` (Wavvon-server#719),
+        on both hubs.
+      tags: [Alliances]
+      parameters:
+        - { name: alliance_id, in: path, required: true, schema: { type: string } }
+        - { name: channel_id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [sha256, origin_hub_url]
+              properties:
+                sha256: { type: string }
+                origin_hub_url: { type: string }
+                name: { type: string, description: "Cut to 32 characters by the hub." }
+      responses:
+        "200":
+          description: Already held by the owning hub
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Sticker' }
+        "201":
+          description: Held now (always 201 through a relay)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Sticker' }
+        "400": { description: "Invalid hash or origin URL" }
+        "403": { description: "Lacks `messages.send` or `stickers.external`, `sticker_blocked`, or `sticker_removed`" }
+        "404": { description: "Not in the alliance, or no member hub owns the channel" }
+        "413": { description: "The origin's file is over `stickers_max_file_bytes`" }
+        "429": { description: "Over the shared fetch rate limit" }
+        "502": { description: "The owning hub or the origin is unavailable" }
+
   /alliances/{alliance_id}/channels/{channel_id}/attachments:
     post:
       operationId: uploadAllianceChannelFile
@@ -10577,6 +10623,27 @@ paths:
           description: File bytes
         "404":
           description: Unknown alliance, or no member hub holds it
+        "410":
+          description: A tombstone on the holding hub
+
+  /alliances/{alliance_id}/stickers/{sha256}:
+    get:
+      operationId: getAllianceSticker
+      summary: A sticker of an allied hub, through this hub
+      description: >-
+        What an allied message's rewritten sticker `url` points at: this hub fetches
+        `/stickers/{sha256}` from the member hub that holds it and streams it, storing nothing,
+        as `/alliances/{alliance_id}/uploads/{id}` does for files. Public.
+      security: []
+      tags: [Alliances]
+      parameters:
+        - { name: alliance_id, in: path, required: true, schema: { type: string } }
+        - { name: sha256, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Image bytes
+        "404":
+          description: Unknown alliance, a malformed hash, or no member hub holds it
         "410":
           description: A tombstone on the holding hub
 

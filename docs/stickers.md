@@ -167,7 +167,8 @@ and alliance-forwarded sends, so all the checks sit there:
 - the sticker exists and is not tombstoned;
 - a copy needs `stickers.external`;
 - `last_used_at` is bumped;
-- the alliance path refuses `sticker_id` in v1.
+- in an alliance channel, the owning hub runs these checks with the
+  visitor's permissions.
 
 Responses and the WebSocket broadcast carry `sticker {id, name, url, sha256,
 width, height, origin_hub_url, origin_hub_name, state}`. `openapi.yaml` gains every route.
@@ -225,11 +226,21 @@ exist at all (decisions.md, "Stickers: a personal collection"). *An ordinary
 inline attachment*: it shows the image, but it loses the origin, and with it
 saving.
 
-## 8. Deferred and open
+## 8. Stickers in an alliance channel
+
+The hub that owns a shared channel holds the sticker, as it holds the
+message. A member of another hub asks their own hub
+(`POST /alliances/{id}/channels/{ch}/stickers`), which relays the call to the
+owning hub; that hub fetches the sticker from its origin like any copy, and the
+message relayed after it carries its `sticker_id`. Readers on the member's
+hub fetch the bytes through it (`GET /alliances/{id}/stickers/{sha256}`), as
+they do allied attachments, so nobody's client contacts a hub they did not
+choose. Capability `alliance.stickers`, on both hubs.
+
+## 9. Deferred and open
 
 Deferred:
 
-- **Alliance channels**, which need the image proxied too.
 - The perceptual hint, saving a whole pack, and pack share links.
 
 Origin verification is settled by §3: the origin is the hub the bytes were
