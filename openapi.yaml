@@ -10930,6 +10930,47 @@ paths:
         "429": { description: "Over the shared fetch rate limit" }
         "502": { description: "The origin is unavailable, no longer serves it, has export off, or sent bytes that do not hash to the request or are not a canonical sticker" }
 
+  /stickers/hold:
+    post:
+      operationId: holdSticker
+      summary: Make this hub hold another hub's sticker for a saved collection
+      description: >-
+        `POST /channels/{channel_id}/stickers` without a channel: the same fetch,
+        checks and answers, on the caller's hub-wide permissions. A client reads
+        a saved sticker's image from the active hub unless its user joined the
+        origin, so it asks this hub to hold one saved from elsewhere (an alliance
+        channel, a DM). Nothing pins the copy: it ages out like any orphan, and
+        the client asks again when the image is missing. Capability
+        `stickers.hold` (Wavvon-clients#1092).
+      tags: [Stickers]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [sha256, origin_hub_url]
+              properties:
+                sha256: { type: string }
+                origin_hub_url: { type: string }
+                name: { type: string, description: "Cut to 32 characters by the hub." }
+      responses:
+        "200":
+          description: Already here
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Sticker' }
+        "201":
+          description: Fetched from the origin
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Sticker' }
+        "400": { description: "Invalid hash or origin URL" }
+        "403": { description: "Lacks `messages.send` or `stickers.external`, `sticker_blocked`, or `sticker_removed`" }
+        "413": { description: "The origin's file is over `stickers_max_file_bytes`" }
+        "429": { description: "Over the shared fetch rate limit" }
+        "502": { description: "The origin is unavailable or sent bytes that do not hash to the request" }
+
   /admin/stickers:
     get:
       operationId: listStoredStickers

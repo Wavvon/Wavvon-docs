@@ -241,6 +241,14 @@ Every sticker a visitor picks from their own hub's packs is external to the
 owning hub, so the share's base role "Alleati" holds `stickers.external` by
 default, as @everyone does at home; the owning hub may revoke it.
 
+A sticker saved from an alliance channel or a DM usually comes from a hub
+the reader never joined, and a client reads a saved sticker's image from the
+active hub in that case (it never contacts a hub its user did not choose).
+So the client asks the active hub to hold it (`POST /stickers/hold`, the
+channel route's fetch and rules on hub-wide permissions, capability
+`stickers.hold`) when it saves one and again whenever the image is missing,
+since nothing pins such a copy against the orphan sweep.
+
 ## 9. Deferred and open
 
 Deferred:
