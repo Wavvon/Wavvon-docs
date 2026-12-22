@@ -187,6 +187,16 @@ that list — it just happens to also hold devices, prefs, etc.
 4. If every home hub is unreachable, the sender's hub queues in its
    outbox (existing behavior in `dm_worker.rs`) and retries.
 
+**One conversation, one id, on every hub (2026-12-22, Wavvon-server#695).**
+The mirror copies messages, so a conversation nobody had written in yet
+existed only on the home hub that created it, and after a failover the
+client made a second one with the same person. A 1:1 conversation's id is
+now derived from its pair: a UUID v5 of the two keys in sorted order. Every
+hub, and either member, arrives at the same id, so recreating it on another
+home hub gives back the same conversation. A derived id names its two
+members, so a federated DM that would open a conversation under a v5 id of a
+different pair is refused; random ids made by older hubs stay accepted.
+
 The mirror-forward step reuses `FederationClient::post_federated_dm` with a
 `mirror=true` flag (persisted as `dm_outbox.mirror`) so receiving hubs distinguish "I'm an inbox copy"
 from "I'm the original recipient." A peer hub that sees a duplicate
