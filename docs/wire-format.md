@@ -775,6 +775,29 @@ trusted until checked (an acceptance verifies on its own, and its
 `identity_id` must be the inviter's). Field order is free: the bytes are
 sealed, not signed.
 
+A poll and an event ride the same way (decisions.md, "Every chat is the
+same chat"): the hub cannot read a DM, so the poll, each vote, the event
+and each answer are messages of the conversation. `poll` and `event` are
+optional objects beside `content`, which still reads as a sentence for a
+client that does not know them:
+
+```text
+"poll":  {"type":"poll","id":"<1-64 chars>","question":"…","options":[{"id":"<1-64>","text":"…"}, …],"max_choices":1,"ends_at":<unix s, optional>}
+"poll":  {"type":"vote","poll_id":"<id>","option_ids":["<id>", …]}
+"event": {"type":"event","id":"<1-64 chars>","title":"…","starts_at":<unix s>,"description":"…","ends_at":<unix s>,"location":"…"}
+"event": {"type":"rsvp","event_id":"<id>","status":"going"|"maybe"|"not_going"}
+```
+
+A poll has at least two options with distinct ids and `max_choices` of at
+least 1; an event's `description`, `ends_at` and `location` are optional. A
+decoder drops an object that does not have this shape (and reads the
+message as its `content`). The tally is the reader's: in one conversation, a
+vote counts when its poll is there, its option ids are the poll's and
+number at most `max_choices`, and it was sent before `ends_at`; a person's
+latest vote (by `created_at`, then message id) replaces their earlier ones,
+and an empty `option_ids` takes it back. An answer to an event counts the
+same way. Who voted is the envelope's sender, which the signature proves.
+
 ---
 
 ### Voice sender-key wrap (voice-transport-v2)
