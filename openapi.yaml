@@ -1709,7 +1709,7 @@ components:
         rp_id: { type: string }
         credential_id_hex: { type: string }
         alg: { type: integer, description: "COSE algorithm: -7 (ES256), -8 (EdDSA) or -257 (RS256)." }
-        public_key_hex: { type: string, description: SubjectPublicKeyInfo DER, hex. }
+        public_key_hex: { type: string, description: "SubjectPublicKeyInfo DER, hex." }
     RecoveryPasskeyHere:
       type: object
       required: [credential, datum]
@@ -9172,7 +9172,7 @@ paths:
               schema:
                 type: array
                 items: { $ref: '#/components/schemas/PollListItem' }
-        "403": { description: alliance_read_not_granted, or a missing permission }
+        "403": { description: "alliance_read_not_granted, or a missing permission" }
         "404": { description: Alliance channel not found }
     post:
       operationId: createAllianceChannelPoll
@@ -9253,7 +9253,7 @@ paths:
               schema:
                 type: array
                 items: { $ref: '#/components/schemas/EventDetail' }
-        "403": { description: alliance_read_not_granted, or a missing permission }
+        "403": { description: "alliance_read_not_granted, or a missing permission" }
         "404": { description: Alliance channel not found }
     post:
       operationId: createAllianceChannelEvent
