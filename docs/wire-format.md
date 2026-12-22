@@ -798,6 +798,25 @@ latest vote (by `created_at`, then message id) replaces their earlier ones,
 and an empty `option_ids` takes it back. An answer to an event counts the
 same way. Who voted is the envelope's sender, which the signature proves.
 
+A sticker rides the same way, with its bytes: a reader of a DM may share no
+hub with the sticker's origin, and the hub cannot read the message to fetch
+it ([stickers.md](stickers.md), "Stickers in a DM"). `sticker` is an
+optional object beside `content`:
+
+```text
+"sticker": {"name":"…","mime":"image/webp","data_b64":"<standard base64>","sha256":"<64 lowercase hex>","origin_hub_url":"https://…","origin_hub_name":"…"}
+```
+
+`sha256` is the hash of the decoded `data_b64`, and `mime` starts with
+`image/`. A decoder drops an object that lacks a field, whose
+`origin_hub_url` is not `https://` or `http://`, or whose `data_b64`
+decodes to more than 4 MiB (the highest `stickers_max_file_bytes` a hub
+allows). A reader that finds the hash does not match the
+bytes shows the message as its `content`. `origin_hub_url` and
+`origin_hub_name` are what "Save to my collection" stores, so a reader can
+later send the sticker on a hub through that hub's usual fetch from the
+origin.
+
 ---
 
 ### Voice sender-key wrap (voice-transport-v2)

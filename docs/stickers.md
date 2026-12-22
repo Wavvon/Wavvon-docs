@@ -208,12 +208,28 @@ desktop erases the collection.
   our stickers" (`stickers_export`) and "Allow stickers from other hubs"
   (`stickers.external` on everyone).
 
-## 7. Deferred and open
+## 7. Stickers in a DM
+
+A DM is sealed, so its hub cannot fetch a sticker for it, and its reader may
+share no hub with the sticker's origin. The sender's client therefore reads
+the sticker's bytes from a hub that shows it and seals them into the message,
+with the hash and the origin (wire-format.md, "DM plaintext"). The reader's
+client checks the hash and shows it at the sticker size, "from <origin hub
+name>", with *Save to my collection*. Nothing about it reaches a hub in the
+clear. The 4 MiB bound is the largest sticker any hub accepts.
+
+**Alternatives.** *A reference to the origin's copy*: no bytes in the
+message, but every reader would fetch from a hub they never chose, and the
+sticker would vanish when that hub went down, which is the reason chat copies
+exist at all (decisions.md, "Stickers: a personal collection"). *An ordinary
+inline attachment*: it shows the image, but it loses the origin, and with it
+saving.
+
+## 8. Deferred and open
 
 Deferred:
 
 - **Alliance channels**, which need the image proxied too.
-- **DMs**, where a sticker would be an end-to-end encrypted attachment.
 - The perceptual hint, saving a whole pack, and pack share links.
 
 Origin verification is settled by §3: the origin is the hub the bytes were
