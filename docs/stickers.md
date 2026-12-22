@@ -237,6 +237,10 @@ hub fetch the bytes through it (`GET /alliances/{id}/stickers/{sha256}`), as
 they do allied attachments, so nobody's client contacts a hub they did not
 choose. Capability `alliance.stickers`, on both hubs.
 
+Every sticker a visitor picks from their own hub's packs is external to the
+owning hub, so the share's base role "Alleati" holds `stickers.external` by
+default, as @everyone does at home; the owning hub may revoke it.
+
 ## 9. Deferred and open
 
 Deferred:

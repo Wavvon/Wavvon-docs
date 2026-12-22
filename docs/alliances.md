@@ -575,7 +575,9 @@ post), `messages.send` (a reply or reaction, as at home) and `messages.read`
 on "Alleati" and dropped the columns. A newly shared channel is given
 `messages.read`, `messages.send` and `voice.join` for "Alleati" once, which is
 what the old defaults allowed, and a channel that already has alliance
-permissions keeps them. An audit entry by a visitor records the hub they came
+permissions keeps them. `events.create` (step 60) and `stickers.external`
+(step 61, so a visitor can send their own hub's stickers) joined those
+defaults later, each granted wherever a share already allowed `messages.send`. An audit entry by a visitor records the hub they came
 from (`origin_hub_pubkey`). Capability: `alliance.roles`.
 
 A read the roles do not allow is refused by the owning hub with **403
