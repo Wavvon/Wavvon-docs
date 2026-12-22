@@ -6577,6 +6577,11 @@ paths:
               properties:
                 content: { type: string }
                 attachment_ids: { type: array, items: { type: string } }
+                sticker_id:
+                  type: string
+                  description: >-
+                    A sticker the owning hub holds, from
+                    `POST /alliances/{alliance_id}/channels/{channel_id}/stickers` (`alliance.stickers`).
                 reply_to: { type: string }
                 game: { $ref: '#/components/schemas/GameLaunchCard' }
       responses:
