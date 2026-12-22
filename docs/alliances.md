@@ -412,7 +412,10 @@ so a late sweep cannot extend a visit.
 `hub/src/auth/middleware.rs` already carries `member` / `lobby`;
 `alliance_voice` is a third value. It is an **allowlist** because a
 denylist grows a hole every time a route is added. Reachable: `GET
-/info` (capabilities, which name `voice.webrtc`) and the WS. A visitor's
+/info` (capabilities, which name `voice.webrtc`), `POST /ws/ticket` (a browser
+opens its socket with a one-time ticket rather than the token in the URL;
+the ticket stands for the same token and the socket confines it the same
+way) and the WS. A visitor's
 E2E key needs no route: its device record rides inside `voice_join`.
 Everything else → `403 alliance_voice_scope`.
 
