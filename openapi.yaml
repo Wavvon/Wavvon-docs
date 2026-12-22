@@ -1522,6 +1522,13 @@ components:
         thumbnail_url: { type: string }
 
 
+    PollOptions:
+      description: "A poll's options as a list. A hub before 0.13 sends the same list JSON-encoded as a string; read both (Wavvon-server#718)."
+      oneOf:
+        - type: array
+          items: { $ref: '#/components/schemas/PollOption' }
+        - type: string
+
     PollOption:
       type: object
       required: [id, text]
@@ -2445,12 +2452,7 @@ components:
         channel_id: { type: string }
         creator_pubkey: { type: string }
         question: { type: string }
-        options:
-          description: "The options as a list. A hub before 0.13 sends the same list JSON-encoded as a string; read both (Wavvon-server#718)."
-          oneOf:
-            - type: array
-              items: { $ref: '#/components/schemas/PollOption' }
-            - type: string
+        options: { $ref: '#/components/schemas/PollOptions' }
         ends_at: { type: integer, format: int64, nullable: true }
         max_choices: { type: integer, format: int64 }
         created_at: { type: integer, format: int64 }
@@ -2976,12 +2978,7 @@ components:
         channel_id: { type: string }
         creator_pubkey: { type: string }
         question: { type: string }
-        options:
-          description: "The options as a list. A hub before 0.13 sends the same list JSON-encoded as a string; read both (Wavvon-server#718)."
-          oneOf:
-            - type: array
-              items: { $ref: '#/components/schemas/PollOption' }
-            - type: string
+        options: { $ref: '#/components/schemas/PollOptions' }
         ends_at: { type: integer, format: int64, nullable: true }
         max_choices: { type: integer, format: int64 }
         created_at: { type: integer, format: int64 }
