@@ -41,6 +41,18 @@ one key per code; a code, once published, is never renamed.
 **Outcome:** no refusal reaches a user in English when their language has it
 (Wavvon-server#633).
 
+**How it is carried** (2026-12-22): in two response headers,
+`x-wavvon-error-code` and `x-wavvon-error-args` (the values that filled the
+template's holes, an ASCII-escaped JSON array), never in the body. The body
+stays the English text it always was, so no client or SDK broke, and the
+code did not need ~900 refusal sites rewritten: the hub's response layer
+matches the text against a registry of templates
+(Wavvon-server: `crates/hub/refusal-codes.json`), and a test that reads the
+source fails on a refusal with no entry. Rewording a refusal edits its
+template and keeps its code. A body in another field would have meant a JSON
+shape every client parses differently; a code inside the text would have
+shown up on screen.
+
 ## A recovery request counts toward the cap after its first proof
 
 **Decision** (2026-12-21, the user): the cap of 3 open recovery requests per

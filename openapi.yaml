@@ -7,6 +7,22 @@ info:
     protocol contract — implement a client in any language against
     this spec without reading Rust source.
 
+    ## Refusals
+
+    A refused request answers 4xx (or 502/503) with English text, or JSON
+    whose `error` is the text or a code. On a hub advertising the capability
+    `errors.codes`, the response also carries:
+
+    - `x-wavvon-error-code`: a fixed code naming the refusal. Codes are
+      never renamed; translate by code and show the text for a code you do
+      not know.
+    - `x-wavvon-error-args`: when the refusal names values (a channel name,
+      a limit), a JSON array of strings, in the order they appear in the
+      English text, escaped to ASCII.
+
+    Browsers may read both headers (`access-control-expose-headers`). A
+    refusal built from another error's own text carries no code.
+
     ## Authentication
 
     All endpoints (except `/health`, `/info`, `/auth/*`, `/join/:code`)
