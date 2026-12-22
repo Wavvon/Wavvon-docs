@@ -9036,6 +9036,291 @@ paths:
   # `X-Wavvon-Alliance-Member` names the user; a relayed forum read answers
   # `me` on reactions for that key rather than for the calling hub.
 
+  /alliances/{alliance_id}/channels/{channel_id}/polls:
+    get:
+      operationId: listAllianceChannelPolls
+      summary: List the polls of an alliance-shared channel
+      description: >-
+        Hub capability `alliance.polls`. For a partner's channel the caller's hub
+        reads them from the owning hub with the caller vouched for, so `voted`
+        is the caller's own. Needs `messages.read` for the visitor on the channel.
+      tags: [Alliances, Polls]
+      parameters:
+        - { name: alliance_id, in: path, required: true, schema: { type: string } }
+        - { name: channel_id, in: path, required: true, schema: { type: string } }
+        - { name: cursor, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, format: int64 } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/PollListItem' }
+        "403": { description: alliance_read_not_granted, or a missing permission }
+        "404": { description: Alliance channel not found }
+    post:
+      operationId: createAllianceChannelPoll
+      summary: Create a poll in an alliance-shared channel
+      description: >-
+        Hub capability `alliance.polls`. For a partner's channel, needs
+        `messages.send` for the visitor on that channel; the owning hub keeps the
+        poll with the caller as its creator and posts its card under the
+        relaying hub.
+      tags: [Alliances, Polls]
+      parameters:
+        - { name: alliance_id, in: path, required: true, schema: { type: string } }
+        - { name: channel_id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [question, options]
+              properties:
+                question: { type: string }
+                options: { type: array, items: { $ref: '#/components/schemas/PollOption' } }
+                ends_at: { type: integer, format: int64, nullable: true }
+                max_choices: { type: integer, format: int64, default: 1 }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Poll' }
+        "403": { description: A missing permission }
+        "404": { description: Alliance channel not found }
+
+  /alliances/{alliance_id}/channels/{channel_id}/polls/{poll_id}/vote:
+    post:
+      operationId: voteAllianceChannelPoll
+      summary: Vote in a poll of an alliance-shared channel
+      description: Hub capability `alliance.polls`. Replaces the caller's earlier vote.
+      tags: [Alliances, Polls]
+      parameters:
+        - { name: alliance_id, in: path, required: true, schema: { type: string } }
+        - { name: channel_id, in: path, required: true, schema: { type: string } }
+        - { name: poll_id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [option_ids]
+              properties:
+                option_ids: { type: array, items: { type: string } }
+      responses:
+        "204": { description: Vote recorded }
+        "404": { description: Poll not found }
+        "410": { description: Poll has ended }
+
+  /alliances/{alliance_id}/channels/{channel_id}/events:
+    get:
+      operationId: listAllianceChannelEvents
+      summary: List the events of an alliance-shared channel
+      description: >-
+        Hub capability `alliance.events`. Events anchored on the channel or
+        propagating to it from an ancestor; `my_rsvp` is the caller's own.
+        Needs `messages.read` for the visitor on the channel.
+      tags: [Alliances, Events]
+      parameters:
+        - { name: alliance_id, in: path, required: true, schema: { type: string } }
+        - { name: channel_id, in: path, required: true, schema: { type: string } }
+        - { name: upcoming, in: query, schema: { type: boolean } }
+        - { name: limit, in: query, schema: { type: integer, format: int64, default: 20, maximum: 100 } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/EventDetail' }
+        "403": { description: alliance_read_not_granted, or a missing permission }
+        "404": { description: Alliance channel not found }
+    post:
+      operationId: createAllianceChannelEvent
+      summary: Create an event in an alliance-shared channel
+      description: >-
+        Hub capability `alliance.events`. For a partner's channel, needs
+        `events.create` for the visitor on that channel. The event is anchored
+        on the path's channel and stays there: `hub_wide` and
+        `propagate_to_children` are ignored.
+      tags: [Alliances, Events]
+      parameters:
+        - { name: alliance_id, in: path, required: true, schema: { type: string } }
+        - { name: channel_id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title, starts_at]
+              properties:
+                title: { type: string }
+                description: { type: string, nullable: true }
+                starts_at: { type: integer, format: int64, description: Unix timestamp }
+                ends_at: { type: integer, format: int64, nullable: true }
+                location: { type: string, nullable: true }
+                reminder_minutes: { type: integer, format: int64, nullable: true }
+                slots: { type: array, items: { $ref: '#/components/schemas/CreateSlotRequest' } }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Event' }
+        "403": { description: A missing permission }
+        "404": { description: Alliance channel not found }
+
+  /alliances/{alliance_id}/channels/{channel_id}/events/{event_id}/rsvp:
+    post:
+      operationId: rsvpAllianceChannelEvent
+      summary: RSVP to an event of an alliance-shared channel
+      description: Hub capability `alliance.events`. Upserts the caller's answer.
+      tags: [Alliances, Events]
+      parameters:
+        - { name: alliance_id, in: path, required: true, schema: { type: string } }
+        - { name: channel_id, in: path, required: true, schema: { type: string } }
+        - { name: event_id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { type: string, enum: [going, maybe, not_going] }
+                slot_id: { type: string }
+      responses:
+        "204": { description: No content }
+        "404": { description: Event not found }
+        "409": { description: The slot is full }
+
+  /federation/polls/channels/{channel_id}:
+    post:
+      operationId: createFederationPoll
+      summary: A peer hub creates a poll in a shared channel for its member
+      description: Requires `messages.send` for the visitor on the channel.
+      security: []
+      tags: [Federation, Polls]
+      parameters:
+        - { name: channel_id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [creator_pubkey, question, options]
+              properties:
+                creator_pubkey: { type: string, description: The remote user the calling hub asserts }
+                question: { type: string }
+                options: { type: array, items: { $ref: '#/components/schemas/PollOption' } }
+                ends_at: { type: integer, format: int64, nullable: true }
+                max_choices: { type: integer, format: int64, default: 1 }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Poll' }
+        "400": { description: author_pubkey_required }
+        "403": { description: "channel_not_shared_with_caller, or a missing permission" }
+        "429": { description: Per-peer federated write rate limit }
+
+  /federation/polls/{poll_id}/vote:
+    post:
+      operationId: voteFederationPoll
+      summary: A peer hub's member votes in a poll of a shared channel
+      description: Requires `messages.read` for the visitor on the poll's channel.
+      security: []
+      tags: [Federation, Polls]
+      parameters:
+        - { name: poll_id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [voter_pubkey, option_ids]
+              properties:
+                voter_pubkey: { type: string, description: The remote user the calling hub asserts }
+                option_ids: { type: array, items: { type: string } }
+      responses:
+        "204": { description: Vote recorded }
+        "404": { description: Poll not found }
+        "429": { description: Per-peer federated write rate limit }
+
+  /federation/events/channels/{channel_id}:
+    post:
+      operationId: createFederationEvent
+      summary: A peer hub creates an event in a shared channel for its member
+      description: >-
+        Requires `events.create` for the visitor on the channel. The event stays
+        in the channel; its cards go out under the calling hub.
+      security: []
+      tags: [Federation, Events]
+      parameters:
+        - { name: channel_id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [creator_pubkey, title, starts_at]
+              properties:
+                creator_pubkey: { type: string, description: The remote user the calling hub asserts }
+                title: { type: string }
+                description: { type: string, nullable: true }
+                starts_at: { type: integer, format: int64 }
+                ends_at: { type: integer, format: int64, nullable: true }
+                location: { type: string, nullable: true }
+                reminder_minutes: { type: integer, format: int64, nullable: true }
+                slots: { type: array, items: { $ref: '#/components/schemas/CreateSlotRequest' } }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Event' }
+        "400": { description: author_pubkey_required }
+        "403": { description: "channel_not_shared_with_caller, or a missing permission" }
+        "429": { description: Per-peer federated write rate limit }
+
+  /federation/events/{event_id}/rsvp:
+    post:
+      operationId: rsvpFederationEvent
+      summary: A peer hub's member answers an event of a shared channel
+      description: Requires `messages.read` for the visitor on the event's channel.
+      security: []
+      tags: [Federation, Events]
+      parameters:
+        - { name: event_id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [voter_pubkey, status]
+              properties:
+                voter_pubkey: { type: string, description: The remote user the calling hub asserts }
+                status: { type: string, enum: [going, maybe, not_going] }
+                slot_id: { type: string }
+      responses:
+        "204": { description: No content }
+        "404": { description: Event not found }
+        "409": { description: The slot is full }
+        "429": { description: Per-peer federated write rate limit }
+
   /federation/forum/channels/{channel_id}/posts:
     post:
       operationId: createFederationForumChannelPost
