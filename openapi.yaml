@@ -2051,6 +2051,9 @@ components:
         channel_type: { type: string, description: "`text`, `voice`, `forum`, `banner` or `spawner`." }
         parent_id: { type: string, nullable: true }
         is_category: { type: boolean }
+        unreachable:
+          type: boolean
+          description: "True when the owning hub did not answer: the entry is the last list it gave, and the channel cannot be used until it answers again (a relayed call for it answers 502 `alliance_owner_unreachable`). Absent means false; hubs before 0.13 never send it (Wavvon-server#729)."
 
     HeldBadge:
       type: object
