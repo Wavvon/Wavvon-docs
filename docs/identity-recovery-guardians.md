@@ -88,7 +88,7 @@ hub, matching the `HomeHubList`; any of them may vouch), `factors`
 `[{factor_id, kind, admin_hub?, public_data}]` (a passkey's `public_data` is
 one credential per hub), `issued_at`. Changing the home hub list re-signs the
 policy too. A hub refuses a policy with fewer than 2 factors, K outside
-`2..=factors`, a wait under 86 400 seconds, or one that fails the single-hub
+`2..=factors`, a wait under 86 400 seconds or over 90 days, or one that fails the single-hub
 check of §4.
 
 **The control chain carries the policy** (2026-12-23). A policy counts only when

@@ -44,7 +44,8 @@ they are connected and a cancel sent anywhere stops it.
    shows the request and who can cancel it.
 4. **Proofs**, all at the running hub. The phrase is typed on the recovering
    device and signs there; it never leaves it. The TOTP code goes to the running
-   hub, which holds the secret like every home hub. The passkey ceremony runs on
+   hub, which holds the secret like every home hub, signed by the new controller
+   key, so nobody else can use up its five tries. The passkey ceremony runs on
    the running hub's page, with the credential registered there. Friends are
    asked (§3). An admin factor is decided at its own hub, which signs the
    attestation and sends it to the running hub. The running hub forwards every
@@ -92,8 +93,9 @@ choice is the same everywhere and no fork is shown; the losing device is told
 to start again. Between a recovery and a transfer the recovery wins, whatever
 their hashes and however long the transfer's branch grew.
 
-**Limits.** At most 3 open requests per identity that have passed at least
-one proof: a request with no proof yet holds no place, so a stranger cannot
+**Limits.** At most 3 open requests per policy and starting record that have
+passed at least one proof, so requests under another policy never take the
+place of these: a request with no proof yet holds no place, so a stranger cannot
 fill the cap, and its first proof is refused (409, a definitive answer, not
 429) while 3 proven ones are open (decided 2026-12-21). Opening a request
 costs what a sign-in costs (the per-IP limiter), and so does posting one to
@@ -169,16 +171,26 @@ factors it holds. The same happens when the membership ends (leave, kick, ban).
 - `GET /identity/{id}/recovery/earlier` lists the policies a recovery can still
   start from, with the control sequence each extends and when it ends. The
   phrase lookup finds them too.
-- A recovery from there must prove **every** guardian of that policy, not K. It
-  is therefore locked as soon as it is complete, and nobody can cancel it.
+- A recovery from there must prove **every** guardian of that policy, not K, and
+  the controller key made since cannot cancel it, before or after the last proof.
+  The master's devices are told of it all the same.
 - A request opened before the change goes on under the same terms. One opened
   within the 30 days runs to its own end even if they pass meanwhile.
 - When it completes, its record extends the earlier one and wins over what came
   after ([identity-control.md](identity-control.md) §6). The hub puts back the
   policy, the friends and the home hub list the recovery carries, and ends the
-  sessions of the branch that lost.
+  sessions of the branch that lost. A hub where the membership has ended takes
+  the chain only: it does not become a home hub again.
 - A recovery closes the way back at the record it extended: a second one from
   the same record would only race it by hash.
+
+A recovery that proves every guardian is also taken by a home hub that had
+already recorded a cancel for it: the last proof and the cancel may have reached
+different hubs first, and the outcome must be the same on all of them.
+
+The way back starts at a record that carries the guardians. A controller key
+lost **before** any guardians were saved has no recovery to fall back on: two
+transfers from one record stay an identity conflict.
 
 Someone who still has the master device and changed the guardians on purpose
 loses nothing: whoever holds every one of the old guardians could already
