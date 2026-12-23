@@ -47,6 +47,8 @@ promoted to columns (`Wavvon-discovery: src/lib/signed-listing.ts`,
     "mini_app": true
   },
   "listed_at": 0,
+  // only for a controlled identity: its control chain, genesis first
+  "control": [ /* ControlRecord, … */ ],
   "signature": "…"
 }
 ```
@@ -65,8 +67,18 @@ promoted to columns (`Wavvon-discovery: src/lib/signed-listing.ts`,
 - **`app`** is present only when there is something to say: an identity
   running a program can advertise its commands the way `GET /apps` does on a
   hub. Absent for most people.
-- The signature covers the document, verified against `pubkey` on submit —
-  identical to how a client listing proves authorship today.
+- The signature covers the document. Without `control` it is verified
+  against `pubkey`, identical to how a client listing proves authorship.
+  With `control`, `pubkey` is the identity id: the directory verifies the
+  chain from genesis against that id and the signature against the
+  controller key at its head (identity-control.md). It keeps the longest
+  chain it has seen per id and refuses a listing or a delete under a shorter
+  one, so a controller key a transfer or a recovery retired cannot publish
+  again ([decisions.md](decisions.md), "A directory listing of a controlled
+  identity carries its chain"). A delete signs the same message with the
+  same key; it may carry a newer chain in `x-wavvon-control`
+  (base64url of the JSON array) when the controller changed since the
+  listing.
 
 ## 2. Consent is the act of publishing
 
@@ -169,10 +181,10 @@ identity's home hub designation, and `description` empty.
 - **Consent first.** Turning it on shows the three things of §2 before
   anything is sent; only then does the form open, and only "Publish"
   submits.
-- **Signed with the master key.** The listing names the master pubkey, so
-  only the device holding the recovery phrase can publish it; on a paired
-  device, or with no home hub to route invites to, the switch is disabled
-  with the reason.
+- **Signed with the controller key.** The listing names the identity id and
+  carries the control chain, so only the master device, which holds the
+  controller key, can publish it; on a paired device, or with no home hub to
+  route invites to, the switch is disabled with the reason.
 - **Built by the SDKs.** `publishListing` / `unpublishListing` in the JS SDK
   and `directory` in the Rust one build the exact bytes, the delete message
   and the base64url signature, held to the same vectors. Web signs in the

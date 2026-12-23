@@ -6,6 +6,32 @@ the top. This file holds the most recent entries; older ones are
 relocated verbatim to [decisions-archive.md](decisions-archive.md)
 so this file stays small enough to read whole.
 
+## A directory listing of a controlled identity carries its chain
+
+**Decision** (2026-12-23, Wavvon-sdk-js#133): a listing names the identity
+id, carries the identity's control chain in `control`, and is signed by the
+controller key at the head of that chain. The directory verifies the chain
+from genesis and keeps the longest one it has seen for that id: a listing or
+delete whose chain is shorter is refused, so a controller key that a transfer
+or a recovery retired cannot publish again. A listing without `control` is a
+plain key's (a program's seed), signed by the key it names, as before.
+
+**Alternatives.** Signing with a device subkey and carrying its cert, so any
+paired device could publish: the directory cannot see a revocation (they live
+on the home hubs), so a stolen device would keep publishing after it was
+unlinked. Fetching the chain from `contact.home_hub`: a program with an
+`endpoint` has no hub to ask, and the directory would fetch on every submit
+from a URL the publisher chose.
+
+**Tradeoff.** Only the master device publishes, as the clients already said.
+A directory that never saw the newer chain still takes an old controller's
+listing once; the next listing from the real controller replaces it, since a
+longer chain wins.
+
+**Outcome.** Wavvon-discovery verifies with `verifyControlChain` from
+`@wavvon/sdk`; both SDKs sign this way for an identity with a chain, and the
+clients turn "Findable in the directory" back on for the master device.
+
 ## Friend requests travel between home hubs
 
 **Decision** (2026-12-23, the user): a friend request follows the same path as
