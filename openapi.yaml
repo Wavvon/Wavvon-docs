@@ -4935,8 +4935,9 @@ paths:
         Stored here as pending and queued to the home hubs of both people
         (`POST /federation/friends`): the recipient sees it on their own home
         hubs. Asking someone whose request to you is pending accepts it. When
-        this hub holds no home hub list for the person and `hub_url` gives
-        none either, the request stays on this hub. Hubs before 0.13 record a
+        this hub holds no home hub list for the person and no `hub_url` is
+        given, the request stays on this hub. Asking again refreshes the
+        stored `hub_url` and name. Hubs before 0.13 record a
         request with a `hub_url` as accepted at once, on the sender's side
         only (Wavvon-server#733).
       tags: [Friends]
@@ -4954,6 +4955,8 @@ paths:
       responses:
         "201":
           description: Created
+        "422":
+          description: "`friend_home_hubs_unknown`: a `hub_url` was given and neither this hub nor that one holds the person's home hub list, so nothing could carry the request. Nothing is stored."
 
   /friends/pending:
     get:

@@ -64,7 +64,15 @@ from the `friend_outbox` until the other hub answers, the way a DM travels
 (decisions.md, "Friend requests travel between home hubs").
 
 - The asker's hub finds the other person's home hubs in the list it holds, or
-  reads their signed list from `hub_url`, a hub where they were met.
+  reads their signed list from `hub_url`, a hub where they were met. When a
+  `hub_url` is given and that hub holds no list for them either, the request
+  is refused (`friend_home_hubs_unknown`) rather than reported sent: nothing
+  would carry it. A hub that is neither person's home hub cannot answer that
+  today, for DMs too.
+- An acceptance carries the accepting person's name and comes from one of
+  their home hubs, which the requester's side keeps as their `hub_url`: a
+  later removal starts from there, not from where they were first met.
+  Asking again refreshes `hub_url` and the name.
 - A receiving hub applies the operation only when it holds the home hub list
   of one of the two people, and only from a hub on the acting person's signed
   list that answers `/info` with the key it authenticated with.
