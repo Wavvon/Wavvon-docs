@@ -1037,6 +1037,12 @@ components:
         id: { type: string }
         conv_type: { type: string }
         members: { type: array, items: { type: string } }
+        member_names:
+          type: object
+          additionalProperties: { type: string }
+          description: >-
+            Name of each member this hub knows one for, by key: their name here, else
+            the one their own hub delivered with a message. Absent on older hubs.
         created_at: { type: integer, format: int64 }
         last_activity_at: { type: integer, format: int64 }
 
@@ -8879,6 +8885,11 @@ paths:
                 conversation_id: { type: string }
                 conv_type: { type: string }
                 sender: { type: string }
+                sender_name:
+                  type: string
+                  description: >-
+                    The sender's name on the sending hub, shown where the sender has none on
+                    the receiving one. A claim of the sending hub, not signed by the sender.
                 members: { type: array, items: { type: string } }
                 content: { type: string }
                 attachments: { type: array, items: { $ref: '#/components/schemas/Attachment' } }

@@ -197,6 +197,13 @@ home hub gives back the same conversation. A derived id names its two
 members, so a federated DM that would open a conversation under a v5 id of a
 different pair is refused; random ids made by older hubs stay accepted.
 
+**The first message announces the conversation, with a name
+(Wavvon-server#736).** A delivery that creates the conversation is announced to
+the recipient's open connections like one created here. It carries the sender's
+name on the sending hub, which the receiving hub keeps with the conversation
+and shows until the sender has a name of their own there. It never becomes a
+profile on the receiving hub, and it is that hub's claim, not signed.
+
 The mirror-forward step reuses `FederationClient::post_federated_dm` with a
 `mirror=true` flag (persisted as `dm_outbox.mirror`) so receiving hubs distinguish "I'm an inbox copy"
 from "I'm the original recipient." A peer hub that sees a duplicate

@@ -49,9 +49,14 @@ from a URL the publisher chose.
 
 **Tradeoff.** Only the master device publishes, as the clients already said.
 A directory that never saw the newer chain still takes an old controller's
-listing once, and it then holds the listing: the real controller's chain is a
-fork the directory refuses unless it is a winning recovery. Recovery is the
-way back from a stolen controller key anyway.
+listing once. **Superseded in part (Wavvon-discovery#51):** it no longer keeps
+the place. When a second transfer off the same record arrives, the directory
+keeps both chains as the proof and lists neither, the rule clients already
+follow (identity-control.md §6). The cost is that a retired controller can take
+a listing down; showing nobody was preferred to showing the wrong person. Only
+a recovery forking at that same record, with the lower hash, ends it. A
+recovery built on the owner's own branch does not, and that is the only kind
+the clients make today, so in practice the way back is a new identity.
 
 **Outcome.** Wavvon-discovery verifies with `verifyControlChain` from
 `@wavvon/sdk`; both SDKs sign this way for an identity with a chain, and the
