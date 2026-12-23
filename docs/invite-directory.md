@@ -79,9 +79,9 @@ promoted to columns (`Wavvon-discovery: src/lib/signed-listing.ts`,
   conflict: the directory takes the listing out and refuses both branches
   with 409 until a chain wins over both ([decisions.md](decisions.md), "A
   directory listing of a controlled identity carries its chain"). A delete signs the same message with the
-  same key; it may carry a newer chain in `x-wavvon-control`
-  (base64url of the JSON array) when the controller changed since the
-  listing.
+  same key; its body may carry a newer chain (`{"control": [...]}`) when the
+  controller changed since the listing. The chain, at most 256 records, does
+  not count toward the 32 KB a listing may take.
 
 ## 2. Consent is the act of publishing
 
