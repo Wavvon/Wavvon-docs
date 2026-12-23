@@ -174,7 +174,8 @@ factors it holds. The same happens when the membership ends (leave, kick, ban).
 - A recovery from there must prove **every** guardian of that policy, not K, and
   the controller key made since cannot cancel it, before or after the last proof.
   The master's devices are told of it all the same.
-- A request opened before the change goes on under the same terms. One opened
+- A request opened before the change goes on under the same terms, and keeps
+  them even if the earlier settings are saved again. One opened
   within the 30 days runs to its own end even if they pass meanwhile.
 - When it completes, its record extends the earlier one and wins over what came
   after ([identity-control.md](identity-control.md) §6). The hub puts back the

@@ -8446,7 +8446,7 @@ paths:
       description: >-
         Unauthenticated on purpose: a client publishes the same designation to
         every hub in the list it just signed, and holds a session with at most
-        one of them. The signature is what makes it safe — you can only write
+        one of them. The list has at most 16 hubs. The signature is what makes it safe — you can only write
         your own designation, one row per identity, and only forward (`sequence`
         must exceed the stored one). It is verified against the control chain this
         hub holds (**409** when it holds none). A hub never lists itself: every
