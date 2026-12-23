@@ -23,8 +23,10 @@ signing in, as it already was on their home hubs, so whoever knows their id
 and one of their hubs can see where they are reached. Being listed to allied
 hubs ("Findable by allied hubs") is a different thing and stays a choice.
 
-**Outcome:** Wavvon-clients#1108, for Wavvon-server#735. The hub needed no
-change: it already verified the list and used it for DMs and friend requests.
+**Outcome:** Wavvon-clients#1108, for Wavvon-server#735. The hub already
+verified the list and used it for friend requests. For DMs it asked for it only
+when it already knew the person, so a first message to someone met on another
+hub was lost or unreadable until Wavvon-server#738.
 
 ## A directory listing of a controlled identity carries its chain
 

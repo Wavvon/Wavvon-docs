@@ -204,6 +204,17 @@ name on the sending hub, which the receiving hub keeps with the conversation
 and shows until the sender has a name of their own there. It never becomes a
 profile on the receiving hub, and it is that hub's claim, not signed.
 
+**A person met on another hub (Wavvon-server#738).** The sender's home hub may
+never have seen them, so the client says which hub they were met on
+(`member_hubs`) and the home hub asks that one for their signed list, as friend
+requests do. It delivers to the hubs on the list; with no list, or with that
+hub down, to the hub where they met, which mirrors the message to their home
+hubs once it knows them. A mirror passes on the address where the sender is
+reached, so the hub that gets it can find their keys and answer. A message for
+someone who is not a member here and has no known hub is refused with 422, not
+stored as sent; opening the conversation again from a shared hub fills in the
+missing address.
+
 The mirror-forward step reuses `FederationClient::post_federated_dm` with a
 `mirror=true` flag (persisted as `dm_outbox.mirror`) so receiving hubs distinguish "I'm an inbox copy"
 from "I'm the original recipient." A peer hub that sees a duplicate
