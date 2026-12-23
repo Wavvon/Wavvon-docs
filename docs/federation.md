@@ -70,7 +70,9 @@ from the `friend_outbox` until the other hub answers, the way a DM travels
   them, the request
   is refused (`friend_home_hubs_unknown`) rather than reported sent: nothing
   would carry it. A hub that is neither person's home hub cannot answer that
-  today, for DMs too.
+  today, for DMs too. Since Wavvon-clients#1108 a client hands its list to
+  every hub it connects to, so this is left to people whose client has not
+  connected there since, or who chose no home hub.
 - An acceptance carries the accepting person's name and comes from one of
   their home hubs, which the requester's side keeps as their `hub_url`: a
   later removal starts from there, not from where they were first met.

@@ -339,9 +339,10 @@ Devices and friends learn about a new `HomeHubList` through:
   finds an outdated list, the destination hub returns
   `410 Gone, latest_designation: {...}` so the friend's hub
   refreshes.
-- **Community hubs**: the user's client updates each community hub's
-  record of "this user's home hubs" via an authenticated request on
-  next connect.
+- **Community hubs**: on every connect, and after the list changes, the
+  user's client hands the signed list to each hub they are on that holds an
+  older one or none (`shareHomeHubs` on web, `share_home_hubs` on
+  desktop). With no home hub chosen, only the profile is sent.
 - **Fallback list in subkey certs**: each cert can carry a small set
   of "designation-of-last-resort" hubs the user has authorized to
   hold the latest designation. Used only when the active list is

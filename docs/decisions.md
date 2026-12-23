@@ -6,6 +6,26 @@ the top. This file holds the most recent entries; older ones are
 relocated verbatim to [decisions-archive.md](decisions-archive.md)
 so this file stays small enough to read whole.
 
+## Entering a hub says who you are and how to reach you
+
+**Decision** (2026-12-23, the user): "when a user enters a hub they say: this
+is who I am, and this is how you can contact me". Who is the profile, how is
+the signed home hub list. Someone with no home hub yet sends the profile
+alone; as soon as they choose one, every hub they are on is updated.
+
+**Alternatives:** asking for consent per hub before the list is sent (a DM or
+a friend request from a hub where nobody consented has nowhere to go, which
+is the problem); the hub asking the person's other hubs (it does not know
+which they are).
+
+**Tradeoff:** the list is readable on every hub the person is on without
+signing in, as it already was on their home hubs, so whoever knows their id
+and one of their hubs can see where they are reached. Being listed to allied
+hubs ("Findable by allied hubs") is a different thing and stays a choice.
+
+**Outcome:** Wavvon-clients#1108, for Wavvon-server#735. The hub needed no
+change: it already verified the list and used it for DMs and friend requests.
+
 ## A directory listing of a controlled identity carries its chain
 
 **Decision** (2026-12-23, Wavvon-sdk-js#133): a listing names the identity
