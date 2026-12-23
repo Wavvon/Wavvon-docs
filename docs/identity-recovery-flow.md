@@ -93,6 +93,12 @@ choice is the same everywhere and no fork is shown; the losing device is told
 to start again. Between a recovery and a transfer the recovery wins, whatever
 their hashes and however long the transfer's branch grew.
 
+**Starting over on the same device.** A recovering device that starts again,
+with the guardians from before a change for example, signs the new request with
+the same controller key. Every hub then keeps only the newest open request of
+that key and voids the older ones, so one device never shows as several
+recoveries. A request that already proved every guardian stays.
+
 **Limits.** At most 3 open requests per policy and starting record that have
 passed at least one proof, so requests under another policy never take the
 place of these; requests from before a change (§4) are not counted at all: a request with no proof yet holds no place, so a stranger cannot
