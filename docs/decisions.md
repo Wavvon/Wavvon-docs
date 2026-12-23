@@ -6,6 +6,37 @@ the top. This file holds the most recent entries; older ones are
 relocated verbatim to [decisions-archive.md](decisions-archive.md)
 so this file stays small enough to read whole.
 
+## Friend requests travel between home hubs
+
+**Decision** (2026-12-23, the user): a friend request follows the same path as
+a DM. "We set home hubs to receive users' DMs so they are delivered when they
+come back online: why shouldn't requests follow this flow?" The hub a person
+asks from stores the request and queues it, in an outbox retried until the
+other hub answers, to the home hubs of the person asked and to the asker's own
+other home hubs; an acceptance and a removal travel the same way, so both
+people's home hubs hold the same list. A receiving hub applies an operation
+only when it holds the home hub list of one of the two people, and only from a
+hub that is on the acting person's controller-signed home hub list and answers
+`/info` with the key the call was authenticated with.
+
+**Alternatives:** a request signed by the person's device, verified by every
+hub it reaches (a new wire format across the identity crate, both client
+mirrors and the SDKs); keeping requests on one hub and having the recipient's
+client poll the sender's hub (needs the client to know it, and reads stop when
+that hub is down).
+
+**Tradeoff:** a person's own home hubs are trusted to speak for them, as they
+already are for DMs in the clear and for recovery. A dishonest home hub can
+invent a request or an acceptance for someone who chose it, which yields a
+friend-list entry and nothing more: a friend becomes a recovery guardian only
+through their own signed acceptance. A person whose home hubs are unknown
+(no list held here, none readable from the hub given as a hint) is asked on
+this hub only, as before.
+
+**Outcome:** `POST /federation/friends` and the `friend_outbox`
+(Wavvon-server#733, Wavvon-clients#1059). A request with a `hub_url` is no
+longer recorded accepted on the sender's side alone.
+
 ## Every chat is the same chat
 
 **Decision** (2026-12-21, the user): a channel, an alliance shared channel and

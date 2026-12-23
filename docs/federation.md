@@ -57,20 +57,25 @@ reusing `messages::load_reactions` (made `pub(crate)` for this).
 
 ## Cross-hub friends
 
-Friends are kept locally per hub but can point at users on other hubs.
-The `friends` table has optional `hub_url` and cached `display_name`
-columns. When you add a friend with a `hub_url`, the friendship is
-created already-accepted (no federated request flow exists yet, so
-leaving them pending forever would be misleading) and DMs to them
-route through the existing federated DM outbox using the stored URL.
+Friends are personal-axis state kept on each person's home hubs. A request,
+an acceptance and a removal are applied on the hub the person used and queued
+to the home hubs of both people through `POST /federation/friends`, retried
+from the `friend_outbox` until the other hub answers, the way a DM travels
+(decisions.md, "Friend requests travel between home hubs").
 
-Code: `Wavvon-server: crates/hub/src/routes/friends.rs`. Schema in
-`crates/hub/src/db/migrations.rs`.
+- The asker's hub finds the other person's home hubs in the list it holds, or
+  reads their signed list from `hub_url`, a hub where they were met.
+- A receiving hub applies the operation only when it holds the home hub list
+  of one of the two people, and only from a hub on the acting person's signed
+  list that answers `/info` with the key it authenticated with.
+- A row is (requester, target). The requester's side caches the target's name
+  and `hub_url`; the target's side caches `requester_name` and
+  `requester_hub_url`, the home hub the request came from.
+- Nothing is sent when neither home hub list is known: the request waits on
+  this hub, which still serves two people who share it.
 
-**v1 limitation**: cross-hub adds are one-sided. Bob doesn't get a
-notification when Alice adds him; he has to add her back manually if
-he wants the friendship to be mutual on his side. A federated
-friend-request notification flow is a future addition.
+Code: `Wavvon-server: crates/hub/src/routes/friends.rs`,
+`crates/hub/src/friend_worker.rs`.
 
 ## Alliance push invites
 

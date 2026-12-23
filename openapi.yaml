@@ -2244,7 +2244,7 @@ components:
       properties:
         public_key: { type: string }
         display_name: { type: string, nullable: true }
-        hub_url: { type: string, nullable: true }
+        hub_url: { type: string, nullable: true, description: "Where the person can be reached, when known: for a request received from another hub, the home hub it came from." }
         since: { type: integer, format: int64 }
 
     HomeHubList:
@@ -4931,6 +4931,14 @@ paths:
     post:
       operationId: createFriend
       summary: Send a friend request
+      description: >-
+        Stored here as pending and queued to the home hubs of both people
+        (`POST /federation/friends`): the recipient sees it on their own home
+        hubs. Asking someone whose request to you is pending accepts it. When
+        this hub holds no home hub list for the person and `hub_url` gives
+        none either, the request stays on this hub. Hubs before 0.13 record a
+        request with a `hub_url` as accepted at once, on the sender's side
+        only (Wavvon-server#733).
       tags: [Friends]
       requestBody:
         required: true
@@ -4941,7 +4949,7 @@ paths:
               required: [target_public_key]
               properties:
                 target_public_key: { type: string }
-                hub_url: { type: string, description: Required for federated (cross-hub) friends }
+                hub_url: { type: string, description: "A hub where the person was met: their home hub list is read from it when this hub does not hold it, and it is kept as their address." }
                 display_name: { type: string }
       responses:
         "201":
@@ -8881,6 +8889,43 @@ paths:
         "200":
           description: OK
 
+
+  /federation/friends:
+    post:
+      operationId: createFederationFriendOp
+      summary: Receive a friend operation from a peer hub
+      description: >-
+        Called hub-to-hub with a peer token. `kind` is `request` (the
+        requester asked the target), `accept` (the target accepted) or
+        `remove` (the requester removed the friendship). Applied only when
+        this hub holds the home hub list of one of the two people (404
+        otherwise), and only when `actor_hub_url` is on the acting person's
+        signed home hub list and is the calling hub (403 otherwise; 502 when
+        that hub cannot be reached to check). The sending hub queues it until
+        it gets an answer (Wavvon-server#733).
+      tags: [Federation]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [kind, requester, target, actor_hub_url, created_at]
+              properties:
+                kind: { type: string, enum: [request, accept, remove] }
+                requester: { type: string }
+                target: { type: string }
+                actor_hub_url: { type: string }
+                requester_name: { type: string, nullable: true }
+                target_name: { type: string, nullable: true }
+                created_at: { type: integer, format: int64 }
+      responses:
+        "200":
+          description: OK
+        "403":
+          description: The calling hub is not a home hub of the person acting.
+        "404":
+          description: This hub is not a home hub of either person.
 
   /federation/device-seen/{master}:
     get:

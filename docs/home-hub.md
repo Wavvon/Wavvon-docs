@@ -269,8 +269,9 @@ friends. With a home hub list, the canonical friend list moves there:
 - Add/remove/accept happen against the home hub list (write-to-all).
 - Each entry is master-signed.
 - Cross-hub friend requests route through home hub lists: Alice's
-  home hubs ask Bob's home hubs on Alice's behalf, signed by their
-  respective masters.
+  home hubs ask Bob's home hubs on Alice's behalf. This part shipped
+  without per-entry signatures: a hub on the person's signed home hub
+  list speaks for them ([federation.md](federation.md#cross-hub-friends)).
 
 This is **v3-or-later** — out of scope for the multi-device launch.
 The current per-hub friend implementation keeps working until then.
