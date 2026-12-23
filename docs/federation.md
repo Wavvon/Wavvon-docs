@@ -64,8 +64,10 @@ from the `friend_outbox` until the other hub answers, the way a DM travels
 (decisions.md, "Friend requests travel between home hubs").
 
 - The asker's hub finds the other person's home hubs in the list it holds, or
-  reads their signed list from `hub_url`, a hub where they were met. When a
-  `hub_url` is given and that hub holds no list for them either, the request
+  reads their signed list from `hub_url`, a hub where they were met, or else
+  from one of the asker's own other home hubs, which holds it when the two
+  share it. When a `hub_url` is given and none of these holds a list for
+  them, the request
   is refused (`friend_home_hubs_unknown`) rather than reported sent: nothing
   would carry it. A hub that is neither person's home hub cannot answer that
   today, for DMs too.
