@@ -71,10 +71,11 @@ promoted to columns (`Wavvon-discovery: src/lib/signed-listing.ts`,
   against `pubkey`, identical to how a client listing proves authorship.
   With `control`, `pubkey` is the identity id: the directory verifies the
   chain from genesis against that id and the signature against the
-  controller key at its head (identity-control.md). It keeps the longest
-  chain it has seen per id and refuses a listing or a delete under a shorter
-  one, so a controller key a transfer or a recovery retired cannot publish
-  again ([decisions.md](decisions.md), "A directory listing of a controlled
+  controller key at its head (identity-control.md). It keeps the chain it
+  has seen per id and takes a listing or a delete only under that chain or
+  one that follows on from it (`compareChains`: an extension, or a recovery
+  that wins a fork), so a controller key a transfer or a recovery retired
+  cannot publish again, forked branch or not ([decisions.md](decisions.md), "A directory listing of a controlled
   identity carries its chain"). A delete signs the same message with the
   same key; it may carry a newer chain in `x-wavvon-control`
   (base64url of the JSON array) when the controller changed since the

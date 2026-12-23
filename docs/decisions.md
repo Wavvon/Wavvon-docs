@@ -11,9 +11,13 @@ so this file stays small enough to read whole.
 **Decision** (2026-12-23, Wavvon-sdk-js#133): a listing names the identity
 id, carries the identity's control chain in `control`, and is signed by the
 controller key at the head of that chain. The directory verifies the chain
-from genesis and keeps the longest one it has seen for that id: a listing or
-delete whose chain is shorter is refused, so a controller key that a transfer
-or a recovery retired cannot publish again. A listing without `control` is a
+from genesis and keeps the one it has seen for that id. A listing or delete
+is taken only under the same chain or one that follows on from it by the
+clients' own rule (`compareChains`, identity-control.md §6): an extension,
+or a recovery that wins a fork. A shorter chain, a losing branch or a second
+transfer off a record the held chain already continues is refused, so a
+controller key that a transfer or a recovery retired cannot publish again,
+not even by forking a branch of its own. A listing without `control` is a
 plain key's (a program's seed), signed by the key it names, as before.
 
 **Alternatives.** Signing with a device subkey and carrying its cert, so any
@@ -25,8 +29,9 @@ from a URL the publisher chose.
 
 **Tradeoff.** Only the master device publishes, as the clients already said.
 A directory that never saw the newer chain still takes an old controller's
-listing once; the next listing from the real controller replaces it, since a
-longer chain wins.
+listing once, and it then holds the listing: the real controller's chain is a
+fork the directory refuses unless it is a winning recovery. Recovery is the
+way back from a stolen controller key anyway.
 
 **Outcome.** Wavvon-discovery verifies with `verifyControlChain` from
 `@wavvon/sdk`; both SDKs sign this way for an identity with a chain, and the
