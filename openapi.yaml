@@ -1037,6 +1037,12 @@ components:
         id: { type: string }
         conv_type: { type: string }
         members: { type: array, items: { type: string } }
+        member_names:
+          type: object
+          additionalProperties: { type: string }
+          description: >-
+            Name of each member this hub knows one for, by key: their name here, else
+            the one their own hub delivered with a message. Absent on older hubs.
         created_at: { type: integer, format: int64 }
         last_activity_at: { type: integer, format: int64 }
 
@@ -4775,7 +4781,13 @@ paths:
               required: [members]
               properties:
                 members: { type: array, items: { type: string } }
-                member_hubs: { type: object, additionalProperties: { type: string } }
+                member_hubs:
+                  type: object
+                  additionalProperties: { type: string }
+                  description: >-
+                    Member key to the URL of the hub where they were met. For a
+                    conversation that already exists it only fills in a missing
+                    address.
                 member_masters: { type: object, additionalProperties: { type: string } }
       responses:
         "201":
@@ -4893,6 +4905,10 @@ paths:
             current lists under `masters`, keyed by master pubkey, each a DeviceKeys object. Refresh,
             seal again with a new message_id or the same one, and resend. `message_id_taken` when the
             id is already stored.
+        "422":
+          description: >-
+            Another member is not a member of this hub and has no known hub to
+            deliver to
 
   /conversations/{conversation_id}:
     get:
@@ -8879,6 +8895,11 @@ paths:
                 conversation_id: { type: string }
                 conv_type: { type: string }
                 sender: { type: string }
+                sender_name:
+                  type: string
+                  description: >-
+                    The sender's name on the sending hub, shown where the sender has none on
+                    the receiving one. A claim of the sending hub, not signed by the sender.
                 members: { type: array, items: { type: string } }
                 content: { type: string }
                 attachments: { type: array, items: { $ref: '#/components/schemas/Attachment' } }

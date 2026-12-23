@@ -197,6 +197,24 @@ home hub gives back the same conversation. A derived id names its two
 members, so a federated DM that would open a conversation under a v5 id of a
 different pair is refused; random ids made by older hubs stay accepted.
 
+**The first message announces the conversation, with a name
+(Wavvon-server#736).** A delivery that creates the conversation is announced to
+the recipient's open connections like one created here. It carries the sender's
+name on the sending hub, which the receiving hub keeps with the conversation
+and shows until the sender has a name of their own there. It never becomes a
+profile on the receiving hub, and it is that hub's claim, not signed.
+
+**A person met on another hub (Wavvon-server#738).** The sender's home hub may
+never have seen them, so the client says which hub they were met on
+(`member_hubs`) and the home hub asks that one for their signed list, as friend
+requests do. It delivers to the hubs on the list; with no list, or with that
+hub down, to the hub where they met, which mirrors the message to their home
+hubs once it knows them. A mirror passes on the address where the sender is
+reached, so the hub that gets it can find their keys and answer. A message for
+someone who is not a member here and has no known hub is refused with 422, not
+stored as sent; opening the conversation again from a shared hub fills in the
+missing address.
+
 The mirror-forward step reuses `FederationClient::post_federated_dm` with a
 `mirror=true` flag (persisted as `dm_outbox.mirror`) so receiving hubs distinguish "I'm an inbox copy"
 from "I'm the original recipient." A peer hub that sees a duplicate
@@ -339,9 +357,10 @@ Devices and friends learn about a new `HomeHubList` through:
   finds an outdated list, the destination hub returns
   `410 Gone, latest_designation: {...}` so the friend's hub
   refreshes.
-- **Community hubs**: the user's client updates each community hub's
-  record of "this user's home hubs" via an authenticated request on
-  next connect.
+- **Community hubs**: on every connect, and after the list changes, the
+  user's client hands the signed list to each hub they are on that holds an
+  older one or none (`shareHomeHubs` on web, `share_home_hubs` on
+  desktop). With no home hub chosen, only the profile is sent.
 - **Fallback list in subkey certs**: each cert can carry a small set
   of "designation-of-last-resort" hubs the user has authorized to
   hold the latest designation. Used only when the active list is

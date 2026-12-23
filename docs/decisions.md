@@ -6,6 +6,28 @@ the top. This file holds the most recent entries; older ones are
 relocated verbatim to [decisions-archive.md](decisions-archive.md)
 so this file stays small enough to read whole.
 
+## Entering a hub says who you are and how to reach you
+
+**Decision** (2026-12-23, the user): "when a user enters a hub they say: this
+is who I am, and this is how you can contact me". Who is the profile, how is
+the signed home hub list. Someone with no home hub yet sends the profile
+alone; as soon as they choose one, every hub they are on is updated.
+
+**Alternatives:** asking for consent per hub before the list is sent (a DM or
+a friend request from a hub where nobody consented has nowhere to go, which
+is the problem); the hub asking the person's other hubs (it does not know
+which they are).
+
+**Tradeoff:** the list is readable on every hub the person is on without
+signing in, as it already was on their home hubs, so whoever knows their id
+and one of their hubs can see where they are reached. Being listed to allied
+hubs ("Findable by allied hubs") is a different thing and stays a choice.
+
+**Outcome:** Wavvon-clients#1108, for Wavvon-server#735. The hub already
+verified the list and used it for friend requests. For DMs it asked for it only
+when it already knew the person, so a first message to someone met on another
+hub was lost or unreadable until Wavvon-server#738.
+
 ## A directory listing of a controlled identity carries its chain
 
 **Decision** (2026-12-23, Wavvon-sdk-js#133): a listing names the identity
@@ -29,9 +51,14 @@ from a URL the publisher chose.
 
 **Tradeoff.** Only the master device publishes, as the clients already said.
 A directory that never saw the newer chain still takes an old controller's
-listing once, and it then holds the listing: the real controller's chain is a
-fork the directory refuses unless it is a winning recovery. Recovery is the
-way back from a stolen controller key anyway.
+listing once. **Superseded in part (Wavvon-discovery#51):** it no longer keeps
+the place. When a second transfer off the same record arrives, the directory
+keeps both chains as the proof and lists neither, the rule clients already
+follow (identity-control.md §6). The cost is that a retired controller can take
+a listing down; showing nobody was preferred to showing the wrong person. Only
+a recovery forking at that same record, with the lower hash, ends it. A
+recovery built on the owner's own branch does not, and that is the only kind
+the clients make today, so in practice the way back is a new identity.
 
 **Outcome.** Wavvon-discovery verifies with `verifyControlChain` from
 `@wavvon/sdk`; both SDKs sign this way for an identity with a chain, and the
