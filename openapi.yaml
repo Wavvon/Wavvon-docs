@@ -1847,6 +1847,15 @@ components:
               salt: { type: string }
               friend_hubs: { type: array, items: { type: string } }
               acceptance: { $ref: '#/components/schemas/GuardianAcceptance' }
+    RecoveryEarlier:
+      type: object
+      required: [based_on_seq, policy, home_hubs, until]
+      description: A policy a recovery may still start from after a change, with every guardian proven.
+      properties:
+        based_on_seq: { type: integer, format: int64, description: "The control sequence the recovery request and its record extend." }
+        policy: { $ref: '#/components/schemas/RecoveryPolicy' }
+        home_hubs: { $ref: '#/components/schemas/HomeHubList' }
+        until: { type: integer, format: int64, description: "Unix seconds. A request must be opened before this; one opened in time runs to its own end." }
     RecoveryRequestView:
       type: object
       required: [request, request_hash, state, locked, threshold, factor_count, wait_seconds, proven_factor_ids, webauthn_challenge]
@@ -1855,7 +1864,8 @@ components:
         request_hash: { type: string }
         state: { type: string, description: "Known values: `open`, `cancelled`, `void`, `completed`, `expired`. A newer hub may add a value: read an unknown one as not open." }
         locked: { type: boolean, description: "Every guardian is proven: nobody can cancel it any more." }
-        threshold: { type: integer }
+        earlier: { type: boolean, description: "The request starts from a policy that was replaced since (capability `recovery.anchored`): every guardian is needed. Absent on older hubs." }
+        threshold: { type: integer, description: "How many guardians this request needs: the policy's K, or all of them when `earlier`." }
         factor_count: { type: integer }
         wait_seconds: { type: integer, format: int64 }
         clock_started_at: { type: integer, format: int64, nullable: true, description: "Null until the running hub has announced the request." }
@@ -7610,7 +7620,8 @@ paths:
       summary: Find identities by the public key of their recovery phrase
       description: >-
         For a device that holds only the words (identity-recovery-flow.md §1, step 1). The policy is
-        public already. Capability `recovery.guardians`.
+        public already. It also finds an identity by a policy a recovery may still start from
+        (`GET /identity/{pubkey}/recovery/earlier`). Capability `recovery.guardians`.
       security: []
       tags: [Identity]
       parameters:
@@ -7652,10 +7663,13 @@ paths:
       operationId: putRecoveryPolicy
       summary: Store a controller-signed recovery policy
       description: >-
-        Unauthenticated like every personal-axis write: the signature is the proof. A higher
-        `sequence` replaces the stored policy and voids every open request. **422** when the policy
-        breaks the rules (fewer than 2 guardians, K outside 2..guardians, a wait under a day, or a
-        single home hub able to reach K alone). **400** when the signature is not a live
+        Unauthenticated like every personal-axis write: the signature is the proof. The head of the
+        control chain must carry the policy's hash (capability `recovery.anchored`), so a client
+        first posts a transfer to a new controller key that carries it. A higher `sequence`
+        replaces the stored policy; open requests go on against the policy they name and then need
+        every guardian. **422** when the policy breaks the rules (fewer than 2 guardians, K outside
+        2..guardians, a wait under a day, or a single home hub able to reach K alone) or the chain
+        does not carry it. **400** when the signature is not a live
         controller's. **409** when the home hubs are not the stored home hub list, the sequence does
         not exceed the stored one, or a locked request is running. **403** when this hub is not a
         home hub in the policy.
@@ -7676,7 +7690,30 @@ paths:
         "400": { description: Bad signature or identity mismatch. }
         "403": { description: This hub is not a home hub in the policy. }
         "409": { description: "Home hubs differ, stale sequence, or a locked request." }
-        "422": { description: The policy breaks the rules. }
+        "422": { description: The policy breaks the rules or the control chain does not carry it. }
+
+  /identity/{pubkey}/recovery/earlier:
+    get:
+      operationId: listEarlierRecoveryPolicies
+      summary: Policies a recovery may still start from after a change
+      description: >-
+        For 30 days after a transfer, a new policy, a new home hub list or the end of the
+        membership, a recovery can start from what was set before it, with **every** guardian of
+        that policy proven (identity-recovery-flow.md §4). Newest first, empty when there is none.
+        Public like the policy itself. Capability `recovery.anchored`.
+      security: []
+      tags: [Identity]
+      parameters:
+        - name: pubkey
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/RecoveryEarlier' } }
 
   /identity/{pubkey}/recovery/requests:
     get:
@@ -7702,7 +7739,7 @@ paths:
       description: >-
         Called by the recovering device, which has no session: the request is signed by its new
         controller key. The hub announces the request to the other home hubs before it starts its
-        clock. **404** without a policy, **409** when the request was made against another head,
+        clock. It names the live policy, or one from `GET /identity/{pubkey}/recovery/earlier`. **404** without a policy, **409** when the request was made against another head,
         policy or home hub list, **400** for a bad signature, a clock more than ten minutes off, a
         controller key the identity already used, or `running_hub` not this hub, **409** when three
         requests that passed a proof are open (unproven requests hold no place), **429** from the

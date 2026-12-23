@@ -59,7 +59,7 @@ and check, the passkey page and its result, requests, proofs, approvals,
 vouches, cancels, the admin queue; federation for head forwarding, for the
 running hub forwarding the request, proofs and lock state to the other home
 hubs, for cancels forwarded from any home hub, for copying the TOTP secret to
-every home hub, and for friend approval requests; the lower-hash rule when two
+every home hub, and for friend approval requests; the fork rule when two
 records extend one head; a worker that signs the vouch when a wait ends and
 expires requests; WebSocket events
 `identity_control_changed`, `identity_recovery_requested`,

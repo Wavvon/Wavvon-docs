@@ -96,7 +96,7 @@ record_hash:
 
 Transfer and recovery vectors: `control_transfer`, `control_recovery` in `wire-vectors.json`.
 
-**Validity.** A controller-signed record (certificate, home hub list, revocation, idle policy, recovery policy) is live when it was signed in the era of the head (`control_seq` equals the head sequence) or is carried by the head (subkeys by pubkey, other records by hash). A transfer must carry the new and the old master device subkeys; a recovery carries exactly the home hub list hash and the policy hash it used. A controller key is never reused within a chain. **Forks:** if either side is a recovery, the lower record hash wins; two transfers are a conflict and neither is taken.
+**Validity.** A controller-signed record (certificate, home hub list, revocation, idle policy, recovery policy) is live when it was signed in the era of the head (`control_seq` equals the head sequence) or is carried by the head (subkeys by pubkey, other records by hash). A transfer must carry the new and the old master device subkeys; a recovery carries exactly the home hub list hash and the policy hash it used. A controller key is never reused within a chain. The policy a recovery uses must be in `carried_records` of the record it extends. **Forks**, judged at the first record where two chains part: a recovery wins over a transfer whatever the length of either branch; between two recoveries the lower record hash wins; two transfers are a conflict and neither is taken.
 
 ---
 
