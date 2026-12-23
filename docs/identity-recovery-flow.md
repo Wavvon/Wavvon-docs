@@ -44,14 +44,15 @@ they are connected and a cancel sent anywhere stops it.
    shows the request and who can cancel it.
 4. **Proofs**, all at the running hub. The phrase is typed on the recovering
    device and signs there; it never leaves it. The TOTP code goes to the running
-   hub, which holds the secret like every home hub. The passkey ceremony runs on
+   hub, which holds the secret like every home hub, signed by the new controller
+   key, so nobody else can use up its five tries. The passkey ceremony runs on
    the running hub's page, with the credential registered there. Friends are
    asked (§3). An admin factor is decided at its own hub, which signs the
    attestation and sends it to the running hub. The running hub forwards every
    proof it accepts to the other home hubs, so they all know how far it got.
 5. **The wait.** The running hub starts its clock when it has forwarded the
-   request. When K factors are proven, the wait has elapsed, no cancel has
-   reached it, and the head and policy are unchanged, it signs
+   request. When K factors are proven (all of them when the head or the policy
+   changed since, §4), the wait has elapsed and no cancel has reached it, it signs
    `RecoveryVouch {request_hash, factor_ids, opened_at, vouched_at}` with its hub
    key.
 6. **Completion.** With that vouch, the recovering device signs the recovery
@@ -67,7 +68,8 @@ they are connected and a cancel sent anywhere stops it.
 request_hash, cancelled_at}` (tag `wavvon/recovery-cancel/v1\0`) and posts it
 to every home hub it reaches; each forwards it to the others, the running hub
 included. A running hub that holds a cancel never vouches for that request.
-Any new control record or policy also voids every open request. The master is
+A new control record or policy does not stop a request: it goes on, and then
+needs every guardian (§4). The master is
 shown which factors had been proven, so the user can replace them; nothing is
 replaced automatically.
 
@@ -75,23 +77,25 @@ replaced automatically.
 the escape from a stolen, unlocked master). As soon as the running hub holds
 valid proofs for **every** factor in the policy, the request is **locked**: it
 refuses a `RecoveryCancel` for it, and the forwarded proofs lock it on every
-other home hub too, which then refuse any cancel, new policy or transfer for
-the identity until the request completes or expires, since any of those would
-void it by the back door. The wait still runs and every device is still told;
+other home hub too, which then refuse any cancel, new policy, new home hub list
+or transfer for the identity until the request completes or expires. A chain
+presented at sign-in is held to the same rule as one posted to the control
+route. The wait still runs and every device is still told;
 the master's banner says "This recovery used all your guardians and cannot be
 cancelled." A cancel that reached the running hub before the last proof wins.
 
 **Two requests at different hubs.** Each runs on its own. **The first to
 complete wins**: its recovery record becomes the head, and the other request,
 whose `based_on_seq` is now stale, is voided everywhere. If two records extend
-the same head (both completed before either heard of the other), every hub and
+the same record (both completed before either heard of the other), every hub and
 peer keeps the one with the **lower record hash** and drops the other, so the
 choice is the same everywhere and no fork is shown; the losing device is told
-to start again. The same rule settles a recovery racing a transfer; a transfer
-that reaches the running hub first simply voids the request.
+to start again. Between a recovery and a transfer the recovery wins, whatever
+their hashes and however long the transfer's branch grew.
 
-**Limits.** At most 3 open requests per identity that have passed at least
-one proof: a request with no proof yet holds no place, so a stranger cannot
+**Limits.** At most 3 open requests per policy and starting record that have
+passed at least one proof, so requests under another policy never take the
+place of these; requests from before a change (§4) are not counted at all: a request with no proof yet holds no place, so a stranger cannot
 fill the cap, and its first proof is refused (409, a definitive answer, not
 429) while 3 proven ones are open (decided 2026-12-21). Opening a request
 costs what a sign-in costs (the per-IP limiter), and so does posting one to
@@ -118,11 +122,14 @@ recovery worker, waiting twice as long each time up to six hours, until that
 hub takes it, refuses it for good, or the request could no longer be open: a
 hub that was down when the master cancelled still learns of it.
 
-**A hub dropped from the home hubs forgets.** A home hub list that no longer
-names a hub, received by that hub, makes it delete everything it holds for the
-identity's recovery: policy, friend table, TOTP secret, passkeys, phrase keys,
-open requests with their proofs and vouches, and what it still owed others.
-From then on the old policy, which names it, is refused there. Every hub still
+**A hub dropped from the home hubs forgets, after the way back (§4) ends.** A
+home hub list that no longer names a hub, received by that hub, makes it stop
+serving the identity's policy at once; from then on the old policy, which names
+it, is refused there. For 30 days it keeps what a recovery from the earlier
+policy needs, then deletes everything it holds for the identity's recovery:
+policy, friend table, TOTP secret, passkeys, phrase keys, requests with their
+proofs and vouches, and what it still owed others. Leaving the hub, a kick and
+a ban follow the same rule. Every hub still
 listed hands the new list to each hub it drops through the same outbox, so a
 hub that was down when the master removed it forgets when it answers again;
 duplicates are refused as stale (`409`) and dropped.
@@ -153,3 +160,41 @@ an old one, which is why this is not the rejected vault
    subkey, attaches its cert and control head, and posts it to the running hub,
    which forwards it like every proof. Decline is a plain message; it counts for
    nothing.
+
+## 4. The way back after a change
+
+A transfer, a new policy and a new home hub list do not close the door on the
+person who holds the guardians. A home hub keeps what a recovery needed **before** the
+change for **30 days**: the policy, the home hub list, the friend table and the
+factors it holds. The same happens when the membership ends (leave, kick, ban).
+
+- `GET /identity/{id}/recovery/earlier` lists the policies a recovery can still
+  start from, with the control sequence each extends and when it ends. The
+  phrase lookup finds them too.
+- A recovery from there must prove **every** guardian of that policy, not K, and
+  the controller key made since cannot cancel it, before or after the last proof.
+  The master's devices are told of it all the same.
+- A request opened before the change goes on under the same terms, and keeps
+  them even if the earlier settings are saved again. One opened
+  within the 30 days runs to its own end even if they pass meanwhile.
+- When it completes, its record extends the earlier one and wins over what came
+  after ([identity-control.md](identity-control.md) §6). The hub puts back the
+  policy, the friends and the home hub list the recovery carries, and ends the
+  sessions of the branch that lost. A hub where the membership has ended takes
+  the chain only: it does not become a home hub again.
+- A recovery closes the way back at the record it extended: a second one from
+  the same record would only race it by hash.
+
+A recovery that proves every guardian is also taken by a home hub that had
+already recorded a cancel for it: the last proof and the cancel may have reached
+different hubs first, and the outcome must be the same on all of them.
+
+The way back starts at a record that carries the guardians. A controller key
+lost **before** any guardians were saved has no recovery to fall back on: two
+transfers from one record stay an identity conflict.
+
+Someone who still has the master device and changed the guardians on purpose
+loses nothing: whoever holds every one of the old guardians could already
+recover the day before. If one of the old guardians opens a request, it stays
+visible until it ends and cannot be cancelled, but it goes nowhere without all
+the others, and the master can go on making changes meanwhile.

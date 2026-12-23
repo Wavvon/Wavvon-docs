@@ -88,8 +88,18 @@ hub, matching the `HomeHubList`; any of them may vouch), `factors`
 `[{factor_id, kind, admin_hub?, public_data}]` (a passkey's `public_data` is
 one credential per hub), `issued_at`. Changing the home hub list re-signs the
 policy too. A hub refuses a policy with fewer than 2 factors, K outside
-`2..=factors`, a wait under 86 400 seconds, or one that fails the single-hub
-check of §4. Served publicly at `GET /identity/{id}/recovery-policy`, because
+`2..=factors`, a wait under 86 400 seconds or over 90 days, or one that fails the single-hub
+check of §4.
+
+**The control chain carries the policy** (2026-12-23). A policy counts only when
+its hash is in `carried_records` of the control record a recovery extends
+([identity-control.md](identity-control.md) §4). Saving guardians is therefore: sign the policy, sign a transfer
+to a **new controller key on the same device** that carries the policy with
+every other live record, publish the chain, then store the policy. The user sees
+one Save. A hub answers `422` to a policy the head does not carry. Policies
+saved before this rule must be saved once more.
+
+It is served publicly at `GET /identity/{id}/recovery-policy`, because
 a peer needs it to check a recovery; that is why friends appear only as
 commitments. What the user said about where each factor is kept ("Bitwarden",
 "phone", "paper") lives in the encrypted prefs blob, not in the policy.

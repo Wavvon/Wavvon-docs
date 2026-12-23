@@ -110,19 +110,22 @@ A peer (client, SDK, or hub) pins **(identity id, highest control sequence
 seen, head hash)**.
 
 - **Fetching.** `GET /identity/{id}/control` on any home hub returns the chain;
-  a client reads every home hub it reaches and keeps the longest valid one.
+  a client reads every home hub it reaches and keeps the one the fork rule
+  below prefers, or the longest when one continues the other.
 - **Verifying.** Genesis is signed by the id. Each record's `prev_hash` links
   to the one before. A transfer is signed by the previous controller. A
   recovery is signed by its new controller and carries a valid evidence bundle
-  checked against the policy the previous era carried: a vouch from one of the
+  checked against the policy the record before it carries by hash
+  ([identity-recovery-guardians.md](identity-recovery-guardians.md) §3): a vouch from one of the
   home hubs listed in that policy, and every factor proof a peer can check
   itself (phrase, passkey and friend proofs; TOTP and admin are hub attestations).
 - **Refusing rollback.** A chain whose head is below the pinned sequence is
-  refused and the serving hub is flagged "behind or hiding" in the UI. A hub can
+  refused, unless it leaves the pinned chain by a recovery that wins the fork, and the serving hub is flagged "behind or hiding" in the UI. A hub can
   hide newer records from a client that has not seen them; it cannot make a
   client that has seen them go back.
-- **Fork.** Two valid records extending the same head: if either is a
-  recovery, the lower record hash wins everywhere (§9). Two transfers (only
+- **Fork.** Two chains are compared at the first record where they part. A
+  recovery wins over a transfer, however long the transfer's branch is; between
+  two recoveries the lower record hash wins everywhere (§9). Two transfers (only
   possible with a stolen controller key) are an **identity conflict** that
   blocks the conversation, like today's different-master warning
   (Wavvon-clients#919).
@@ -150,6 +153,10 @@ The target must already be a linked slave; moving to a brand-new device is
 A hub refuses a transfer while it holds a **locked** recovery request for the
 identity, one that has proven every guardian
 ([identity-recovery-flow.md](identity-recovery-flow.md) §1).
+
+A transfer can name the device that is already the master: that is how a new
+recovery policy enters the chain
+([identity-recovery-guardians.md](identity-recovery-guardians.md) §3).
 
 A master that is lost cannot hand anything over. That is what recovery is for:
 it ends the old era without any signature from it.

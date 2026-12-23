@@ -6,6 +6,30 @@ the top. This file holds the most recent entries; older ones are
 relocated verbatim to [decisions-archive.md](decisions-archive.md)
 so this file stays small enough to read whole.
 
+## Guardians are anchored in the control chain, and a change leaves a way back
+
+**Decision** (2026-12-23, approved by the user): a recovery is valid only under
+a policy whose hash the control record it extends already carries; a recovery
+wins over a transfer where two chains part, whatever their length; and for 30
+days after a transfer, new guardians, a new home hub list or the end of the
+membership, a home hub accepts a recovery from what was set before, with every
+guardian proven. Such a request is not cancelled by the key made since, takes
+no place in the limit of three, and waits at most 90 days. No new screen and no new kind of record: saving guardians
+signs a transfer to a new controller key on the same device.
+
+**Alternatives.** The lower hash between a recovery and a transfer: the
+outcome would be chance. Only the 30 days, without anchoring: a peer could not
+tell from the chain which guardians were set at that point. A delay before new guardians take effect: it slows every
+honest change and needs a screen to explain it.
+
+**Tradeoff.** Guardians saved before this must be saved once more. A home hub
+the user drops or leaves keeps what a recovery needs for 30 days instead of
+deleting it at once. Someone who notices after the 30 days, or who no longer
+has every guardian, cannot come back.
+
+**Outcome.** Wavvon-server#742, capability `recovery.anchored`;
+[identity-recovery-flow.md](identity-recovery-flow.md) §4 has the rules.
+
 ## Entering a hub says who you are and how to reach you
 
 **Decision** (2026-12-23, the user): "when a user enters a hub they say: this
@@ -56,7 +80,7 @@ the place. When a second transfer off the same record arrives, the directory
 keeps both chains as the proof and lists neither, the rule clients already
 follow (identity-control.md §6). The cost is that a retired controller can take
 a listing down; showing nobody was preferred to showing the wrong person. Only
-a recovery forking at that same record, with the lower hash, ends it. A
+a recovery forking at that same record ends it. A
 recovery built on the owner's own branch does not, and that is the only kind
 the clients make today, so in practice the way back is a new identity.
 
