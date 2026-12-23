@@ -13,8 +13,8 @@ a policy whose hash the control record it extends already carries; a recovery
 wins over a transfer where two chains part, whatever their length; and for 30
 days after a transfer, new guardians, a new home hub list or the end of the
 membership, a home hub accepts a recovery from what was set before, with every
-guardian proven. Such a request is not cancelled by the key made since, has its
-own three places, and waits at most 90 days. No new screen and no new kind of record: saving guardians
+guardian proven. Such a request is not cancelled by the key made since, takes
+no place in the limit of three, and waits at most 90 days. No new screen and no new kind of record: saving guardians
 signs a transfer to a new controller key on the same device.
 
 **Alternatives.** The lower hash between a recovery and a transfer: the

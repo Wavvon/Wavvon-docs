@@ -95,7 +95,7 @@ their hashes and however long the transfer's branch grew.
 
 **Limits.** At most 3 open requests per policy and starting record that have
 passed at least one proof, so requests under another policy never take the
-place of these: a request with no proof yet holds no place, so a stranger cannot
+place of these; requests from before a change (§4) are not counted at all: a request with no proof yet holds no place, so a stranger cannot
 fill the cap, and its first proof is refused (409, a definitive answer, not
 429) while 3 proven ones are open (decided 2026-12-21). Opening a request
 costs what a sign-in costs (the per-IP limiter), and so does posting one to
@@ -194,4 +194,6 @@ transfers from one record stay an identity conflict.
 
 Someone who still has the master device and changed the guardians on purpose
 loses nothing: whoever holds every one of the old guardians could already
-recover the day before.
+recover the day before. If one of the old guardians opens a request, it stays
+visible until it ends and cannot be cancelled, but it goes nowhere without all
+the others, and the master can go on making changes meanwhile.
