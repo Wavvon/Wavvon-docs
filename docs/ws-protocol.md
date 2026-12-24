@@ -713,7 +713,8 @@ Live vote tally, broadcast after every vote upsert.
 ### Direct messages
 
 #### `dm`
-New direct message (not echoed to the sender).
+New direct message. It goes to every connection of both people except the one
+that sent it; a hub before 0.13 sends it to none of the sender's.
 
 | field | type | notes |
 |---|---|---|
@@ -723,6 +724,17 @@ New direct message (not echoed to the sender).
 | `sender_name` | string | nullable |
 | `content` | string | |
 | `timestamp` | integer (i64) | when it was sent, as in the stored message, also for a copy that arrives late |
+
+#### `dm_delivery_failed`
+No home hub of the other person took a message of yours, after about 35 minutes
+of tries ([home-hub.md](home-hub.md#dm-delivery--list-based-failover)). Sent
+once, to every connection of the sender; the stored message has
+`delivery_failed` from then on. From a hub since 0.13.
+
+| field | type | notes |
+|---|---|---|
+| `conversation_id` | string | |
+| `message_id` | string | |
 
 #### `dm_typing`
 Typing in a DM conversation (not echoed to the sender).
