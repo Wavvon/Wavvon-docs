@@ -1731,6 +1731,9 @@ components:
         datum: { type: string, description: "What goes in the policy factor's `public_data`." }
     RecoveryFriendRow:
       type: object
+      description: >-
+        `acceptance` is what the PUT asks for, so a device with no other copy can
+        write the table back; absent on hubs before 0.13.
       required: [friend_id, salt, commitment, friend_hubs, accepted_at]
       properties:
         friend_id: { type: string }
@@ -1738,6 +1741,7 @@ components:
         commitment: { type: string, description: "SHA-256(salt || friend_id), what the policy carries." }
         friend_hubs: { type: array, items: { type: string } }
         accepted_at: { type: integer, format: int64 }
+        acceptance: { $ref: '#/components/schemas/GuardianAcceptance' }
     GuardianAcceptance:
       type: object
       description: >-
