@@ -718,10 +718,11 @@ New direct message (not echoed to the sender).
 | field | type | notes |
 |---|---|---|
 | `conversation_id` | string | |
+| `message_id` | string | missing from a hub before 0.13; tells a late copy of a message already read from one never seen |
 | `sender` | string | sender pubkey |
 | `sender_name` | string | nullable |
 | `content` | string | |
-| `timestamp` | integer (i64) | |
+| `timestamp` | integer (i64) | when it was sent, as in the stored message, also for a copy that arrives late |
 
 #### `dm_typing`
 Typing in a DM conversation (not echoed to the sender).
