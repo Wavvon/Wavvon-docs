@@ -184,8 +184,21 @@ that list — it just happens to also hold devices, prefs, etc.
    reachable. Dedupe is by stable `message_id`.
 3. Devices fetch DM history from any hub in the list. Because all
    accepting hubs forward to peers, the inboxes converge.
-4. If every home hub is unreachable, the sender's hub queues in its
-   outbox (existing behavior in `dm_worker.rs`) and retries.
+4. If no home hub takes it, the sender's hub goes through the whole list
+   again after 10 seconds, 1, 5 and 30 minutes. Then it gives up: the
+   message is marked and the sender is told (`dm_delivery_failed`). Copies
+   between home hubs keep trying for about 32 hours, since the message has
+   already arrived.
+
+**No home hub, no direct messages (Wavvon-server#753).** A DM to someone with
+no home hub is refused with 422 `no_home_hub`, by the sender's hub and by any
+hub that receives it, and nothing is stored or kept waiting. One home hub is
+enough to be reached.
+
+**The device list while home hubs are down.** A hub asks all the home hubs of a
+person at once for their devices. When none answers it serves the last list it
+got, so a message can still be sealed and wait in the outbox; with none, the
+send is refused with 502.
 
 **One conversation, one id, on every hub (2026-12-22, Wavvon-server#695).**
 The mirror copies messages, so a conversation nobody had written in yet
@@ -207,9 +220,11 @@ profile on the receiving hub, and it is that hub's claim, not signed.
 **A person met on another hub (Wavvon-server#738).** The sender's home hub may
 never have seen them, so the client says which hub they were met on
 (`member_hubs`) and the home hub asks that one for their signed list, as friend
-requests do. It delivers to the hubs on the list; with no list, or with that
-hub down, to the hub where they met, which mirrors the message to their home
-hubs once it knows them. A mirror passes on the address where the sender is
+requests do, and keeps the last list it got (`met_home_hubs`, dropped after 90
+days without use). It delivers to the hubs on the list; with that hub down, to
+those on the kept list. With none kept, the message waits for the hub where
+they met, which mirrors it to their home hubs if it knows them and refuses it
+if it does not. A mirror passes on the address where the sender is
 reached, so the hub that gets it can find their keys and answer. A message for
 someone who is not a member here and has no known hub is refused with 422, not
 stored as sent; opening the conversation again from a shared hub fills in the

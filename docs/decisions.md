@@ -6,6 +6,30 @@ the top. This file holds the most recent entries; older ones are
 relocated verbatim to [decisions-archive.md](decisions-archive.md)
 so this file stays small enough to read whole.
 
+## A direct message arrives, or its sender knows it did not
+
+**Decision** (2026-12-24, the user): someone with no home hub receives no
+direct messages, not even while their app is open: the send is refused and
+nothing waits. A message for someone whose home hubs are down is tried on the
+whole list for about 35 minutes, then the sender is told. A message that
+arrives but does not open is read again with a fresh device list and from the
+reader's other home hubs, and if that fails its sender is told which one to
+send again.
+
+**Alternatives.** Letting a message wait on the hub where the two met until
+the other person chooses a home hub, as it did until now: it was readable by
+that hub, and could wait for ever. Trying for a day and a half, as the outbox
+did: the sender learned of a failure when it no longer mattered. A receipt
+from the hub for each message read: the hub would learn who reads what.
+
+**Tradeoff.** A home hub down for longer than 35 minutes costs the sender a
+second send. The notice of an unopened message is an encrypted message like a
+vote, so an older app shows it as a sentence.
+
+**Outcome.** Wavvon-server#755, Wavvon-clients#1126;
+[home-hub.md](home-hub.md#dm-delivery--list-based-failover) and
+[wire-format.md](wire-format.md) "DM plaintext" have the rules.
+
 ## Guardians are anchored in the control chain, and a change leaves a way back
 
 **Decision** (2026-12-23, approved by the user): a recovery is valid only under
