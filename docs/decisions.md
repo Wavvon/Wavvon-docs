@@ -6,6 +6,25 @@ the top. This file holds the most recent entries; older ones are
 relocated verbatim to [decisions-archive.md](decisions-archive.md)
 so this file stays small enough to read whole.
 
+## The card for all hubs and the list of hubs follow the person
+
+**Decision** (2026-12-26, the user): the card for all hubs is synced between a
+person's devices through the home hubs, inside the encrypted settings
+(`wavvon.defaultProfile`). The last change that reaches the server wins. The
+list of joined hubs, which web already shared (`wavvon:saved_hubs`), is shared
+by desktop too, with the same three-way merge.
+
+**Alternatives.** A card per device: a linked device wrote its own, older card
+over the newer one on every hub. Asking the person which card to keep: two
+devices edited at the same moment are too rare to deserve a question.
+
+**Tradeoff.** Of two edits made at the same moment one is lost. A device that is
+open shows the other's change when the profile page opens or at the next start.
+Removing a hub from the list on one device removes it on the others; it is still
+not leaving the hub. Without a home hub both stay on the device.
+
+**Outcome.** Wavvon-clients#1163 and #1172.
+
 ## Every message is idempotent, under an id the client makes
 
 **Decision** (2026-12-26, the user): the client makes the UUID of whatever a

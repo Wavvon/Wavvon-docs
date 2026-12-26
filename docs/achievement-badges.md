@@ -126,8 +126,8 @@ capability, the eye still hides the badge on this device only
 
 The split between the shared card and a hub's own card follows the profile
 model ([decisions.md](decisions.md), "Profiles: one default per account"): the
-shared card is the account's default profile, personal-axis and local to the
-client, so a hub never holds it. The client applies the shared card's hidden
+shared card is the account's default profile, personal-axis. The devices share it
+through the encrypted settings on the home hubs, which cannot read it. The client applies the shared card's hidden
 list to a hub by sending it as that hub's `hidden_badges`, the way it copies the
 rest of the default profile at join; each hub enforces only its own card's list.
 Leaving the hub clears the list with the rest of the card.
