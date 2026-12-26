@@ -492,6 +492,7 @@ components:
             sender's own (a bridge relaying someone from another network, or a
             webhook's `username`). `sender` and `sender_name` stay the real
             author, and clients show both.
+        poll_id: { type: string, description: "Omitted unless set. The poll this message is the card of." }
         sticker:
           allOf: [{ $ref: '#/components/schemas/Sticker' }]
           description: >-
@@ -4633,6 +4634,7 @@ paths:
               type: object
               required: [content]
               properties:
+                id: { type: string, format: uuid, description: "Made by the client and adopted by the hub, which makes one when it is absent. The same request sent again answers with what is stored; an id used by someone else or somewhere else is 409 `id_taken`." }
                 content: { type: string }
                 attachment_ids:
                   type: array
@@ -4886,8 +4888,11 @@ paths:
                   type: string
                   format: uuid
                   description: >-
-                    With a v2 plaintext_signature: the id the client chose and signed. The hub
-                    adopts it. Required alongside a signature on a dms.plaintext.v2 hub.
+                    The id the client chose for a plaintext DM, covered by a v2
+                    plaintext_signature and required alongside one. The hub adopts it, as it
+                    adopts the `message_id` of an encrypted_envelope: the same message sent again
+                    answers with what is stored, and an id used by someone else or in another
+                    conversation is 409 `id_taken`.
                 created_at:
                   type: integer
                   format: int64
@@ -6633,6 +6638,7 @@ paths:
               type: object
               required: [content]
               properties:
+                id: { type: string, format: uuid, description: "Made by the client and adopted by the hub, which makes one when it is absent. The same request sent again answers with what is stored; an id used by someone else or somewhere else is 409 `id_taken`." }
                 content: { type: string }
                 attachment_ids: { type: array, items: { type: string } }
                 sticker_id:
@@ -6842,6 +6848,7 @@ paths:
               type: object
               required: [title, body]
               properties:
+                id: { type: string, format: uuid, description: "Made by the client and adopted by the hub, which makes one when it is absent. The same request sent again answers with what is stored; an id used by someone else or somewhere else is 409 `id_taken`." }
                 title: { type: string }
                 body: { type: string }
                 attachments:
@@ -6952,6 +6959,7 @@ paths:
               type: object
               required: [body]
               properties:
+                id: { type: string, format: uuid, description: "Made by the client and adopted by the hub, which makes one when it is absent. The same request sent again answers with what is stored; an id used by someone else or somewhere else is 409 `id_taken`." }
                 body: { type: string }
                 reply_to_id: { type: string, description: For threaded replies }
                 attachments:
@@ -9329,6 +9337,7 @@ paths:
               type: object
               required: [question, options]
               properties:
+                id: { type: string, format: uuid, description: "Made by the client and adopted by the hub, which makes one when it is absent. The same request sent again answers with what is stored; an id used by someone else or somewhere else is 409 `id_taken`." }
                 question: { type: string }
                 options: { type: array, items: { $ref: '#/components/schemas/PollOption' } }
                 ends_at: { type: integer, format: int64, nullable: true }
@@ -9410,6 +9419,7 @@ paths:
               type: object
               required: [title, starts_at]
               properties:
+                id: { type: string, format: uuid, description: "Made by the client and adopted by the hub, which makes one when it is absent. The same request sent again answers with what is stored; an id used by someone else or somewhere else is 409 `id_taken`." }
                 title: { type: string }
                 description: { type: string, nullable: true }
                 starts_at: { type: integer, format: int64, description: Unix timestamp }
@@ -9468,6 +9478,7 @@ paths:
               type: object
               required: [creator_pubkey, question, options]
               properties:
+                id: { type: string, format: uuid, description: "Made by the client and adopted by the hub, which makes one when it is absent. The same request sent again answers with what is stored; an id used by someone else or somewhere else is 409 `id_taken`." }
                 creator_pubkey: { type: string, description: The remote user the calling hub asserts }
                 creator_label: { type: string, description: "The remote user as the calling hub names them, e.g. [alice via hub-b]; heads the card posted here. At most 120 characters are kept." }
                 question: { type: string }
@@ -9527,6 +9538,7 @@ paths:
               type: object
               required: [creator_pubkey, title, starts_at]
               properties:
+                id: { type: string, format: uuid, description: "Made by the client and adopted by the hub, which makes one when it is absent. The same request sent again answers with what is stored; an id used by someone else or somewhere else is 409 `id_taken`." }
                 creator_pubkey: { type: string, description: The remote user the calling hub asserts }
                 creator_label: { type: string, description: "The remote user as the calling hub names them, e.g. [alice via hub-b]; heads the card posted here. At most 120 characters are kept." }
                 title: { type: string }
@@ -9592,6 +9604,7 @@ paths:
               type: object
               required: [author_pubkey, title, body]
               properties:
+                id: { type: string, format: uuid, description: "Made by the client and adopted by the hub, which makes one when it is absent. The same request sent again answers with what is stored; an id used by someone else or somewhere else is 409 `id_taken`." }
                 author_pubkey: { type: string, description: The remote user the calling hub asserts }
                 title: { type: string }
                 body: { type: string }
@@ -9662,6 +9675,7 @@ paths:
               type: object
               required: [author_pubkey, body]
               properties:
+                id: { type: string, format: uuid, description: "Made by the client and adopted by the hub, which makes one when it is absent. The same request sent again answers with what is stored; an id used by someone else or somewhere else is 409 `id_taken`." }
                 author_pubkey: { type: string }
                 body: { type: string }
                 reply_to_id: { type: string, description: For threaded replies }
@@ -11665,6 +11679,7 @@ paths:
               type: object
               required: [channel_id, title, starts_at]
               properties:
+                id: { type: string, format: uuid, description: "Made by the client and adopted by the hub, which makes one when it is absent. The same request sent again answers with what is stored; an id used by someone else or somewhere else is 409 `id_taken`." }
                 channel_id: { type: string }
                 title: { type: string }
                 description: { type: string, nullable: true }
@@ -11968,6 +11983,7 @@ paths:
               type: object
               required: [question, options]
               properties:
+                id: { type: string, format: uuid, description: "Made by the client and adopted by the hub, which makes one when it is absent. The same request sent again answers with what is stored; an id used by someone else or somewhere else is 409 `id_taken`." }
                 question: { type: string }
                 options: { type: array, items: { $ref: '#/components/schemas/PollOption' } }
                 ends_at: { type: integer, format: int64, nullable: true }
@@ -12085,6 +12101,7 @@ paths:
               type: object
               required: [title, body]
               properties:
+                id: { type: string, format: uuid, description: "Made by the client and adopted by the hub, which makes one when it is absent. The same request sent again answers with what is stored; an id used by someone else or somewhere else is 409 `id_taken`." }
                 title: { type: string }
                 body: { type: string }
                 attachment_ids:
@@ -12225,6 +12242,7 @@ paths:
               type: object
               required: [body]
               properties:
+                id: { type: string, format: uuid, description: "Made by the client and adopted by the hub, which makes one when it is absent. The same request sent again answers with what is stored; an id used by someone else or somewhere else is 409 `id_taken`." }
                 body: { type: string }
                 reply_to_id: { type: string, description: Optional parent reply within the same post }
                 attachment_ids: { type: array, items: { type: string }, description: "Uploads to this channel; see POST /channels/{channel_id}/posts." }
@@ -13749,6 +13767,7 @@ paths:
               type: object
               required: [content]
               properties:
+                id: { type: string, format: uuid, description: "Made by the client and adopted by the hub, which makes one when it is absent. The same request sent again answers with what is stored; an id used by someone else or somewhere else is 409 `id_taken`." }
                 content: { type: string }
                 username: { type: string, maxLength: 32, description: "Shown instead of the webhook's display name on this message (stored as its `masquerade`)" }
                 avatar_url: { type: string, maxLength: 512, description: "An http(s) URL, shown as this message's avatar (stored as its `masquerade`)" }

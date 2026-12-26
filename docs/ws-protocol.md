@@ -701,6 +701,14 @@ changes are broadcast as `post_updated`. Clients re-fetch the post over REST.
 | `channel_id` | string | |
 | `event` | object | see above |
 
+#### `poll_deleted`
+A poll was deleted. The card message stays, with no poll to show.
+
+| field | type | notes |
+|---|---|---|
+| `channel_id` | string | |
+| `poll_id` | string | |
+
 #### `poll_vote_updated`
 Live vote tally, broadcast after every vote upsert.
 
