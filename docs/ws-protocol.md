@@ -701,6 +701,14 @@ changes are broadcast as `post_updated`. Clients re-fetch the post over REST.
 | `channel_id` | string | |
 | `event` | object | see above |
 
+#### `poll_deleted`
+A poll was deleted. The card message stays, with no poll to show.
+
+| field | type | notes |
+|---|---|---|
+| `channel_id` | string | |
+| `poll_id` | string | |
+
 #### `poll_vote_updated`
 Live vote tally, broadcast after every vote upsert.
 
@@ -1145,12 +1153,13 @@ invisible user.
 | `public_key` | string | |
 
 #### `member_offline`
-A user's last socket disconnected, they switched to `invisible`, or they were
-banned.
+A user's last socket disconnected, they switched to `invisible`, or they left,
+were kicked or were banned.
 
 | field | type | notes |
 |---|---|---|
 | `public_key` | string | |
+| `left` | bool | `true` when they are no longer a member; absent otherwise |
 
 #### `member_status`
 A user changed their presence with [`set_status`](#set_status).

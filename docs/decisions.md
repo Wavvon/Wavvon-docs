@@ -6,6 +6,47 @@ the top. This file holds the most recent entries; older ones are
 relocated verbatim to [decisions-archive.md](decisions-archive.md)
 so this file stays small enough to read whole.
 
+## The card for all hubs and the list of hubs follow the person
+
+**Decision** (2026-12-26, the user): the card for all hubs is synced between a
+person's devices through the home hubs, inside the encrypted settings
+(`wavvon.defaultProfile`). The last change that reaches the server wins. The
+list of joined hubs, which web already shared (`wavvon:saved_hubs`), is shared
+by desktop too, with the same three-way merge.
+
+**Alternatives.** A card per device: a linked device wrote its own, older card
+over the newer one on every hub. Asking the person which card to keep: two
+devices edited at the same moment are too rare to deserve a question.
+
+**Tradeoff.** Of two edits made at the same moment one is lost. A device that is
+open shows the other's change when the profile page opens or at the next start.
+Removing a hub from the list on one device removes it on the others; it is still
+not leaving the hub. Without a home hub both stay on the device.
+
+**Outcome.** Wavvon-clients#1163 and #1172.
+
+## Every message is idempotent, under an id the client makes
+
+**Decision** (2026-12-26, the user): the client makes the UUID of whatever a
+person sends, and the hub adopts it as the id of the row. The same request sent
+again answers with what is stored: no second row, broadcast, notification or
+count. The id is refused with 409 `id_taken` when it belongs to someone else or
+to another place. It covers channel messages, direct messages, forum posts and
+replies, polls, events and incoming webhooks, and an allied hub passes the id on
+to the hub that owns the channel. A card names its poll by id (`poll_id`).
+
+**Alternatives.** An `Idempotency-Key` header with a table of answers: a second
+id for the same thing, and answers to expire. Matching by author, text and time:
+two people, or one, can well send the same words in the same second, which is
+how two polls with the same question came to show as one.
+
+**Tradeoff.** `id` is optional, so a program that sends none can still store the
+same message twice. A copy that arrives while the first is being stored waits
+for it. A message deleted in between is stored again by a late copy.
+
+**Outcome.** Wavvon-server#766 and #767; the hub's rule is one module,
+`idempotent.rs`.
+
 ## Guardians are anchored in the control chain, and a change leaves a way back
 
 **Decision** (2026-12-23, approved by the user): a recovery is valid only under
