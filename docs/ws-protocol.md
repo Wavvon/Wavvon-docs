@@ -1145,12 +1145,13 @@ invisible user.
 | `public_key` | string | |
 
 #### `member_offline`
-A user's last socket disconnected, they switched to `invisible`, or they were
-banned.
+A user's last socket disconnected, they switched to `invisible`, or they left,
+were kicked or were banned.
 
 | field | type | notes |
 |---|---|---|
 | `public_key` | string | |
+| `left` | bool | `true` when they are no longer a member; absent otherwise |
 
 #### `member_status`
 A user changed their presence with [`set_status`](#set_status).

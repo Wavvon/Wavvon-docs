@@ -56,7 +56,7 @@ public_url      = "https://hub.example.com"  # needed for voice and invites
 # tls_cert = "/etc/wavvon/hub.crt"   # enable HTTPS (both must be set)
 # tls_key  = "/etc/wavvon/hub.key"
 
-# owner_pubkey  = "<64-hex>"     # optional: seeded as owner at every boot
+# owner_pubkey  = "<64-hex>"     # optional: seeded as owner at boot, see "Hub ownership"
 # farm_url      = "https://farm.example.com"
 
 # template_url  = "https://example.com/template.json"
@@ -142,7 +142,7 @@ A fresh hub has **no owner** and is **invite-only**, so nobody can join until ow
 
 **First-boot owner invite (default):** while nobody holds the owner role, the hub logs a one-time invite at startup — `First-boot owner invite: https://your-hub/join/<code>` — and `wavvon-hub --doctor` prints the same link. Open it in a client and you join as owner. It stops being minted once the hub has a user.
 
-**Configured key:** set `WAVVON_OWNER_PUBKEY` (or `owner_pubkey` in `hub.toml`) to your identity's 64-hex public key. The hub seeds it as owner at every boot, replacing any other owner.
+**Configured key:** set `WAVVON_OWNER_PUBKEY` (or `owner_pubkey` in `hub.toml`) to your identity's 64-hex public key. At boot the hub makes that key the owner, replacing any other. It does so once per value: an owner you set afterwards with `set-owner` stays across restarts. The key is seeded again when you change it, or when nobody owns the hub.
 
 **CLI, no restart:**
 ```bash
