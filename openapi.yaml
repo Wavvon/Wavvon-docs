@@ -2389,7 +2389,7 @@ components:
       description: "`claimed` carries `subkey_pubkey` and `device_label`; `complete` carries `cert`, `wrapped_blob_key_hex` and, when the enrolling device sent its history, `wrapped_history_key_hex` and `history_sha256`."
       required: [state]
       properties:
-        state: { type: string, description: "Known values: `pending`, `claimed`, `complete`, `expired`. A newer hub may add a value: read an unknown one as not complete." }
+        state: { type: string, description: "Known values: `pending`, `claimed`, `complete`, `refused`, `expired`. A newer hub may add a value: read an unknown one as not complete." }
         subkey_pubkey: { type: string }
         device_label: { type: string }
         cert: { $ref: '#/components/schemas/SubkeyCert' }
@@ -8413,7 +8413,7 @@ paths:
       operationId: federatedRecoveryApprovalRequest
       summary: The running hub asks this hub's member to approve
       description: >-
-        Hub-to-hub. The member's sessions receive `recovery_approval_requested`; the app fetches the request from the running hub before showing anything.
+        Hub-to-hub. The member's sessions receive `recovery_approval_requested`, now and on every later connection; the app fetches the request from the running hub before showing anything, and drops one it answered or one that is over.
       tags: [Federation]
       requestBody:
         required: true
@@ -8783,6 +8783,29 @@ paths:
       responses:
         "200":
           description: OK
+
+  /identity/pairing/refuse:
+    post:
+      operationId: refuseIdentityPairing
+      summary: Turn the claiming device down
+      description: >-
+        The master ends the offer, on every home hub that took it: the status becomes `refused`
+        and the offer can no longer be claimed or completed.
+      tags: [Identity]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [pairing_token]
+              properties:
+                pairing_token: { type: string }
+      responses:
+        "200":
+          description: OK
+        "404":
+          description: Unknown token, or the pairing is already complete.
 
   /identity/pairing/complete:
     post:
