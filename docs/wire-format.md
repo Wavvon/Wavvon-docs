@@ -821,6 +821,20 @@ bytes shows the message as its `content`. `origin_hub_url` and
 later send the sticker on a hub through that hub's usual fetch from the
 origin.
 
+A device that could not open a message says so to its sender the same way:
+
+```text
+"unreadable": ["<message id>", …]
+```
+
+Between 1 and 50 ids of 1 to 64 characters; a decoder drops any other shape.
+The sender's app marks those messages as not opened and hides the notice
+itself. A client reads the message again first, with the sender's device list
+asked anew and then from its other home hubs, each of which holds its own
+copy, and sends at most one notice an hour in a conversation: two sides
+that cannot open each other's messages would otherwise answer each other for
+ever. It says nothing about a message that waits for the user to accept a key.
+
 ---
 
 ### Voice sender-key wrap (voice-transport-v2)
