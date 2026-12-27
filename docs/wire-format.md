@@ -1020,7 +1020,8 @@ members         : u32 LE count, then write_str(member) for each,
 
 What a client signs when the hub advertises `dms.plaintext.v2`, sending
 `message_id` and `created_at` beside `plaintext_signature`; the hub adopts
-both (`created_at` within five minutes of its own clock) and verifies against
+both (`created_at` within five minutes of its own clock: take the time from
+`now` in `GET /info`, a device's clock may be off) and verifies against
 the conversation's current members, so a client signs the member set as it
 stands at send time. A receiving hub verifies against the members the
 delivery names, refuses a message more than 30 days old or five minutes in the

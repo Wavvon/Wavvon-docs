@@ -6,6 +6,24 @@ the top. This file holds the most recent entries; older ones are
 relocated verbatim to [decisions-archive.md](decisions-archive.md)
 so this file stays small enough to read whole.
 
+## The time in a signed envelope is the hub's
+
+**Decision** (2026-12-27, the user): a device's clock may be off, so nothing a
+person does may depend on it. `GET /info` carries `now`, the hub's clock, and a
+client signs with it wherever the hub compares the signed time with its own: a
+recovery request, a signed plaintext DM, a pairing offer. The new device does
+not judge whether a pairing code has expired: the hub it claims on does.
+
+**Alternatives.** Refusing with "check the time on the device", as before: the
+person is stopped by something they did not cause, in a recovery after losing
+every device. Dropping the hub's checks: they refuse a replayed DM, and a
+request dated ahead would stretch its own wait.
+
+**Tradeoff.** One more `GET /info` before each of the three. Where an envelope
+goes to several home hubs, their clocks must agree among themselves.
+
+**Outcome.** Wavvon-server#771.
+
 ## The card for all hubs and the list of hubs follow the person
 
 **Decision** (2026-12-26, the user): the card for all hubs is synced between a
