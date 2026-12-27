@@ -320,9 +320,11 @@ GET    /polls/:id              -> { question, options, your_vote, totals }    (m
 POST   /polls/:id/vote         { option_ids: [string] }
 DELETE /polls/:id              (creator, or messages.manage)
 WS:    poll_vote_updated { channel_id, poll_id, totals: { [option_id]: count } }
+       poll_deleted { channel_id, poll_id }
 ```
 
-Posting a poll also writes a `messages` row with the poll card. Each vote
+Posting a poll also writes a `messages` row with the poll card, which names
+its poll in `poll_id`. Each vote
 upserts the voter's `poll_votes` row (re-voting replaces, respecting
 `max_choices`) and broadcasts `poll_vote_updated` so every client's bar
 chart updates live.

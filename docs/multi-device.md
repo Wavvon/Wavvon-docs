@@ -205,6 +205,10 @@ User taps confirm. E:
    history_sha256? }` to the *same home hub* N claimed against, at
    `/identity/pairing/complete`.
 
+If the user refuses instead, E posts `{ pairing_token }` to
+`/identity/pairing/refuse` on every home hub that took the offer. The status
+becomes `refused`, N stops waiting and says so.
+
 ### Step 5 — Home hub finalizes
 
 The home hub:

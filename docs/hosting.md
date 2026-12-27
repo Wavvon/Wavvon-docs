@@ -311,7 +311,7 @@ the owner role it logs a one-time **first-boot owner invite**
 with `docker compose logs hub`, or `wavvon-hub --doctor` prints it too).
 Open that link and you join as owner. Alternatives: set
 `WAVVON_OWNER_PUBKEY` (your identity's 64-hex public key) — it is seeded
-as owner at every boot — or assign it without a restart:
+as owner at boot, once per value — or assign it without a restart:
 `docker compose exec hub wavvon-hub admin users set-owner <pubkey>`.
 Ownership detail lives in the [operator guide](hub-operator-guide.md#hub-ownership).
 

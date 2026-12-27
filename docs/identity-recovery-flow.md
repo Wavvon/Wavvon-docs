@@ -158,6 +158,10 @@ an old one, which is why this is not the rejected vault
    where to fetch it.
 2. The friend's home hub sends `recovery_approval_requested` and a push to the
    friend's devices. Any of the friend's devices can answer, slaves included.
+   It keeps the request (the newest 20 per member, for as long as one can stay
+   open) and sends it again on every connection, so a friend whose app was
+   closed still hears of it. The running hub tries again a home hub that does
+   not answer while the request is open.
 3. The friend's app fetches the request from the running hub and shows who,
    which new device, which hub, and when, with the advice to check with the
    person by another channel first.
