@@ -137,6 +137,11 @@ refusal to receive whispers is told to the owner when the visit starts. A
 soundboard clip comes from the visitor's own hub and plays under the room's
 `voice.soundboard.use`.
 
+In a room that gives the floor on request a visitor holds no talk power, so they
+listen, raise a hand and are given the floor like a member without it. Giving
+the floor, lowering a hand, pinning to the stage and taking someone out of the
+room are theirs too when the channel grants it to their alliance role.
+
 ## What goes away
 
 The `/alliances/{id}/channels/{ch}/...` content routes, `/federation/forum`,

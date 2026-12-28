@@ -399,7 +399,10 @@ denylist grows a hole every time a route is added. Reachable: `GET
 opens its socket with a one-time ticket rather than the token in the URL;
 the ticket stands for the same token and the socket confines it the same
 way) and the WS. A visitor's
-E2E key needs no route: its device record rides inside `voice_join`.
+E2E key needs no route: its device record rides inside `voice_join`. The routes
+of the one room are open too, each checking the room and the channel's grants to
+the visitor's roles: raised hands and the floor, the stage's pins, voice mutes
+and the voice kick.
 Everything else → `403 alliance_voice_scope`.
 
 On the WS only what a room needs is handled: joining and leaving, speaking and
