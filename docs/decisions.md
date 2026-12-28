@@ -2033,7 +2033,8 @@ place.
 - **Screen shares never open by themselves.** A "Live" tray of fixed width
   lists them, with search and filters past what fits; opening one puts it on
   the stage. Cameras open by themselves for pinned people, and for everyone
-  only while the channel is small.
+  only while the channel is small *(superseded by allied channels: a camera,
+  a share's own included, opens only on a click)*.
 - **Controls have one home each**: mic, deafen and leave in the sidebar
   (they must work while reading another channel); share, camera, whisper
   and soundboard as icon-only buttons with tooltips in the voice view.

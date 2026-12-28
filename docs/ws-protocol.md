@@ -246,8 +246,7 @@ locally and re-send it on every (re)connect. No reply message.
 | `enabled` | boolean | `true` = stop receiving whispers |
 
 #### `voice_watch`
-Watch a voice room's speaking events without joining it (the channel list's
-"who is talking" indicator). Requires `voice.join` or `messages.read` on the
+Watch a voice room without joining it: who is talking, muted or has a camera on. Requires `voice.join` or `messages.read` on the
 channel; silently ignored otherwise. No reply message.
 
 | field | type | notes |
@@ -883,7 +882,9 @@ Broadcast to the voice channel (not echoed to the speaker).
 | `speaking` | boolean | |
 
 #### `voice_participant_self_state`
-A participant's mute and deafen state, to the voice channel. The same
+A participant's mute, deafen and camera state, to the voice channel and to
+whoever watches it ([`voice_watch`](#voice_watch)): someone outside sees that a
+camera is on, and joins to open it. The same
 fields ride on every voice roster entry (`voice_joined` participants,
 `GET /voice/participants`) for whoever looks later. Only on hubs with
 `voice.mute.state`; elsewhere their absence means unknown, not unmuted.
@@ -894,6 +895,7 @@ fields ride on every voice roster entry (`voice_joined` participants,
 | `public_key` | string | |
 | `muted` | boolean | |
 | `deafened` | boolean | |
+| `camera` | boolean | their camera is on; absent from an older hub |
 
 #### `voice_roster_update`
 Full roster (with the relay `sender_id` mappings) broadcast after every voice join
