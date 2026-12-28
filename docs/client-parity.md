@@ -55,7 +55,7 @@ Desktop is multi-account.
 `DmView` were hoisted (message-view pass). `ContentArea` followed as a full
 hoist into `packages/ui` — the two copies were a near-identical layout/dispatch
 shell over already-shared children (`ChannelHeader`, `ChannelMessageList`,
-`ChannelComposer`, `ForumView`, `DmView`, `AllianceView`, `EventsPanel`,
+`ChannelComposer`, `ForumView`, `DmView`, `EventsPanel`,
 `UserListGrouped`, `UserProfileCard`, `PollComposer`); the
 per-platform pieces (forum/message-row/profile-card actions, event/poll/app
 loaders, thread and hub-emoji fetchers, component-interaction sender) now

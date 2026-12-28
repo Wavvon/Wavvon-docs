@@ -84,6 +84,10 @@ Two permissions in `crates/hub/src/permissions.rs`:
   `voice.soundboard.manage`), `DELETE /soundboard/{id}`
   (`voice.soundboard.manage`), `GET /soundboard/{id}/audio` (bytes,
   cacheable). No rename route.
+- In a voice room an allied hub owns, the clip comes from the member's own
+  hub's library and the same request goes to that hub, which passes it to the
+  owner over the hub link; the owner checks `voice.soundboard.use` for the
+  alliance's roles and announces it on every hub.
 - Playing: client mixes locally and POSTs `/soundboard/{id}/played`
   `{channel_id}` (`voice.soundboard.use` resolved channel-scoped), which
   broadcasts WS `soundboard_played { channel_id, clip_id, clip_name,

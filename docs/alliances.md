@@ -438,35 +438,28 @@ hubs — but the client must not, or the mic is live in two places.
   any signature of ours is sent. Gating on the owner at render time
   would mean asking every allied hub for `/info` on every load, for a
   button almost nobody presses.
-- **Join**: the voice affordance on an alliance channel row calls
-  `handleAllianceVoiceJoin(allianceId, channelId, confirm)` — `POST
-  /alliances/:id/voice-grant` on the current hub, then `/auth/challenge`
-  + `/auth/verify` (carrying the grant) on the returned
-  `owner_hub_url`, then a WS to the owner, then `voice_join`, then
-  `VoiceSession` with the returned `voice_token`, whose WebRTC offer goes
-  over that same visitor socket (voice-transport-v3.md).
-  `VoiceSession` (`clients/apps/web/src/platform/voice.ts`) needs nothing
-  visit-specific. The visitor session is deliberately **not** in the hub
-  session map: it is not a hub the user joined, and everything walking
-  `allSessions()` (hub list, restore, DM delivery, account switch) would
-  be wrong about it.
+- **Join**: the client opens a *visit*, one session with the owning hub for that
+  room: `POST /alliances/:id/voice-grant` on the current hub, then
+  `/auth/challenge` + `/auth/verify` (carrying the grant) on the returned
+  `owner_hub_url`, then a WS to the owner, then `voice_join`, whose WebRTC
+  offer goes over that same socket (voice-transport-v3.md). Voice, cameras and
+  shares of the room use the one visit, which closes when none of them needs it.
+  It is deliberately **not** in the hub session map: it is not a hub the user
+  joined, and everything walking `allSessions()` (hub list, restore, DM
+  delivery, account switch) would be wrong about it. A share can be watched
+  without joining the room.
 - **One live session**: the join tears down any existing voice session,
-  local or remote, first. The structural change this needed is that the
-  socket owning the room is now a **parameter** through join, leave,
-  watch, key offers and speaking, rather than implicitly the active
-  hub's — leaving a room on the wrong socket is how a ghost is left in
-  someone else's roster.
-- **Roster**: visitors render `name · HubName` from `visiting_from` on
-  the participant payload, muted rather than badged — the name is
-  hub-asserted, so it must never read as a verified marker. The hub
-  resolves it in `voice_identity`, which answers from `users` for a
-  member and from `alliance_voice_visitors` (joined to the vouching
-  hub's name) for everyone else.
-- **Disclosure**: the join confirmation names the address being dialed,
-  before anything is minted.
-- If the user is already a full member of Hub A, the hub answers
-  `/auth/verify` with their normal member session and ignores the grant
-  entirely — the client needs no branch for it.
+  local or remote, first. The socket owning the room is a **parameter** through
+  join, leave, key offers and speaking, rather than implicitly the active hub's:
+  leaving a room on the wrong socket is how a ghost is left in someone else's
+  roster.
+- **Roster**: a visitor is listed like anyone else. Which hub someone comes from
+  shows on their profile card only.
+- **Disclosure**: the first time a member enters a room of a given allied hub,
+  the client says which hub will see their network address and asks. The answer
+  is remembered per hub and per account.
+- If the user is already a full member of Hub A, the client uses their own
+  session with it, and opens the channel there.
 
 ### Moderation
 
