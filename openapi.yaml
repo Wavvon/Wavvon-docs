@@ -2605,6 +2605,7 @@ components:
         channel_id: { type: string }
         permissions: { type: array, items: { type: string } }
         is_owner: { type: boolean, description: "The hub's owner: every check passes." }
+        member_of_owner: { type: boolean, description: "Asked through an allied hub by a member of the hub that owns the channel. They write there as themselves, so the list holds only reading and voice. Absent when false." }
 
     ChannelPermissions:
       type: object

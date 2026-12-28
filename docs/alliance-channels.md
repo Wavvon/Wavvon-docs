@@ -82,7 +82,10 @@ the guest hub names them, so a limit per author alone would stop nothing.
 **A member of both hubs** writes as a member. The owner refuses a relayed write
 for one of its own members (403 `member_of_owning_hub`), because it would carry
 their name on another hub's word; their client holds a session with the owner
-already and uses the channel there. The one exception is the read marker, which is
+already and uses the channel there. A client that knows only the guest hub (another
+device, or the client a hub serves) is told by `my-permissions`
+(`member_of_owner`): it shows the channel to read, everything that would write is off
+with the reason, and a button opens the owning hub. The one exception is the read marker, which is
 theirs: it is kept by the owner, either hub may move it, and the guest hub counts
 their mentions from it, so a mention read on one hub is read on the other. In the
 client a channel that two of the person's hubs show counts once in the totals.
