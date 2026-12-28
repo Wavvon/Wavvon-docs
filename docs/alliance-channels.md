@@ -41,7 +41,9 @@ The owner sends:
 
 - **the shared channels**, on connect and whenever they or their permissions
   change, with the alliance permission rows of each, so the guest hub folds a
-  visitor's permissions with the same code the owner uses;
+  visitor's permissions with the same code the owner uses, and with who among
+  its members the owner has banned, there or everywhere: the guest hub closes
+  the channel to them at once and says why;
 - **everything that happens in them**: messages, edits, deletions, reactions,
   typing, polls, events, pins, forum activity. Never an event addressed to one
   person;
@@ -84,6 +86,11 @@ already and uses the channel there.
 
 ## Who wrote it
 
+**Moderation.** A visitor is moderated like a member, except for the kick: it
+ends a membership, and they have none here, so it is refused
+(`member_of_allied_hub`) and shown disabled. A ban leaves the name and picture
+their hub gave, which they get back with the channel when it ends.
+
 The sender is the person. A visitor gets a `users` row that is not a member (the
 state someone who left is already in), holding the name and avatar their hub
 gave, so nothing changes in how messages, reactions, votes or reads are stored.
@@ -98,7 +105,8 @@ person's card.
 
 One list, everyone who may read the channel, from every hub in the alliance,
 grouped like any member list: online by alliance role, then offline. No grouping
-by hub. Someone invisible shows as offline.
+by hub. Someone invisible shows as offline. A name has the color of the person's
+alliance role, else the one their own hub shows.
 
 The "findable by allied hubs" option, the alliance's people switch and the People
 panel are removed. Being in a hub makes you visible to that hub; being allowed in

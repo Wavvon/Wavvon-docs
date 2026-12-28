@@ -2096,6 +2096,9 @@ components:
         accessible:
           type: boolean
           description: "Whether the caller may enter it: read it, or join it for a voice room. Absent means true; hubs advertising `alliance.channels` send it."
+        banned:
+          type: boolean
+          description: "True when `accessible` is false because the hub that owns the channel has banned the caller. Absent means false."
         shown:
           type: boolean
           description: "Whether the caller keeps it in their channel list (`PUT /channels/{channel_id}/visibility`). Absent means true; hubs advertising `alliance.channels` send it."
@@ -2110,6 +2113,7 @@ components:
         online: { type: boolean, description: "False for someone invisible, like for someone offline." }
         status: { type: string, description: "Known values: `online`, `away`, `dnd`. Read an unknown one as `online`." }
         status_custom: { type: string }
+        name_color: { type: string, description: "The color of their name, `#RRGGBB`: their alliance role's in a shared channel, else the one their own hub shows. Omitted when they have none or the hub shows none." }
         group_role:
           type: string
           nullable: true
@@ -5902,6 +5906,8 @@ paths:
       responses:
         "200":
           description: OK
+        "409":
+          description: "`member_of_allied_hub`: they are a visitor from an allied hub, with no membership here to end. A ban keeps them out."
 
   # Channel bans used to live here as well as under /channels/{id}/bans, with
   # a weaker permission gate and no `reason` on write. Unified into

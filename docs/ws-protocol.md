@@ -940,10 +940,11 @@ current stage with `GET /channels/{id}/voice-pins`. Behind `voice.pins`.
 | `public_keys` | string[] | pin order |
 
 #### `voice_kicked`
-*Targeted* to the member a moderator took out of a voice room
-(`POST /channels/{id}/voice-kick/{pubkey}`). The connection has already left
+*Targeted* to the member taken out of a voice room: by a moderator
+(`POST /channels/{id}/voice-kick/{pubkey}`), because they may no longer join it,
+or by a ban, which closes the socket right after. The connection has already left
 the room when this arrives: close the call UI and do not rejoin on your own.
-The socket stays open and the member may rejoin. Behind `voice.kick`.
+Except after a ban, the socket stays open. Behind `voice.kick`.
 
 | field | type | notes |
 |---|---|---|
