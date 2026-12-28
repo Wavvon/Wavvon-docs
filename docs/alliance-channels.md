@@ -82,7 +82,10 @@ the guest hub names them, so a limit per author alone would stop nothing.
 **A member of both hubs** writes as a member. The owner refuses a relayed write
 for one of its own members (403 `member_of_owning_hub`), because it would carry
 their name on another hub's word; their client holds a session with the owner
-already and uses the channel there.
+already and uses the channel there. The one exception is the read marker, which is
+theirs: it is kept by the owner, either hub may move it, and the guest hub counts
+their mentions from it, so a mention read on one hub is read on the other. In the
+client a channel that two of the person's hubs show counts once in the totals.
 
 ## Who wrote it
 
@@ -109,6 +112,11 @@ by hub. Someone invisible shows as offline and is in no list of a voice room, as
 for a member. While the owner hub does not answer, only the reader's own hub knows
 who is online: everyone else shows as offline. A name has the color of the person's
 alliance role, else the one their own hub shows.
+
+The owner stores the people each guest hub presents (`allied_people`), so after a
+restart they are listed, offline, before their hub links again, or while it is down.
+The card of someone whose hub does not answer shows what the owner holds, and says
+which hub is missing (`unreachable_hub`).
 
 The "findable by allied hubs" option, the alliance's people switch and the People
 panel are removed. Being in a hub makes you visible to that hub; being allowed in

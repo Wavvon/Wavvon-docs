@@ -2856,6 +2856,12 @@ components:
             `channels.browse`). A hidden channel is reported so
             Browse channels can mark new activity, but adds
             nothing to the hub's total.
+        last_read_at:
+          type: integer
+          format: int64
+          description: |
+            Up to where the caller read (unix ms, 0 = never). An
+            allied hub counts its member's mentions from there.
 
     Notification:
       type: object
@@ -3222,6 +3228,13 @@ components:
         exit:
           $ref: '#/components/schemas/MemberExit'
         crest: { $ref: '#/components/schemas/WornCrest' }
+        unreachable_hub:
+          type: string
+          description: >-
+            The name of the allied hub this person is a member of, present
+            while that hub does not answer: only the name, the picture, the
+            name color and the crest are filled in. The hub answers so
+            within a few seconds instead of refusing.
 
     RoleSummary:
       type: object
