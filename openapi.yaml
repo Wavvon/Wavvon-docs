@@ -335,7 +335,7 @@ components:
         icon: { type: string }
         text: { type: string }
         colors: { type: array, items: { type: string } }
-        image_url: { type: string, description: "This hub's cached copy, /crests/image/{hash}." }
+        image_url: { type: string, description: "The copy on the hub that answers: /crests/image/{hash}?from={key}, where the key is the hub that made the copy. Ask the address as it is." }
         alt: { type: string }
         verified: { type: boolean, description: False while the crest's hub could not be asked. }
 
@@ -2114,6 +2114,7 @@ components:
         status: { type: string, description: "Known values: `online`, `away`, `dnd`. Read an unknown one as `online`." }
         status_custom: { type: string }
         name_color: { type: string, description: "The color of their name, `#RRGGBB`: their alliance role's in a shared channel, else the one their own hub shows. Omitted when they have none or the hub shows none." }
+        crest: { $ref: '#/components/schemas/WornCrest' }
         group_role:
           type: string
           nullable: true
@@ -12232,9 +12233,10 @@ paths:
       security: []
       parameters:
         - { name: hash, in: path, required: true, schema: { type: string } }
+        - { name: from, in: query, schema: { type: string }, description: "Public key of the hub that made the copy. When this hub does not hold the image and is allied with that one, it fetches it there, checks the hash and keeps it." }
       responses:
         "200": { description: The image }
-        "404": { description: Not cached here }
+        "404": { description: "Not cached here, and no ally to fetch it from" }
 
   /admin/crest:
     put:
