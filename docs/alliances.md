@@ -551,12 +551,14 @@ The per-share `voice_remote_join` and `forum_remote_write` columns are gone.
 Their meaning is now `voice.join` (joining a room), `forum.posts.create` (a new
 post), `messages.send` (a reply or reaction, as at home) and `messages.read`
 (reading) on the roles. Migration step 31 translated each share into overwrites
-on "Alleati" and dropped the columns. A newly shared channel is given
-`messages.read`, `messages.send` and `voice.join` for "Alleati" once, which is
-what the old defaults allowed, and a channel that already has alliance
-permissions keeps them. `events.create` (step 60) and `stickers.external`
-(step 61, so a visitor can send their own hub's stickers) joined those
-defaults later, each granted wherever a share already allowed `messages.send`. An audit entry by a visitor records the hub they came
+on "Alleati" and dropped the columns. A newly shared channel gives "Alleati" once
+what a member of the hub starts with: `messages.read`, `messages.send`,
+`forum.posts.create`, `events.create`, `voice.join`, `voice.screen_share` and
+`voice.camera`, plus `stickers.external` for the stickers of their own hub. A
+channel that already has alliance permissions keeps them. On an upgrade,
+step 70 adds the screen and the camera wherever `voice.join` was allowed, since
+no visitor could share either before; who may open posts in a forum already
+shared stays as its owner set it. An audit entry by a visitor records the hub they came
 from (`origin_hub_pubkey`). Capability: `alliance.roles`.
 
 What the roles do not allow is refused by the owning hub like it refuses its own
