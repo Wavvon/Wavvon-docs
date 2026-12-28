@@ -361,6 +361,17 @@ ICE candidate relay; delivered as [`video_ice_in`](#video_ice_in) to
 | `to_pubkey` | string | |
 | `candidate` | string | opaque candidate JSON string |
 
+#### `video_request`
+Ask someone with the camera on for their video, or say it is no longer watched.
+Delivered as [`video_request_in`](#video_request_in); they answer with a
+`video_offer`. Behind `voice.camera.request`.
+
+| field | type | notes |
+|---|---|---|
+| `channel_id` | string | |
+| `to_pubkey` | string | whose camera |
+| `watch` | boolean | `false` = closed |
+
 ### Screen share
 
 #### `screen_share_start`
@@ -688,6 +699,23 @@ Another user's typing indicator (never your own).
 |---|---|---|
 | `channel_id` | string | |
 | `message_id` | string | |
+
+#### `channel_members_changed`
+`GET /channels/{id}/members` has a different answer now. Behind
+`alliance.channels`.
+
+| field | type | notes |
+|---|---|---|
+| `channel_id` | string | |
+
+#### `channel_resync`
+Events of this allied channel were missed while the link between the two hubs
+was down: read it again, edits and deletions included. Behind
+`alliance.channels`.
+
+| field | type | notes |
+|---|---|---|
+| `channel_id` | string | |
 
 #### `forum_event`
 Forum post/reply lifecycle event. The `event` object carries:
@@ -1046,6 +1074,16 @@ when non-empty).
 | `from_pubkey` | string | |
 | `to_pubkey` | string | |
 | `candidate` | string | opaque |
+
+#### `video_request_in`
+*Targeted*: `from_pubkey` opened (or closed) your camera.
+
+| field | type | notes |
+|---|---|---|
+| `channel_id` | string | |
+| `from_pubkey` | string | |
+| `to_pubkey` | string | |
+| `watch` | boolean | |
 
 ### Screen share
 

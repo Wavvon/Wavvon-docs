@@ -47,13 +47,11 @@ Routes: `Wavvon-server: crates/hub/src/routes/dms/`. Models:
 - It avoids the "pick a home hub" problem — the message just lives in two
   places by design.
 
-## Federated reactions on alliance reads
+## Shared channels
 
-When Hub B reads messages from Hub A's shared alliance channel, Hub B
-gets the messages *and* their reactions in one shot.
-`get_alliance_channel_messages` (Wavvon-server:
-`crates/hub/src/routes/alliances/`) loads reactions for both local and remote rows by
-reusing `messages::load_reactions` (made `pub(crate)` for this).
+Two allied hubs hold one WebSocket each way, `GET /federation/link`; the owner of
+a channel publishes what happens in it and the other hub passes it on to its
+members. See [alliance-channels.md](alliance-channels.md).
 
 ## Cross-hub friends
 

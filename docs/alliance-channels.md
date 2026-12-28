@@ -43,8 +43,13 @@ The owner sends:
   change, with the alliance permission rows of each, so the guest hub folds a
   visitor's permissions with the same code the owner uses;
 - **everything that happens in them**: messages, edits, deletions, reactions,
-  typing, polls, events, pins, forum activity, voice rosters, screen shares.
-  Never an event addressed to one person.
+  typing, polls, events, pins, forum activity. Never an event addressed to one
+  person;
+- **each voice room whole**, its people and its streams, whenever it changes. The
+  guest hub compares it with what it had and tells its members who came, left or
+  started sharing. A room is therefore right after any lost message, and empties
+  when the link drops. Who is speaking is sent only for rooms somebody on the
+  guest hub has open.
 
 The guest hub sends the members who may read each channel, with name, avatar,
 alliance roles and presence, and what changes about them.
@@ -67,9 +72,15 @@ events, reports) take `?channel_id=`.
 
 On the owner a relayed call is a **channel caller**, a different type from a
 signed-in member. Only handlers written for it can be reached, and it answers
-permission questions from the channel's alliance rows and nothing else. A person
-who is a member of both hubs therefore never gets their member permissions on
-another hub's word.
+permission questions from the channel's alliance rows and nothing else.
+
+The owner accepts 600 writes a minute from one guest hub, whoever the authors:
+the guest hub names them, so a limit per author alone would stop nothing.
+
+**A member of both hubs** writes as a member. The owner refuses a relayed write
+for one of its own members (403 `member_of_owning_hub`), because it would carry
+their name on another hub's word; their client holds a session with the owner
+already and uses the channel there.
 
 ## Who wrote it
 
@@ -97,12 +108,13 @@ a shared channel makes you visible there.
 
 A visitor's client connects to the owner directly with the signed grant
 ([alliances.md](alliances.md), "Voice in alliance channels"): a second relay
-would only add delay. The visit now also covers publishing and watching screen
-shares and cameras, under the channel's permissions.
+would only add delay. The visit also covers publishing and watching screen
+shares and cameras, under the channel's permissions, and there is one per room, so
+watching a share does not require joining the room or leaving another.
 
 Screen shares go through the owner. Cameras are peer to peer, which shows each
 side the other's IP address, so for everyone, visitor or not, a camera is
-announced on its owner's tile and opens on a click
+announced on its owner's tile and opens on a click: `video_request` asks for it
 ([Wavvon-clients#1202](https://github.com/Wavvon/Wavvon-clients/issues/1202)).
 
 ## What goes away

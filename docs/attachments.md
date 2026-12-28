@@ -161,9 +161,8 @@ The cap's floor exceeds two maximum files, so eviction can always make room.
 - **Alliance reads**: the reader's hub rewrites `url` to
   `/alliances/{aid}/uploads/{id}` and streams it from the owning hub, storing
   nothing, so the reader never contacts a hub it did not choose (stickers.md
-  §1). An alliance *send* to a channel another hub
-  owns carries text only, so one with `attachment_ids` is refused with 400
-  rather than posted without its files.
+  §1). A file sent to a channel
+  another hub owns goes on to that hub, which keeps it.
 - `DELETE /uploads/{id}` tombstones one attachment (`messages.manage` on the
   channel). `openapi.yaml` gains every change; the SDKs regenerate from it.
 - **Capability string: `attachments.stored`.**

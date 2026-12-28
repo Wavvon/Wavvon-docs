@@ -1008,7 +1008,6 @@ components:
               icon: { type: string, nullable: true }
         show_hubs: { type: boolean }
         hidden_badges: { type: array, items: { type: string }, description: Badge ids hidden from other members on this card. Hubs advertising `badges.hide`. }
-        findable_by_allies: { type: boolean }
         widget_hidden:
           type: boolean
           description: Left out of the hub's public online widget. Hubs advertising `hub.widget`.
@@ -2058,7 +2057,6 @@ components:
         created_by: { type: string }
         created_at: { type: integer, format: int64 }
         members: { type: array, items: { $ref: '#/components/schemas/AllianceMember' } }
-        people_visible: { type: boolean, description: "Whether this hub shows its people to the alliance." }
 
     AllianceInvite:
       type: object
@@ -2082,7 +2080,31 @@ components:
         is_category: { type: boolean }
         unreachable:
           type: boolean
-          description: "True when the owning hub did not answer: the entry is the last list it gave, and the channel cannot be used until it answers again (a relayed call for it answers 502 `alliance_owner_unreachable`). Absent means false; hubs before 0.13 never send it (Wavvon-server#729)."
+          description: "True while the hub that owns the channel cannot be reached: the entry is the last list it gave, and a request about the channel answers 503 `allied_hub_unreachable` until the link is back. Absent means false; hubs before 0.13 never send it."
+        accessible:
+          type: boolean
+          description: "Whether the caller may enter it: read it, or join it for a voice room. Absent means true; hubs advertising `alliance.channels` send it."
+        shown:
+          type: boolean
+          description: "Whether the caller keeps it in their channel list (`PUT /channels/{channel_id}/visibility`). Absent means true; hubs advertising `alliance.channels` send it."
+
+    ChannelMember:
+      type: object
+      required: [public_key, display_name, avatar, online, group_role, hub_public_key, hub_name]
+      properties:
+        public_key: { type: string }
+        display_name: { type: string, nullable: true }
+        avatar: { type: string, nullable: true }
+        online: { type: boolean, description: "False for someone invisible, like for someone offline." }
+        status: { type: string, description: "Known values: `online`, `away`, `dnd`. Read an unknown one as `online`." }
+        status_custom: { type: string }
+        group_role:
+          type: string
+          nullable: true
+          description: "The role they are listed under: a role of the alliance in a shared channel, a separately displayed role of the hub in any other."
+        group_role_priority: { type: integer, format: int64 }
+        hub_public_key: { type: string, description: "The hub they are a member of." }
+        hub_name: { type: string }
 
     HeldBadge:
       type: object
@@ -2646,15 +2668,6 @@ components:
           type: string
           enum: [baseline, allow, deny]
         channel_id: { type: string }
-
-    AlliancePerson:
-      type: object
-      required: [public_key, identity_id, display_name, avatar]
-      properties:
-        public_key: { type: string, description: Roster pubkey on the owning hub }
-        identity_id: { type: string, description: "Identity id, for DM routing" }
-        display_name: { type: string, nullable: true }
-        avatar: { type: string, nullable: true }
 
     AllianceRoleHolder:
       type: object
@@ -3574,12 +3587,6 @@ paths:
                     Ids of badges (the `id` in `GET /users/{pubkey}/profile` badges) to hide from
                     other members on this hub's card. Full replacement; `[]` unhides all.
                     At most 200 non-empty ids, else 400. Behind the `badges.hide` capability.
-                findable_by_allies:
-                  type: boolean
-                  description: >-
-                    List me to members of allied hubs (see `GET /alliances/{alliance_id}/people`).
-                    Per hub, off by default; only takes effect while the alliance's own
-                    `people_visible` switch is on. Hubs advertising `alliance.people`.
                 widget_hidden:
                   type: boolean
                   description: Leave me out of the public online widget. Hubs advertising `hub.widget`.
@@ -4579,7 +4586,8 @@ paths:
   /voice/participants:
     get:
       operationId: listVoiceParticipants
-      summary: Participants in the caller's current voice channel
+      summary: Who is in each voice room the caller can see
+      description: Rooms of allied hubs are included on hubs advertising `alliance.channels`.
       tags: [Voice]
       responses:
         "200":
@@ -4668,7 +4676,60 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Message' }
 
+  /channels/{channel_id}/members:
+    get:
+      operationId: listChannelMembers
+      summary: Everyone who can read a channel
+      description: |
+        Behind `alliance.channels`. Members of this hub and, in a channel an
+        alliance shares, those of every hub in it, in one list: the ones online
+        first, by role, then the others. Changes are announced by the
+        `channel_members_changed` WebSocket message.
+      tags: [Channels]
+      parameters:
+        - name: channel_id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: limit
+          in: query
+          schema: { type: integer, format: int64 }
+        - name: cursor
+          in: query
+          schema: { type: string }
+          description: The `public_key` of the last member of the previous page
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/ChannelMember' } }
+        "403": { description: The caller cannot read the channel }
+        "503": { description: "`allied_hub_unreachable`: the hub that owns the channel cannot be reached" }
+
   /channels/{channel_id}/messages/{message_id}:
+    get:
+      operationId: getChannelMessage
+      summary: One message
+      description: Behind `alliance.channels`; older hubs answer 405.
+      tags: [Messages]
+      parameters:
+        - name: channel_id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: message_id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        "403": { description: The caller cannot read the channel }
+        "404": { description: No such message in this channel }
     patch:
       operationId: updateChannelMessage
       summary: Edit own message
@@ -6078,100 +6139,6 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/AllianceDetail' }
 
-  /alliances/{alliance_id}/people:
-    get:
-      operationId: listAlliancePeople
-      summary: Browse the opted-in members of one allied hub
-      description: |
-        Alliance member discovery. Read-through: the owning hub answers from its
-        own members and nothing is copied. `hub` names the hub to ask (absent
-        or this hub's own key = answer locally).
-
-        - **Caller is a member of this hub** and `hub` is an allied hub: this
-          hub proxies the request to it. The viewer is deliberately not
-          forwarded.
-        - **Caller is a peer hub** (or a member asking about this hub): answers
-          from `users`. A peer must belong to this alliance and may only ask
-          about this hub — never a third.
-
-        A person is listed only when the alliance's `people_visible` switch is
-        on, the member set `findable_by_allies`, they are not banned, and the
-        hub holds their home-hub designation (so a DM to them can be routed).
-        Entries carry only the four fields below; non-opted members are not
-        counted or hinted at.
-
-        Paging is the server dialect: a bare array, `limit` (default 100, max
-        500) and a keyset `cursor` (the `public_key` of the last entry) over
-        `(display_name, public_key)`. `q` matches display name, capped at 64
-        characters. Rate limited per caller (60 per minute).
-
-        Advertised as the `alliance.people` capability.
-      tags: [Alliances]
-      parameters:
-        - name: alliance_id
-          in: path
-          required: true
-          schema: { type: string }
-        - name: hub
-          in: query
-          schema: { type: string }
-          description: Public key of the hub to ask
-        - name: q
-          in: query
-          schema: { type: string }
-        - name: limit
-          in: query
-          schema: { type: integer, format: int64 }
-        - name: cursor
-          in: query
-          schema: { type: string }
-      responses:
-        "200":
-          description: The people, possibly empty
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/AlliancePerson'
-        "404":
-          description: Unknown alliance, a hub outside it, a peer asking about a third hub, or an alliance that does not share its people
-        "409":
-          description: peer_unsupported — the owning hub does not share its member list (never an empty list)
-        "429":
-          description: rate_limited
-        "502":
-          description: peer_unreachable
-
-  /alliances/{alliance_id}/people-visibility:
-    put:
-      operationId: setAlliancePeopleVisibility
-      summary: Allow or withhold this hub's people for one alliance (alliance manager)
-      description: >-
-        The alliance-level consent switch, off by default. Mirrored as
-        `people_visible` on `GET /alliances/{alliance_id}`. Hubs advertising
-        `alliance.people`.
-      tags: [Alliances]
-      parameters:
-        - name: alliance_id
-          in: path
-          required: true
-          schema: { type: string }
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [visible]
-              properties:
-                visible: { type: boolean }
-      responses:
-        "204":
-          description: Updated
-        "403":
-          description: You do not manage this alliance
-
   /alliances/{alliance_id}/invite:
     post:
       operationId: inviteToAlliance
@@ -6588,555 +6555,6 @@ paths:
       responses:
         "204":
           description: No content
-
-  /alliances/{alliance_id}/channels/{channel_id}/messages:
-    get:
-      operationId: listAllianceChannelMessages
-      summary: Fetch federated channel messages
-      tags: [Alliances]
-      parameters:
-        - name: alliance_id
-          in: path
-          required: true
-          schema: { type: string }
-        - name: channel_id
-          in: path
-          required: true
-          schema: { type: string }
-        - name: cursor
-          in: query
-          schema: { type: string }
-          description: >-
-            The `id` of the last message of the previous page, newest first.
-            Forwarded to the owning hub when the channel is a partner's.
-        - name: limit
-          in: query
-          schema: { type: integer, format: int64, default: 50, maximum: 100 }
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema: { type: array, items: { $ref: '#/components/schemas/Message' } }
-        "403":
-          description: >-
-            alliance_read_not_granted — the channel grants `messages.read` neither
-            to "Alleati" nor to an alliance role the visitor's hub vouches for. The
-            owning hub answers with this code and the visitor's own hub relays it
-            unchanged, so a client can say the channel is closed to them rather
-            than report a failing peer.
-        "502": { description: The owning hub could not be reached or answered something unreadable }
-    post:
-      operationId: createAllianceChannelMessage
-      summary: Post to a federated alliance channel
-      tags: [Alliances]
-      parameters:
-        - name: alliance_id
-          in: path
-          required: true
-          schema: { type: string }
-        - name: channel_id
-          in: path
-          required: true
-          schema: { type: string }
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [content]
-              properties:
-                id: { type: string, format: uuid, description: "Made by the client and adopted by the hub, which makes one when it is absent. The same request sent again answers with what is stored; an id used by someone else or somewhere else is 409 `id_taken`." }
-                content: { type: string }
-                attachment_ids: { type: array, items: { type: string } }
-                sticker_id:
-                  type: string
-                  description: >-
-                    A sticker the owning hub holds, from
-                    `POST /alliances/{alliance_id}/channels/{channel_id}/stickers` (`alliance.stickers`).
-                reply_to: { type: string }
-                game: { $ref: '#/components/schemas/GameLaunchCard' }
-      responses:
-        "201":
-          description: Created
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Message' }
-
-  /alliances/{alliance_id}/channels/{channel_id}/stickers:
-    post:
-      operationId: ensureAllianceChannelSticker
-      summary: Make the hub that owns a shared channel hold a sticker
-      description: >-
-        The alliance counterpart of `POST /channels/{channel_id}/stickers`, with the same body.
-        In a channel this hub owns, it is that route with the caller's permissions there (a peer
-        relaying for a member: the visitor's, from the share and the vouched roles). In a channel
-        another member hub owns, this hub checks `messages.send` and the caller's mutes, then
-        relays the call to the owning hub, which fetches the sticker from its origin; the answer's
-        `url` is rewritten to `/alliances/{alliance_id}/stickers/{sha256}`. Then send the
-        alliance message with `sticker_id`. Capability `alliance.stickers` (Wavvon-server#719),
-        on both hubs.
-      tags: [Alliances]
-      parameters:
-        - { name: alliance_id, in: path, required: true, schema: { type: string } }
-        - { name: channel_id, in: path, required: true, schema: { type: string } }
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [sha256, origin_hub_url]
-              properties:
-                sha256: { type: string }
-                origin_hub_url: { type: string }
-                name: { type: string, description: "Cut to 32 characters by the hub." }
-      responses:
-        "200":
-          description: Already held by the owning hub
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Sticker' }
-        "201":
-          description: Held now (always 201 through a relay)
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Sticker' }
-        "400": { description: "Invalid hash or origin URL" }
-        "403": { description: "Lacks `messages.send` or `stickers.external`, `sticker_blocked`, or `sticker_removed`" }
-        "404": { description: "Not in the alliance, or no member hub owns the channel" }
-        "413": { description: "The origin's file is over `stickers_max_file_bytes`" }
-        "429": { description: "Over the shared fetch rate limit" }
-        "502": { description: "The owning hub or the origin is unavailable" }
-
-  /alliances/{alliance_id}/channels/{channel_id}/attachments:
-    post:
-      operationId: uploadAllianceChannelFile
-      summary: Upload a file to a shared channel, for a message about to be sent there
-      description: >-
-        The alliance counterpart of `POST /channels/{channel_id}/upload`, with the same multipart
-        body and answer. In a channel this hub owns, the file is stored like any upload: a member's
-        under the channel's `messages.send`, an allied hub's (relaying for its member) under what
-        the alliance share lets visitors do. In a channel another member hub owns, the file goes
-        straight on to that hub, which keeps it until the relayed message claims it; nothing stays
-        on the caller's hub, and the answer's `url` is this hub's
-        `/alliances/{alliance_id}/uploads/{id}`, so the client never contacts the other hub. Send
-        the returned `id` in `attachment_ids` of `POST
-        /alliances/{alliance_id}/channels/{channel_id}/messages`. Advertised by
-        `alliance.attachments`, which both the caller's hub and the owning hub need.
-      tags: [Alliances]
-      parameters:
-        - name: alliance_id
-          in: path
-          required: true
-          schema: { type: string }
-        - name: channel_id
-          in: path
-          required: true
-          schema: { type: string }
-      requestBody:
-        content:
-          multipart/form-data:
-            schema:
-              type: object
-              properties:
-                file: { type: string, format: binary }
-                as_file: { type: boolean, description: "Keep the original image bytes; download only." }
-      responses:
-        "201":
-          description: Created
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/AttachmentRef' }
-        "404":
-          description: No member hub owns the channel
-        "413":
-          description: File exceeds the size limit
-        "502":
-          description: The owning hub could not be reached or refused the file
-
-  /alliances/{alliance_id}/channels/{channel_id}/messages/{message_id}:
-    delete:
-      operationId: deleteAllianceChannelMessage
-      summary: Delete a message in an alliance channel
-      description: >-
-        A member of the owning hub deletes as at home. For a partner's channel the
-        call is relayed, and the owning hub allows deleting someone else's message
-        only if the channel grants `messages.manage` to "Alleati" or to an
-        alliance role the visitor's hub vouches for (`X-Wavvon-Alliance-Roles`).
-        The audit entry carries the visitor's hub as `origin_hub_pubkey`.
-      tags: [Alliances]
-      parameters:
-        - name: alliance_id
-          in: path
-          required: true
-          schema: { type: string }
-        - name: channel_id
-          in: path
-          required: true
-          schema: { type: string }
-        - name: message_id
-          in: path
-          required: true
-          schema: { type: string }
-      responses:
-        "204": { description: Deleted }
-        "403": { description: Missing messages.manage }
-        "404": { description: Not found }
-
-  # Alliance-shared forum channels. Read-through proxies to the owning hub —
-  # a locally-owned channel delegates to the local /channels/{id}/posts
-  # handlers, a peer-owned one is resolved by walking alliance members and
-  # proxied over federation. Same response shapes either way, so a client uses
-  # one set of types. The owning hub stays authoritative; nothing replicates.
-  # See forum.md §9.
-
-  /alliances/{alliance_id}/channels/{channel_id}/posts:
-    get:
-      operationId: listAllianceChannelPosts
-      summary: List posts in an alliance-shared forum channel
-      tags: [Alliances, Forum]
-      parameters:
-        - name: alliance_id
-          in: path
-          required: true
-          schema: { type: string }
-        - name: channel_id
-          in: path
-          required: true
-          schema: { type: string }
-        - name: cursor
-          in: query
-          schema: { type: string }
-        - name: limit
-          in: query
-          schema: { type: integer, format: int64, default: 50, maximum: 100 }
-        - name: tag
-          in: query
-          schema: { type: string }
-          description: Only posts carrying this tag id
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: array
-                items: { $ref: '#/components/schemas/PostSummary' }
-        "403":
-          description: >-
-            alliance_read_not_granted — the channel grants `messages.read` neither
-            to "Alleati" nor to an alliance role the visitor's hub vouches for. The
-            owning hub answers with this code and the visitor's own hub relays it
-            unchanged, so a client can say the channel is closed to them rather
-            than report a failing peer.
-        "409": { description: Channel is not a forum }
-    post:
-      operationId: createAllianceChannelPost
-      summary: Create a post in an alliance-shared forum channel
-      description: >-
-        For a partner's channel, needs `forum.posts.create` for the visitor on
-        that channel: granted to "Alleati" or to an alliance role the visitor's
-        hub vouches for.
-      tags: [Alliances, Forum]
-      parameters:
-        - name: alliance_id
-          in: path
-          required: true
-          schema: { type: string }
-        - name: channel_id
-          in: path
-          required: true
-          schema: { type: string }
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [title, body]
-              properties:
-                id: { type: string, format: uuid, description: "Made by the client and adopted by the hub, which makes one when it is absent. The same request sent again answers with what is stored; an id used by someone else or somewhere else is 409 `id_taken`." }
-                title: { type: string }
-                body: { type: string }
-                attachments:
-                  type: array
-                  items:
-                    type: object
-                    required: [url, name, mime, size]
-                    properties:
-                      url: { type: string }
-                      name: { type: string }
-                      mime: { type: string }
-                      size: { type: integer, format: int64 }
-                tag_ids: { type: array, items: { type: string } }
-      responses:
-        "201":
-          description: Created
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/PostDetail' }
-        "403": { description: Missing permission on the owning hub's channel }
-
-  /alliances/{alliance_id}/channels/{channel_id}/posts/{post_id}:
-    get:
-      operationId: getAllianceChannelPost
-      summary: One post with its replies, from an alliance-shared forum channel
-      tags: [Alliances, Forum]
-      parameters:
-        - name: alliance_id
-          in: path
-          required: true
-          schema: { type: string }
-        - name: channel_id
-          in: path
-          required: true
-          schema: { type: string }
-        - name: post_id
-          in: path
-          required: true
-          schema: { type: string }
-        - name: after
-          in: query
-          schema: { type: string }
-          description: Reply ID cursor — return replies created after it
-        - name: limit
-          in: query
-          schema: { type: integer, format: int64, default: 50, maximum: 100 }
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/PostDetail' }
-        "403":
-          description: >-
-            alliance_read_not_granted — the channel grants `messages.read` neither
-            to "Alleati" nor to an alliance role the visitor's hub vouches for. The
-            owning hub answers with this code and the visitor's own hub relays it
-            unchanged, so a client can say the channel is closed to them rather
-            than report a failing peer.
-    delete:
-      operationId: deleteAllianceChannelPost
-      summary: Retract a post the caller's hub authored
-      description: >-
-        The owning hub honours this only when the post's `author_hub` is the
-        calling hub **and** its author matches — a hub can retract its own
-        users' content, never anyone else's.
-      tags: [Alliances, Forum]
-      parameters:
-        - name: alliance_id
-          in: path
-          required: true
-          schema: { type: string }
-        - name: channel_id
-          in: path
-          required: true
-          schema: { type: string }
-        - name: post_id
-          in: path
-          required: true
-          schema: { type: string }
-      responses:
-        "204": { description: Retracted }
-        "403": { description: The post belongs to another hub or another author }
-
-  /alliances/{alliance_id}/channels/{channel_id}/posts/{post_id}/replies:
-    post:
-      operationId: createAllianceChannelPostReply
-      summary: Reply to a post in an alliance-shared forum channel
-      tags: [Alliances, Forum]
-      parameters:
-        - name: alliance_id
-          in: path
-          required: true
-          schema: { type: string }
-        - name: channel_id
-          in: path
-          required: true
-          schema: { type: string }
-        - name: post_id
-          in: path
-          required: true
-          schema: { type: string }
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [body]
-              properties:
-                id: { type: string, format: uuid, description: "Made by the client and adopted by the hub, which makes one when it is absent. The same request sent again answers with what is stored; an id used by someone else or somewhere else is 409 `id_taken`." }
-                body: { type: string }
-                reply_to_id: { type: string, description: For threaded replies }
-                attachments:
-                  type: array
-                  items:
-                    type: object
-                    required: [url, name, mime, size]
-                    properties:
-                      url: { type: string }
-                      name: { type: string }
-                      mime: { type: string }
-                      size: { type: integer, format: int64 }
-      responses:
-        "201":
-          description: Created
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/ReplyView' }
-        "403": { description: Remote writes disabled on the owning channel }
-
-  /alliances/{alliance_id}/channels/{channel_id}/posts/{post_id}/replies/{reply_id}:
-    delete:
-      operationId: deleteAllianceChannelPostReply
-      summary: Retract a reply the caller's hub authored
-      tags: [Alliances, Forum]
-      parameters:
-        - name: alliance_id
-          in: path
-          required: true
-          schema: { type: string }
-        - name: channel_id
-          in: path
-          required: true
-          schema: { type: string }
-        - name: post_id
-          in: path
-          required: true
-          schema: { type: string }
-        - name: reply_id
-          in: path
-          required: true
-          schema: { type: string }
-      responses:
-        "204": { description: Retracted }
-        "403": { description: The reply belongs to another hub or another author }
-
-  /alliances/{alliance_id}/channels/{channel_id}/posts/{post_id}/reactions:
-    post:
-      operationId: createAllianceChannelPostReaction
-      summary: React to a post in an alliance-shared forum channel
-      tags: [Alliances, Forum]
-      parameters:
-        - name: alliance_id
-          in: path
-          required: true
-          schema: { type: string }
-        - name: channel_id
-          in: path
-          required: true
-          schema: { type: string }
-        - name: post_id
-          in: path
-          required: true
-          schema: { type: string }
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [emoji]
-              properties:
-                emoji: { type: string }
-      responses:
-        "201": { description: Reaction applied }
-
-  /alliances/{alliance_id}/channels/{channel_id}/posts/{post_id}/reactions/{emoji}:
-    delete:
-      operationId: deleteAllianceChannelPostReaction
-      summary: Take back your reaction on a post in an alliance-shared forum channel
-      description: Capability `alliance.forumreactions`.
-      tags: [Alliances, Forum]
-      parameters:
-        - name: alliance_id
-          in: path
-          required: true
-          schema: { type: string }
-        - name: channel_id
-          in: path
-          required: true
-          schema: { type: string }
-        - name: post_id
-          in: path
-          required: true
-          schema: { type: string }
-        - name: emoji
-          in: path
-          required: true
-          schema: { type: string }
-      responses:
-        "204": { description: Reaction removed }
-
-  /alliances/{alliance_id}/channels/{channel_id}/posts/{post_id}/replies/{reply_id}/reactions:
-    post:
-      operationId: createAllianceChannelReplyReaction
-      summary: React to a reply in an alliance-shared forum channel
-      description: Capability `alliance.forumreactions`.
-      tags: [Alliances, Forum]
-      parameters:
-        - name: alliance_id
-          in: path
-          required: true
-          schema: { type: string }
-        - name: channel_id
-          in: path
-          required: true
-          schema: { type: string }
-        - name: post_id
-          in: path
-          required: true
-          schema: { type: string }
-        - name: reply_id
-          in: path
-          required: true
-          schema: { type: string }
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [emoji]
-              properties:
-                emoji: { type: string }
-      responses:
-        "201": { description: Reaction applied }
-
-  /alliances/{alliance_id}/channels/{channel_id}/posts/{post_id}/replies/{reply_id}/reactions/{emoji}:
-    delete:
-      operationId: deleteAllianceChannelReplyReaction
-      summary: Take back your reaction on a reply in an alliance-shared forum channel
-      description: Capability `alliance.forumreactions`.
-      tags: [Alliances, Forum]
-      parameters:
-        - name: alliance_id
-          in: path
-          required: true
-          schema: { type: string }
-        - name: channel_id
-          in: path
-          required: true
-          schema: { type: string }
-        - name: post_id
-          in: path
-          required: true
-          schema: { type: string }
-        - name: reply_id
-          in: path
-          required: true
-          schema: { type: string }
-        - name: emoji
-          in: path
-          required: true
-          schema: { type: string }
-      responses:
-        "204": { description: Reaction removed }
-
-  # ── Lobby ─────────────────────────────────────────────────────────────────
 
   /lobby/status:
     get:
@@ -9301,563 +8719,6 @@ paths:
   # the visitor's permissions from "Alleati" plus those roles and nothing else.
   # `X-Wavvon-Alliance-Member` names the user; a relayed forum read answers
   # `me` on reactions for that key rather than for the calling hub.
-
-  /alliances/{alliance_id}/channels/{channel_id}/polls:
-    get:
-      operationId: listAllianceChannelPolls
-      summary: List the polls of an alliance-shared channel
-      description: >-
-        Hub capability `alliance.polls`. For a partner's channel the caller's hub
-        reads them from the owning hub with the caller vouched for, so `voted`
-        is the caller's own. Needs `messages.read` for the visitor on the channel.
-      tags: [Alliances, Polls]
-      parameters:
-        - { name: alliance_id, in: path, required: true, schema: { type: string } }
-        - { name: channel_id, in: path, required: true, schema: { type: string } }
-        - { name: cursor, in: query, schema: { type: string } }
-        - { name: limit, in: query, schema: { type: integer, format: int64 } }
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: array
-                items: { $ref: '#/components/schemas/PollListItem' }
-        "403": { description: "alliance_read_not_granted, or a missing permission" }
-        "404": { description: Alliance channel not found }
-    post:
-      operationId: createAllianceChannelPoll
-      summary: Create a poll in an alliance-shared channel
-      description: >-
-        Hub capability `alliance.polls`. For a partner's channel, needs
-        `messages.send` for the visitor on that channel; the owning hub keeps the
-        poll with the caller as its creator and posts its card under the
-        relaying hub.
-      tags: [Alliances, Polls]
-      parameters:
-        - { name: alliance_id, in: path, required: true, schema: { type: string } }
-        - { name: channel_id, in: path, required: true, schema: { type: string } }
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [question, options]
-              properties:
-                id: { type: string, format: uuid, description: "Made by the client and adopted by the hub, which makes one when it is absent. The same request sent again answers with what is stored; an id used by someone else or somewhere else is 409 `id_taken`." }
-                question: { type: string }
-                options: { type: array, items: { $ref: '#/components/schemas/PollOption' } }
-                ends_at: { type: integer, format: int64, nullable: true }
-                max_choices: { type: integer, format: int64, default: 1 }
-      responses:
-        "201":
-          description: Created
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Poll' }
-        "403": { description: A missing permission }
-        "404": { description: Alliance channel not found }
-
-  /alliances/{alliance_id}/channels/{channel_id}/polls/{poll_id}/vote:
-    post:
-      operationId: voteAllianceChannelPoll
-      summary: Vote in a poll of an alliance-shared channel
-      description: Hub capability `alliance.polls`. Replaces the caller's earlier vote.
-      tags: [Alliances, Polls]
-      parameters:
-        - { name: alliance_id, in: path, required: true, schema: { type: string } }
-        - { name: channel_id, in: path, required: true, schema: { type: string } }
-        - { name: poll_id, in: path, required: true, schema: { type: string } }
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [option_ids]
-              properties:
-                option_ids: { type: array, items: { type: string } }
-      responses:
-        "204": { description: Vote recorded }
-        "404": { description: Poll not found }
-        "410": { description: Poll has ended }
-
-  /alliances/{alliance_id}/channels/{channel_id}/events:
-    get:
-      operationId: listAllianceChannelEvents
-      summary: List the events of an alliance-shared channel
-      description: >-
-        Hub capability `alliance.events`. Events anchored on the channel or
-        propagating to it from an ancestor; `my_rsvp` is the caller's own.
-        Needs `messages.read` for the visitor on the channel.
-      tags: [Alliances, Events]
-      parameters:
-        - { name: alliance_id, in: path, required: true, schema: { type: string } }
-        - { name: channel_id, in: path, required: true, schema: { type: string } }
-        - { name: upcoming, in: query, schema: { type: boolean } }
-        - { name: limit, in: query, schema: { type: integer, format: int64, default: 20, maximum: 100 } }
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: array
-                items: { $ref: '#/components/schemas/EventDetail' }
-        "403": { description: "alliance_read_not_granted, or a missing permission" }
-        "404": { description: Alliance channel not found }
-    post:
-      operationId: createAllianceChannelEvent
-      summary: Create an event in an alliance-shared channel
-      description: >-
-        Hub capability `alliance.events`. For a partner's channel, needs
-        `events.create` for the visitor on that channel. The event is anchored
-        on the path's channel and stays there: `hub_wide` and
-        `propagate_to_children` are ignored.
-      tags: [Alliances, Events]
-      parameters:
-        - { name: alliance_id, in: path, required: true, schema: { type: string } }
-        - { name: channel_id, in: path, required: true, schema: { type: string } }
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [title, starts_at]
-              properties:
-                id: { type: string, format: uuid, description: "Made by the client and adopted by the hub, which makes one when it is absent. The same request sent again answers with what is stored; an id used by someone else or somewhere else is 409 `id_taken`." }
-                title: { type: string }
-                description: { type: string, nullable: true }
-                starts_at: { type: integer, format: int64, description: Unix timestamp }
-                ends_at: { type: integer, format: int64, nullable: true }
-                location: { type: string, nullable: true }
-                reminder_minutes: { type: integer, format: int64, nullable: true }
-                slots: { type: array, items: { $ref: '#/components/schemas/CreateSlotRequest' } }
-      responses:
-        "201":
-          description: Created
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Event' }
-        "403": { description: A missing permission }
-        "404": { description: Alliance channel not found }
-
-  /alliances/{alliance_id}/channels/{channel_id}/events/{event_id}/rsvp:
-    post:
-      operationId: rsvpAllianceChannelEvent
-      summary: RSVP to an event of an alliance-shared channel
-      description: Hub capability `alliance.events`. Upserts the caller's answer.
-      tags: [Alliances, Events]
-      parameters:
-        - { name: alliance_id, in: path, required: true, schema: { type: string } }
-        - { name: channel_id, in: path, required: true, schema: { type: string } }
-        - { name: event_id, in: path, required: true, schema: { type: string } }
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [status]
-              properties:
-                status: { type: string, enum: [going, maybe, not_going] }
-                slot_id: { type: string }
-      responses:
-        "204": { description: No content }
-        "404": { description: Event not found }
-        "409": { description: The slot is full }
-
-  /federation/polls/channels/{channel_id}:
-    post:
-      operationId: createFederationPoll
-      summary: A peer hub creates a poll in a shared channel for its member
-      description: Requires `messages.send` for the visitor on the channel.
-      security: []
-      tags: [Federation, Polls]
-      parameters:
-        - { name: channel_id, in: path, required: true, schema: { type: string } }
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [creator_pubkey, question, options]
-              properties:
-                id: { type: string, format: uuid, description: "Made by the client and adopted by the hub, which makes one when it is absent. The same request sent again answers with what is stored; an id used by someone else or somewhere else is 409 `id_taken`." }
-                creator_pubkey: { type: string, description: The remote user the calling hub asserts }
-                creator_label: { type: string, description: "The remote user as the calling hub names them, e.g. [alice via hub-b]; heads the card posted here. At most 120 characters are kept." }
-                question: { type: string }
-                options: { type: array, items: { $ref: '#/components/schemas/PollOption' } }
-                ends_at: { type: integer, format: int64, nullable: true }
-                max_choices: { type: integer, format: int64, default: 1 }
-      responses:
-        "201":
-          description: Created
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Poll' }
-        "400": { description: author_pubkey_required }
-        "403": { description: "channel_not_shared_with_caller, or a missing permission" }
-        "429": { description: Per-peer federated write rate limit }
-
-  /federation/polls/{poll_id}/vote:
-    post:
-      operationId: voteFederationPoll
-      summary: A peer hub's member votes in a poll of a shared channel
-      description: Requires `messages.read` for the visitor on the poll's channel.
-      security: []
-      tags: [Federation, Polls]
-      parameters:
-        - { name: poll_id, in: path, required: true, schema: { type: string } }
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [voter_pubkey, option_ids]
-              properties:
-                voter_pubkey: { type: string, description: The remote user the calling hub asserts }
-                option_ids: { type: array, items: { type: string } }
-      responses:
-        "204": { description: Vote recorded }
-        "404": { description: Poll not found }
-        "429": { description: Per-peer federated write rate limit }
-
-  /federation/events/channels/{channel_id}:
-    post:
-      operationId: createFederationEvent
-      summary: A peer hub creates an event in a shared channel for its member
-      description: >-
-        Requires `events.create` for the visitor on the channel. The event stays
-        in the channel; its cards go out under the calling hub.
-      security: []
-      tags: [Federation, Events]
-      parameters:
-        - { name: channel_id, in: path, required: true, schema: { type: string } }
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [creator_pubkey, title, starts_at]
-              properties:
-                id: { type: string, format: uuid, description: "Made by the client and adopted by the hub, which makes one when it is absent. The same request sent again answers with what is stored; an id used by someone else or somewhere else is 409 `id_taken`." }
-                creator_pubkey: { type: string, description: The remote user the calling hub asserts }
-                creator_label: { type: string, description: "The remote user as the calling hub names them, e.g. [alice via hub-b]; heads the card posted here. At most 120 characters are kept." }
-                title: { type: string }
-                description: { type: string, nullable: true }
-                starts_at: { type: integer, format: int64 }
-                ends_at: { type: integer, format: int64, nullable: true }
-                location: { type: string, nullable: true }
-                reminder_minutes: { type: integer, format: int64, nullable: true }
-                slots: { type: array, items: { $ref: '#/components/schemas/CreateSlotRequest' } }
-      responses:
-        "201":
-          description: Created
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Event' }
-        "400": { description: author_pubkey_required }
-        "403": { description: "channel_not_shared_with_caller, or a missing permission" }
-        "429": { description: Per-peer federated write rate limit }
-
-  /federation/events/{event_id}/rsvp:
-    post:
-      operationId: rsvpFederationEvent
-      summary: A peer hub's member answers an event of a shared channel
-      description: Requires `messages.read` for the visitor on the event's channel.
-      security: []
-      tags: [Federation, Events]
-      parameters:
-        - { name: event_id, in: path, required: true, schema: { type: string } }
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [voter_pubkey, status]
-              properties:
-                voter_pubkey: { type: string, description: The remote user the calling hub asserts }
-                status: { type: string, enum: [going, maybe, not_going] }
-                slot_id: { type: string }
-      responses:
-        "204": { description: No content }
-        "404": { description: Event not found }
-        "409": { description: The slot is full }
-        "429": { description: Per-peer federated write rate limit }
-
-  /federation/forum/channels/{channel_id}/posts:
-    post:
-      operationId: createFederationForumChannelPost
-      summary: A peer hub creates a post in a shared forum channel
-      description: Requires `forum.posts.create` for the visitor on the channel.
-      security: []
-      tags: [Federation, Forum]
-      parameters:
-        - name: channel_id
-          in: path
-          required: true
-          schema: { type: string }
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [author_pubkey, title, body]
-              properties:
-                id: { type: string, format: uuid, description: "Made by the client and adopted by the hub, which makes one when it is absent. The same request sent again answers with what is stored; an id used by someone else or somewhere else is 409 `id_taken`." }
-                author_pubkey: { type: string, description: The remote user the calling hub asserts }
-                title: { type: string }
-                body: { type: string }
-      responses:
-        "201":
-          description: Created
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/PostDetail' }
-        "400": { description: author_pubkey_required / title_required / body_required }
-        "403": { description: "channel_not_shared_with_caller, or a missing permission" }
-        "409": { description: Channel is not a forum }
-        "429": { description: Per-peer federated forum rate limit }
-
-  /federation/forum/channels/{channel_id}/posts/{post_id}:
-    delete:
-      operationId: deleteFederationForumChannelPost
-      summary: A peer hub retracts one of its own users' posts
-      description: >-
-        Honoured only when the post's `author_hub` matches the calling peer
-        **and** its `author_pubkey` matches the assertion — a hub can retract
-        its own users' content, never anyone else's.
-      security: []
-      tags: [Federation, Forum]
-      parameters:
-        - name: channel_id
-          in: path
-          required: true
-          schema: { type: string }
-        - name: post_id
-          in: path
-          required: true
-          schema: { type: string }
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [author_pubkey]
-              properties:
-                author_pubkey: { type: string }
-      responses:
-        "204": { description: Retracted }
-        "403": { description: The post belongs to another hub or another author }
-
-  /federation/forum/channels/{channel_id}/posts/{post_id}/replies:
-    post:
-      operationId: createFederationForumChannelPostReply
-      summary: A peer hub replies to a post in a shared forum channel
-      description: Allowed under `replies_only` as well as `posts_and_replies`.
-      security: []
-      tags: [Federation, Forum]
-      parameters:
-        - name: channel_id
-          in: path
-          required: true
-          schema: { type: string }
-        - name: post_id
-          in: path
-          required: true
-          schema: { type: string }
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [author_pubkey, body]
-              properties:
-                id: { type: string, format: uuid, description: "Made by the client and adopted by the hub, which makes one when it is absent. The same request sent again answers with what is stored; an id used by someone else or somewhere else is 409 `id_taken`." }
-                author_pubkey: { type: string }
-                body: { type: string }
-                reply_to_id: { type: string, description: For threaded replies }
-      responses:
-        "201":
-          description: Created
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/ReplyView' }
-        "403": { description: Missing `messages.send` for the visitor on the channel }
-        "429": { description: Per-peer federated forum rate limit }
-
-  /federation/forum/channels/{channel_id}/posts/{post_id}/replies/{reply_id}:
-    delete:
-      operationId: deleteFederationForumChannelPostReply
-      summary: A peer hub retracts one of its own users' replies
-      security: []
-      tags: [Federation, Forum]
-      parameters:
-        - name: channel_id
-          in: path
-          required: true
-          schema: { type: string }
-        - name: post_id
-          in: path
-          required: true
-          schema: { type: string }
-        - name: reply_id
-          in: path
-          required: true
-          schema: { type: string }
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [author_pubkey]
-              properties:
-                author_pubkey: { type: string }
-      responses:
-        "204": { description: Retracted }
-        "403": { description: The reply belongs to another hub or another author }
-
-  /federation/forum/channels/{channel_id}/posts/{post_id}/reactions:
-    post:
-      operationId: createFederationForumChannelPostReaction
-      summary: A peer hub adds one of its users' reactions to a post
-      security: []
-      tags: [Federation, Forum]
-      parameters:
-        - name: channel_id
-          in: path
-          required: true
-          schema: { type: string }
-        - name: post_id
-          in: path
-          required: true
-          schema: { type: string }
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [author_pubkey, emoji]
-              properties:
-                author_pubkey: { type: string }
-                emoji: { type: string }
-      responses:
-        "201": { description: Reaction applied }
-        "403": { description: Missing `messages.send` for the visitor on the channel }
-
-  /federation/forum/channels/{channel_id}/posts/{post_id}/reactions/{emoji}:
-    delete:
-      operationId: deleteFederationForumChannelPostReaction
-      summary: A peer hub takes back one of its users' reactions on a post
-      description: Removes only a reaction this same peer placed for this same user.
-      security: []
-      tags: [Federation, Forum]
-      parameters:
-        - name: channel_id
-          in: path
-          required: true
-          schema: { type: string }
-        - name: post_id
-          in: path
-          required: true
-          schema: { type: string }
-        - name: emoji
-          in: path
-          required: true
-          schema: { type: string }
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [author_pubkey]
-              properties:
-                author_pubkey: { type: string }
-      responses:
-        "204": { description: "Removed, or there was nothing of this peer's to remove" }
-
-  /federation/forum/channels/{channel_id}/posts/{post_id}/replies/{reply_id}/reactions:
-    post:
-      operationId: createFederationForumChannelReplyReaction
-      summary: A peer hub adds one of its users' reactions to a reply
-      security: []
-      tags: [Federation, Forum]
-      parameters:
-        - name: channel_id
-          in: path
-          required: true
-          schema: { type: string }
-        - name: post_id
-          in: path
-          required: true
-          schema: { type: string }
-        - name: reply_id
-          in: path
-          required: true
-          schema: { type: string }
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [author_pubkey, emoji]
-              properties:
-                author_pubkey: { type: string }
-                emoji: { type: string }
-      responses:
-        "201": { description: Reaction applied }
-        "403": { description: Missing `messages.send` for the visitor on the channel }
-
-  /federation/forum/channels/{channel_id}/posts/{post_id}/replies/{reply_id}/reactions/{emoji}:
-    delete:
-      operationId: deleteFederationForumChannelReplyReaction
-      summary: A peer hub takes back one of its users' reactions on a reply
-      description: Removes only a reaction this same peer placed for this same user.
-      security: []
-      tags: [Federation, Forum]
-      parameters:
-        - name: channel_id
-          in: path
-          required: true
-          schema: { type: string }
-        - name: post_id
-          in: path
-          required: true
-          schema: { type: string }
-        - name: reply_id
-          in: path
-          required: true
-          schema: { type: string }
-        - name: emoji
-          in: path
-          required: true
-          schema: { type: string }
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [author_pubkey]
-              properties:
-                author_pubkey: { type: string }
-      responses:
-        "204": { description: "Removed, or there was nothing of this peer's to remove" }
 
   /metrics:
     get:
@@ -14176,6 +13037,13 @@ paths:
           in: path
           required: true
           schema: { type: string }
+        - name: channel_id
+          in: query
+          schema: { type: string }
+          description: >-
+            The channel the person was met in. For a channel of an allied hub it
+            is that hub that answers, so the profile of anyone who can read it
+            is found. Hubs that predate `alliance.channels` ignore it.
       responses:
         "200":
           description: OK
@@ -14185,6 +13053,39 @@ paths:
                 $ref: '#/components/schemas/UserProfile'
 
   # ── Federation (discovery + ban list) ─────────────────────────────────────
+
+  /federation/link:
+    get:
+      operationId: openAllianceLink
+      summary: The live link between two allied hubs (WebSocket, hubs only)
+      description: |
+        Each hub keeps one open to every hub it shares an alliance with. The
+        side that owns the channels answers with what it shares and then with
+        everything that happens in it; the other passes that on to its own
+        members. The frames are in docs/alliance-channels.md.
+      tags: [Federation]
+      responses:
+        "101": { description: Switching protocols }
+        "403": { description: "Not a hub session, or a hub no alliance is shared with (`not_allied`)" }
+
+  /federation/members/{pubkey}/profile:
+    get:
+      operationId: getMemberProfileForAlly
+      summary: One of this hub's members, for an allied hub (hubs only)
+      description: Only for a member who can read a channel the calling hub shares.
+      tags: [Federation]
+      parameters:
+        - name: pubkey
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserProfile' }
+        "404": { description: "Not a member, or not a reader of any channel of the caller's" }
 
   /federation/listing:
     get:
