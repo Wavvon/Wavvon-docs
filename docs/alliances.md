@@ -413,7 +413,7 @@ shared channel cannot join another.
 
 ### What does not change
 
-`hub/src/voice_wt.rs`, `voice_channels`, `voice_sender_ids`,
+`voice_channels`, `voice_sender_ids`,
 `voice_next_sender_id`, `voice_pending_binds`, `voice_relay_active` —
 untouched; a visitor is an ordinary pubkey in Hub A's maps. E2E sender
 keys fan out over Hub A's WS to Hub A's participants, visitors included,

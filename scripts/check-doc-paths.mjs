@@ -45,7 +45,7 @@ const RECORDS = new Set([
   "code-audit-2026-06-11.md", "security-audit-2026-07-04.md",
   "android-client.md", "client-monorepo.md", "custom-themes.md",
   "browser-client.md", "client-parity.md", "lobby-bot-survey.md",
-  "android-rewrite-notes.md", "accessibility.md",
+  "android-rewrite-notes.md", "accessibility.md", "alliance-member-discovery.md",
 ]);
 
 // Design docs whose citations name files the design would create. Checking
