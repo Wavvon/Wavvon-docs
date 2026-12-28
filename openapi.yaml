@@ -10309,6 +10309,10 @@ paths:
           in: path
           required: true
           schema: { type: string }
+        - name: channel_id
+          in: query
+          schema: { type: string }
+          description: The channel it is in. Needed when an allied hub owns that channel (alliance-channels.md); ignored otherwise.
       requestBody:
         required: true
         content:
@@ -10589,6 +10593,10 @@ paths:
           in: path
           required: true
           schema: { type: string }
+        - name: channel_id
+          in: query
+          schema: { type: string }
+          description: The channel it is in. Needed when an allied hub owns that channel (alliance-channels.md); ignored otherwise.
       responses:
         "200":
           description: OK
@@ -10604,6 +10612,10 @@ paths:
           in: path
           required: true
           schema: { type: string }
+        - name: channel_id
+          in: query
+          schema: { type: string }
+          description: The channel it is in. Needed when an allied hub owns that channel (alliance-channels.md); ignored otherwise.
       requestBody:
         required: true
         content:
@@ -10633,6 +10645,10 @@ paths:
           in: path
           required: true
           schema: { type: string }
+        - name: channel_id
+          in: query
+          schema: { type: string }
+          description: The channel it is in. Needed when an allied hub owns that channel (alliance-channels.md); ignored otherwise.
       responses:
         "204":
           description: No content
@@ -10647,6 +10663,10 @@ paths:
           in: path
           required: true
           schema: { type: string }
+        - name: channel_id
+          in: query
+          schema: { type: string }
+          description: The channel it is in. Needed when an allied hub owns that channel (alliance-channels.md); ignored otherwise.
       requestBody:
         required: true
         content:
@@ -10671,6 +10691,10 @@ paths:
           in: path
           required: true
           schema: { type: string }
+        - name: channel_id
+          in: query
+          schema: { type: string }
+          description: The channel it is in. Needed when an allied hub owns that channel (alliance-channels.md); ignored otherwise.
       responses:
         "200":
           description: OK
@@ -10887,6 +10911,10 @@ paths:
           in: path
           required: true
           schema: { type: string }
+        - name: channel_id
+          in: query
+          schema: { type: string }
+          description: The channel it is in. Needed when an allied hub owns that channel (alliance-channels.md); ignored otherwise.
       responses:
         "200":
           description: OK
@@ -10903,6 +10931,10 @@ paths:
           in: path
           required: true
           schema: { type: string }
+        - name: channel_id
+          in: query
+          schema: { type: string }
+          description: The channel it is in. Needed when an allied hub owns that channel (alliance-channels.md); ignored otherwise.
       responses:
         "204":
           description: No content
@@ -10917,6 +10949,10 @@ paths:
           in: path
           required: true
           schema: { type: string }
+        - name: channel_id
+          in: query
+          schema: { type: string }
+          description: The channel it is in. Needed when an allied hub owns that channel (alliance-channels.md); ignored otherwise.
       requestBody:
         required: true
         content:
