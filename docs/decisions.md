@@ -6,6 +6,29 @@ the top. This file holds the most recent entries; older ones are
 relocated verbatim to [decisions-archive.md](decisions-archive.md)
 so this file stays small enough to read whole.
 
+## An allied channel is an ordinary channel
+
+**Decision** (2026-12-28, the user): to a member, a channel an allied hub shares
+is a channel like any other: same screen, same controls, same real time, same
+member list. Two allied hubs hold a permanent link on which the owner publishes
+what happens in its shared channels. Requests are forwarded to the owner at the
+ordinary paths, and what a visitor writes is stored as theirs. Everyone who may
+read the channel is in its member list, so the "findable by allied hubs" option
+is removed. Visitors can share their screen and camera.
+
+**Alternatives.** Asking every few seconds, as before: late, and a request per
+viewer. Fixing the missing features one at a time in the separate alliance
+screen and routes: each new feature would open the same gap again. Copying the
+channel to every hub: several copies to reconcile, and no hub to decide.
+
+**Tradeoff.** The channel is unavailable while its owner is down. An allied hub
+is trusted to name its own members, as it already was for their roles. People
+with access to a shared channel are visible to the allied hubs without being
+asked. Both hubs need the new version.
+
+**Outcome.** Wavvon-server#775. Design: [alliance-channels.md](alliance-channels.md).
+Supersedes "Alliance member discovery" and forum.md §9's "no live push".
+
 ## The time in a signed envelope is the hub's
 
 **Decision** (2026-12-27, the user): a device's clock may be off, so nothing a
@@ -2588,6 +2611,8 @@ lost-device case). Separate per-client formats, declared not interchangeable
 before desktop ships it — the same discipline as `.wavvon-backup`.
 
 ## Alliance member discovery: browse opted-in members, anonymous, reachable only
+
+> **Superseded 2026-12-28** by "An allied channel is an ordinary channel".
 
 **Decision** (2026-10-17, [Wavvon-server#36](https://github.com/Wavvon/Wavvon-server/issues/36)):
 the proposal in [alliance-member-discovery.md](alliance-member-discovery.md) is

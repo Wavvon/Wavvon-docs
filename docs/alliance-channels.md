@@ -1,0 +1,121 @@
+# Allied channels are ordinary channels
+
+> **Decided 2026-12-28, in progress** ([Wavvon-server#775](https://github.com/Wavvon/Wavvon-server/issues/775)).
+> Replaces the read-on-request relay of [alliances.md](alliances.md) and
+> [forum.md](forum.md) §9, and the opt-in member discovery of
+> [alliance-member-discovery.md](alliance-member-discovery.md).
+
+**The rule: to a member, a channel an allied hub shares is a channel like any
+other.** Same screen, same controls, same real time, same member list. A
+difference between the two is a bug, with two exceptions: when the owning hub is
+down the channel shows as unreachable, and its settings are changed on the hub
+that owns it.
+
+Words used here: the **owner** is the hub the channel lives on; the **guest hub**
+is an allied hub whose members use it; a **visitor** is one of those members.
+
+## What was wrong
+
+- The guest hub asked for the last 50 messages each time a client asked, and
+  clients asked every 8 seconds. Nobody published anything between hubs.
+- A visitor's message was stored with the guest *hub* as its sender and the
+  person's name pasted in front of the text, so it could not be edited, deleted
+  or shown with an avatar.
+- Every feature had an alliance copy (`/alliances/{id}/channels/{ch}/...`) and
+  its own screen. What nobody copied was missing: replies, edits, message
+  reactions, typing, pins, unread counts, search, mentions, member list, screen
+  share, camera.
+
+## One copy, on the owner
+
+A channel's content stays on its owner only. The guest hub stores none of it.
+An alliance can hold any number of channels and forums, on any of its hubs.
+
+## The link between two hubs
+
+The guest hub opens **one WebSocket** to each allied hub, authenticated with its
+hub key, and keeps it open for as long as the alliance lasts. It reconnects with
+backoff. Two hubs that both share channels hold one link each way.
+
+The owner sends:
+
+- **the shared channels**, on connect and whenever they or their permissions
+  change, with the alliance permission rows of each, so the guest hub folds a
+  visitor's permissions with the same code the owner uses;
+- **everything that happens in them**: messages, edits, deletions, reactions,
+  typing, polls, events, pins, forum activity, voice rosters, screen shares.
+  Never an event addressed to one person.
+
+The guest hub sends the members who may read each channel, with name, avatar,
+alliance roles and presence, and what changes about them.
+
+The guest hub hands each event to its members who may read the channel, over the
+WebSocket they already hold, in the same envelope as an event of its own. After
+a dropped link the clients are told to read the open channel again.
+
+**Trust.** The guest hub already states which roles its members hold, so
+filtering readers there gives it nothing it could not claim before. The owner
+sends a channel only if some alliance role may read it.
+
+## Requests are forwarded, not copied
+
+A client calls its own hub at the ordinary path (`/channels/{id}/...`). When the
+channel belongs to an allied hub, the guest hub checks its own mutes and rate
+limits and forwards the same request to the owner, naming the alliance, the
+member and the member's alliance roles. Routes whose path has no channel (polls,
+events, reports) take `?channel_id=`.
+
+On the owner a relayed call is a **channel caller**, a different type from a
+signed-in member. Only handlers written for it can be reached, and it answers
+permission questions from the channel's alliance rows and nothing else. A person
+who is a member of both hubs therefore never gets their member permissions on
+another hub's word.
+
+## Who wrote it
+
+The sender is the person. A visitor gets a `users` row that is not a member (the
+state someone who left is already in), holding the name and avatar their hub
+gave, so nothing changes in how messages, reactions, votes or reads are stored.
+
+Content written through a guest hub records that hub. "Your own message" means
+the same person **through the same hub**: an allied hub cannot edit or delete
+what someone wrote elsewhere. It can still attribute a new message to anyone,
+which is the trust an alliance already implies; the origin hub is on the
+person's card.
+
+## Member list
+
+One list, everyone who may read the channel, from every hub in the alliance,
+grouped like any member list: online by alliance role, then offline. No grouping
+by hub. Someone invisible shows as offline.
+
+The "findable by allied hubs" option, the alliance's people switch and the People
+panel are removed. Being in a hub makes you visible to that hub; being allowed in
+a shared channel makes you visible there.
+
+## Voice, screen share, camera
+
+A visitor's client connects to the owner directly with the signed grant
+([alliances.md](alliances.md), "Voice in alliance channels"): a second relay
+would only add delay. The visit now also covers publishing and watching screen
+shares and cameras, under the channel's permissions.
+
+Screen shares go through the owner. Cameras are peer to peer, which shows each
+side the other's IP address, so for everyone, visitor or not, a camera is
+announced on its owner's tile and opens on a click
+([Wavvon-clients#1202](https://github.com/Wavvon/Wavvon-clients/issues/1202)).
+
+## What goes away
+
+The `/alliances/{id}/channels/{ch}/...` content routes, `/federation/forum`,
+`/federation/polls` and `/federation/events`, the `alliance.*` capabilities that
+announced them, the allied channel screen and its hook, and the 8 second timer.
+No compatibility path: both hubs of an alliance need this version, announced by
+the capability `alliance.channels`.
+
+## How it is proven
+
+Three real hubs, because a visitor must also see visitors of another hub, with
+the web and desktop clients: every row of an ordinary channel, live in both
+directions, with a hub killed and restarted halfway; and a person who belongs to
+both hubs, whose member permissions must not follow them through the other one.

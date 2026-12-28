@@ -14,6 +14,7 @@ self-hosted, for a reader who has not run one. Then read in this order:
 2. [identity.md](identity.md) — keypairs, recovery, auth
 3. [federation.md](federation.md) — how hubs talk to each other
 4. [alliances.md](alliances.md) — multi-hub groups (Wavvon's differentiator)
+   - [alliance-channels.md](alliance-channels.md) — **in progress** ([Wavvon-server#775](https://github.com/Wavvon/Wavvon-server/issues/775)): an allied channel behaves like any other channel; the link between hubs, forwarded requests, who the author is
 5. [voice.md](voice.md) — Opus over WebTransport, the hub relay, the denoise pipeline
 6. [data-model.md](data-model.md) — DB schema map
 7. [client.md](client.md) — the clients: Tauri + React desktop, the web build, shared packages
