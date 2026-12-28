@@ -105,7 +105,9 @@ person's card.
 
 One list, everyone who may read the channel, from every hub in the alliance,
 grouped like any member list: online by alliance role, then offline. No grouping
-by hub. Someone invisible shows as offline. A name has the color of the person's
+by hub. Someone invisible shows as offline and is in no list of a voice room, as
+for a member. While the owner hub does not answer, only the reader's own hub knows
+who is online: everyone else shows as offline. A name has the color of the person's
 alliance role, else the one their own hub shows.
 
 The "findable by allied hubs" option, the alliance's people switch and the People

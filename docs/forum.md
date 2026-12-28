@@ -358,6 +358,10 @@ What maps onto that model:
   ([decisions.md](decisions.md)) still has no forum analogue; "jump to
   first notification" is a stream affordance.
 
+`GET /channels/unread` counts the posts and replies others wrote, so the mark
+is back after a reload. Still missing: a mention in a post or reply notifies
+nobody ([server #776](https://github.com/Wavvon/Wavvon-server/issues/776)).
+
 No new `NotifyMode`, no new server notification state. The forum reuses
 the same WS auto-subscribe-on-connect path; the new envelope variants
 are filtered client-side like message events.

@@ -720,7 +720,8 @@ was down: read it again, edits and deletions included. Behind
 Forum post/reply lifecycle event. The `event` object carries:
 `type` (one of `post_created`, `post_updated`, `post_deleted`,
 `reply_created`, `reply_updated`, `reply_deleted`), `channel_id`, `post_id`,
-and `reply_id` (present only on `reply_*` events). Note that pin/lock/tag
+`reply_id` (present only on `reply_*` events) and `author_pubkey` (on
+`post_created` and `reply_created`). Note that pin/lock/tag
 changes are broadcast as `post_updated`. Clients re-fetch the post over REST.
 
 | field | type | notes |
