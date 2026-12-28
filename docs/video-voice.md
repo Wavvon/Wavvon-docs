@@ -222,8 +222,10 @@ backgroundImage: string | null
 In the voice room (`VoiceStage`, Wavvon-clients `packages/ui`), everyone sees
 who has a camera on: the tile carries a CAM badge. The picture opens on a click
 and takes the avatar's place in the tile; no camera is sent to someone who did
-not ask for it (`video_request`, capability `voice.camera.request`). Your own
-camera is mirrored. The earlier floating window (web) and
+not ask for it (`video_request`, capability `voice.camera.request`). That
+includes the camera beside a screen share and rooms of two people. Someone
+looking at the room without being in it sees the badge too, with the button
+disabled until they join. Your own camera is mirrored. The earlier floating window (web) and
 active-speaker grid (desktop) were removed (decisions.md, "Cameras stay
 peer-to-peer and show in their owner's tile").
 

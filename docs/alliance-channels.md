@@ -104,6 +104,10 @@ The "findable by allied hubs" option, the alliance's people switch and the Peopl
 panel are removed. Being in a hub makes you visible to that hub; being allowed in
 a shared channel makes you visible there.
 
+Each entry carries the person's hub and its address (`hub_url`). A private
+message or a friend request to someone met there goes to that address: our own
+hub holds neither their keys nor their home hub list.
+
 ## Voice, screen share, camera
 
 A visitor's client connects to the owner directly with the signed grant
@@ -116,6 +120,14 @@ Screen shares go through the owner. Cameras are peer to peer, which shows each
 side the other's IP address, so for everyone, visitor or not, a camera is
 announced on its owner's tile and opens on a click: `video_request` asks for it
 ([Wavvon-clients#1202](https://github.com/Wavvon/Wavvon-clients/issues/1202)).
+Whoever looks at the room without being in it sees who has a camera on, and
+that opening one means joining.
+
+A visitor whispers only to people in that room: the owner knows none of the
+visitor's own channels and roles, so those targets are shown disabled. The
+refusal to receive whispers is told to the owner when the visit starts. A
+soundboard clip comes from the visitor's own hub and plays under the room's
+`voice.soundboard.use`.
 
 ## What goes away
 
