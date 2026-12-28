@@ -2078,6 +2078,18 @@ components:
         channel_type: { type: string, description: "`text`, `voice`, `forum`, `banner` or `spawner`." }
         parent_id: { type: string, nullable: true }
         is_category: { type: boolean }
+        description: { type: string }
+        icon: { type: string }
+        color: { type: string }
+        custom_icon_svg: { type: string }
+        banner_url: { type: string }
+        banner_file_id: { type: string, description: "An uploaded banner image, at `/uploads/{id}` on this hub for its own channel and `/alliances/{alliance_id}/uploads/{id}` for an ally's." }
+        forum_require_tag: { type: boolean }
+        nsfw: { type: boolean }
+        slowmode_secs:
+          type: integer
+          format: int64
+          description: "As on the channel itself, like the description, icon, colour and banner above; each is omitted unless set. Hubs advertising `alliance.channels` send them."
         unreachable:
           type: boolean
           description: "True while the hub that owns the channel cannot be reached: the entry is the last list it gave, and a request about the channel answers 503 `allied_hub_unreachable` until the link is back. Absent means false; hubs before 0.13 never send it."
