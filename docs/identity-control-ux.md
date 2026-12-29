@@ -69,7 +69,8 @@ A wizard; every step is the user's choice, and the last step signs.
    - *Hub admin*: pick any of your home hubs that offers it; its own text
      explains how it decides.
    After each factor: **"Where will you keep it?"** (a password manager by name,
-   this phone, paper, a hardware key, somewhere else). Kept in the encrypted
+   this device, my phone, paper, a hardware key, somewhere else; "this device" is
+   saved by the device's name, since the others read it too). Kept in the encrypted
    prefs blob, used only for the warnings.
 3. **How many must agree (K).** At least 2, at most the number of guardians. No
    default is selected. When K equals the number of guardians the screen says
