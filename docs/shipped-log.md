@@ -4,6 +4,21 @@ Full historical record of shipped work, moved out of [ROADMAP.md](../ROADMAP.md)
 to keep the roadmap slim. Newest entries first. Forward-looking work lives in
 the roadmap; design rationale lives in [decisions.md](decisions.md).
 
+- **An allied channel is a channel like any other (2026-12-28)**: two allied
+  hubs keep one WebSocket between them, and what happens in a shared channel
+  reaches every hub at once: messages, edits, reactions, typing, pins, polls,
+  events, forum posts and replies, who is in a voice room. The client uses the
+  same screens and the same requests as for its own channels; its hub forwards
+  them to the owner, which alone keeps the content. One member list per channel,
+  whatever hub each person is on. Guests share and watch screens and cameras. If
+  the owner goes down its channels stay listed as unreachable and come back by
+  themselves. The people directory of an alliance, its switch and "let allies
+  find me" are gone, and so are the `/alliances/{id}/channels/{ch}/...` content
+  routes. A camera now opens on a click, in every voice room
+  ([alliance-channels.md](alliance-channels.md), Wavvon-server#775,
+  Wavvon-clients#1202, #1203). On desktop, a hub that is down when the app opens
+  stays in the list and is tried until it answers (Wavvon-clients#1204).
+
 - **Screen share over WebRTC through the hub (2026-12-14)**: a sharer sends
   each stream once to the hub, which forwards it to every viewer without
   decoding it and asks the sharer for a keyframe when a viewer joins or loses

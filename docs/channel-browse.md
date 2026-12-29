@@ -165,4 +165,5 @@ survey channel mappings in the admin surface.
   by choice, so every role grant stays reachable from the survey editor or a
   moderator's action.
 - **Alliance channels.** They have their own visibility
-  ([alliances.md](alliances.md)) and stay always shown.
+  ([alliances.md](alliances.md)) and are shown or hidden like
+  any other.

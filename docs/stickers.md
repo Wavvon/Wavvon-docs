@@ -229,13 +229,12 @@ saving.
 ## 8. Stickers in an alliance channel
 
 The hub that owns a shared channel holds the sticker, as it holds the
-message. A member of another hub asks their own hub
-(`POST /alliances/{id}/channels/{ch}/stickers`), which relays the call to the
-owning hub; that hub fetches the sticker from its origin like any copy, and the
-message relayed after it carries its `sticker_id`. Readers on the member's
+message. A member of another hub sends it as in any channel; their hub passes the
+message on, and the owning hub fetches the sticker from its origin like any copy.
+Readers on the member's
 hub fetch the bytes through it (`GET /alliances/{id}/stickers/{sha256}`), as
 they do allied attachments, so nobody's client contacts a hub they did not
-choose. Capability `alliance.stickers`, on both hubs.
+choose.
 
 Every sticker a visitor picks from their own hub's packs is external to the
 owning hub, so the share's base role "Alleati" holds `stickers.external` by

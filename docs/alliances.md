@@ -113,16 +113,11 @@ All in `hub/src/routes/alliances/` (Wavvon-server):
 | `GET    /alliances/:id/roles/:role_id/holders`       | `members.read` or manager | This hub's members holding the role |
 | `PUT    /alliances/:id/roles/:role_id/holders/:pubkey` | `roles.manage` | Give the role to one of this hub's members |
 | `DELETE /alliances/:id/roles/:role_id/holders/:pubkey` | `roles.manage` | Take it away |
-| `DELETE /alliances/:id/channels/:ch_id/messages/:msg_id` | member, or a visitor granted `messages.manage` | Delete (relayed to the owning hub) |
 | `GET/POST /federation/alliance-roles`                | peer session | Pull / push the role list between member hubs |
 | `DELETE /alliances/:id/channels/:ch_id`              | manager **+** `channels.manage` | Unshare a space |
 | `GET    /alliances/:id/channels`                     | any auth | Effective shared set (local + remote)|
-| `GET    /alliances/:id/channels/:ch_id/messages`     | any auth | Read messages (local or via peer)    |
-| `POST   /alliances/:id/channels/:ch_id/messages`     | sender   | Post (federated to owning hub)       |
-| `/alliances/:id/channels/:ch_id/posts/...`           | see code | Forum federation: posts, replies, reactions, deletes |
+| `GET    /federation/link` | peer session | The live link between two member hubs ([alliance-channels.md](alliance-channels.md)) |
 | `GET    /alliances/:id/uploads/:upload_id`           | public   | Stream an attachment from the member hub holding it |
-| `GET    /alliances/:id/people`                       | alliance members | Member discovery ([alliance-member-discovery.md](alliance-member-discovery.md)) |
-| `PUT    /alliances/:id/people-visibility`            | manager of this alliance | Alliance-level opt-in switch for member discovery |
 | `POST   /alliances/:id/voice-grant`                  | see Voice | Mint a cross-hub voice grant (see Voice below) |
 
 Code (`server.rs` route table) is authoritative; this table is the map.
@@ -208,13 +203,11 @@ rule already implicit in the schema (`alliances.name` is per-hub) and
 keeps the design symmetric with the pull flow, where Hub B picks the
 name it stores at join time.
 
-## Reading remote alliance messages
+## Using a shared channel
 
-When Hub B fetches messages for an alliance channel that's owned by Hub A,
-Hub B's `get_alliance_channel_messages` calls Hub A's federation endpoint
-and caches results. For local channels, it loads from PostgreSQL directly.
-**Reactions are loaded in both branches** via
-`messages::load_reactions` (the helper was made `pub(crate)` for this).
+A member uses it like any other channel, at the ordinary routes of their own hub
+(`/channels/:id/...`), live over the link the two hubs hold. How that works, what
+is stored where and who counts as the author: [alliance-channels.md](alliance-channels.md).
 
 ## Recursive space sharing
 
@@ -253,15 +246,6 @@ Old peers omit these fields; responses parse via serde defaults
 (`channel_type` `"text"`, `parent_id` null, `is_category` false), so
 the change is wire-compatible with un-upgraded alliance members.
 
-**Message endpoints** resolve against the effective set (descendants
-included). `POST` to a banner / category / spawner returns **400**;
-`GET` on those returns an empty list.
-
-**Client.** The web client (Wavvon-web) renders the shared tree in the
-sidebar — categories as non-clickable folders, text/forum clickable,
-banner/spawner dimmed — and now wires alliance channel open/post
-(previously stubbed).
-
 ## Voice in alliance channels
 
 **Status**: **shipped** — hub side 2026-08-22, web client 2026-08-29. Web
@@ -280,11 +264,6 @@ re-reading, so they are corrected in place with the reason kept:
 - **`voice_key_request` is not a client message.** It is `WsServerMessage`:
   the hub asks a sender to re-offer, and the client answers with another
   `voice_key_offer`. It is out of the WS allowlist.
-
-> **Maintenance note**: this section pushes the file past the wiki's ~200-line
-> budget. Split it out to `alliance-voice.md` (and relink from
-> [README.md](README.md) and [voice.md](voice.md)) on the next edit that
-> touches it.
 
 ### Decision — the owning hub's relay *is* the room; visitors dial it directly
 
@@ -385,15 +364,19 @@ The visitor's **identity is proven to Hub A by its own signature**, not
 vouched by Hub B. Only `display_name` is hub-vouched.
 
 On success Hub A issues a session with `scope = "alliance_voice"` and
-**creates no `users` row** — no roles, no approval-queue entry, nothing
+**makes nobody a member** — no roles, no approval-queue entry, nothing
 in `/users`. Visitor state is one additive table in
 `hub/src/db/migrations.rs`:
 
 ```
 alliance_voice_visitors(
-  subject_pubkey PK, token UNIQUE, origin_hub_pubkey, origin_hub_url,
+  subject_pubkey, token UNIQUE, origin_hub_pubkey, origin_hub_url,
   display_name, channel_id, admitted_at, expires_at)
+  PRIMARY KEY (subject_pubkey, channel_id)
 ```
+
+One visit per room: someone who only opens another room's screen share keeps the
+visit they are talking in.
 
 **The `token` is the point, not an extra.** A visitor holds no `sessions` row
 at all, because `sessions.public_key` references `users` and a visitor has no
@@ -404,8 +387,12 @@ auth paths — the HTTP extractor and `validate_ws_token` — try `sessions` fir
 and fall back to this table, in that order, so a member who also holds a visit
 somewhere never loses their member session to the fallback.
 
-Swept by the existing retention worker; `expires_at` also bounds the token,
-so a late sweep cannot extend a visit.
+A visit follows what the visitor's own hub says of them. When that hub puts them
+out, or takes the alliance role that opened the room, its next people update
+changes or deletes the row, and the open socket is out of the room at once.
+While the socket is open it keeps moving `expires_at` forward (four hours), so
+the limit only ends a visit nobody closed. Swept by the existing retention
+worker; `expires_at` also bounds the token, so a late sweep cannot extend a visit.
 
 ### Scope enforcement — allowlist, not denylist
 
@@ -416,12 +403,15 @@ denylist grows a hole every time a route is added. Reachable: `GET
 opens its socket with a one-time ticket rather than the token in the URL;
 the ticket stands for the same token and the socket confines it the same
 way) and the WS. A visitor's
-E2E key needs no route: its device record rides inside `voice_join`.
+E2E key needs no route: its device record rides inside `voice_join`. The routes
+of the one room are open too, each checking the room and the channel's grants to
+the visitor's roles: raised hands and the floor, the stage's pins, voice mutes
+and the voice kick.
 Everything else → `403 alliance_voice_scope`.
 
-On the WS only `voice_join`, `voice_leave`, `voice_speaking`,
-`voice_key_offer` and `ping` are handled (`voice_key_request` is
-server→client, see the status note above); every
+On the WS only what a room needs is handled: joining and leaving, speaking and
+self state, voice keys, whispers inside the room, screen shares, cameras and
+the soundboard (`visitor_may_send` in `routes/ws/connection.rs`); every
 other variant is dropped **with a log line**, not an `Other => {}`
 no-op — the silent-fallthrough bug class `Wavvon-server`'s CLAUDE.md
 names. `voice_join` is additionally checked against
@@ -430,7 +420,7 @@ shared channel cannot join another.
 
 ### What does not change
 
-`hub/src/voice_wt.rs`, `voice_channels`, `voice_sender_ids`,
+`voice_channels`, `voice_sender_ids`,
 `voice_next_sender_id`, `voice_pending_binds`, `voice_relay_active` —
 untouched; a visitor is an ordinary pubkey in Hub A's maps. E2E sender
 keys fan out over Hub A's WS to Hub A's participants, visitors included,
@@ -455,35 +445,28 @@ hubs — but the client must not, or the mic is live in two places.
   any signature of ours is sent. Gating on the owner at render time
   would mean asking every allied hub for `/info` on every load, for a
   button almost nobody presses.
-- **Join**: the voice affordance on an alliance channel row calls
-  `handleAllianceVoiceJoin(allianceId, channelId, confirm)` — `POST
-  /alliances/:id/voice-grant` on the current hub, then `/auth/challenge`
-  + `/auth/verify` (carrying the grant) on the returned
-  `owner_hub_url`, then a WS to the owner, then `voice_join`, then
-  `VoiceSession` with the returned `voice_token`, whose WebRTC offer goes
-  over that same visitor socket (voice-transport-v3.md).
-  `VoiceSession` (`clients/apps/web/src/platform/voice.ts`) needs nothing
-  visit-specific. The visitor session is deliberately **not** in the hub
-  session map: it is not a hub the user joined, and everything walking
-  `allSessions()` (hub list, restore, DM delivery, account switch) would
-  be wrong about it.
+- **Join**: the client opens a *visit*, one session with the owning hub for that
+  room: `POST /alliances/:id/voice-grant` on the current hub, then
+  `/auth/challenge` + `/auth/verify` (carrying the grant) on the returned
+  `owner_hub_url`, then a WS to the owner, then `voice_join`, whose WebRTC
+  offer goes over that same socket (voice-transport-v3.md). Voice, cameras and
+  shares of the room use the one visit, which closes when none of them needs it.
+  It is deliberately **not** in the hub session map: it is not a hub the user
+  joined, and everything walking `allSessions()` (hub list, restore, DM
+  delivery, account switch) would be wrong about it. A share can be watched
+  without joining the room.
 - **One live session**: the join tears down any existing voice session,
-  local or remote, first. The structural change this needed is that the
-  socket owning the room is now a **parameter** through join, leave,
-  watch, key offers and speaking, rather than implicitly the active
-  hub's — leaving a room on the wrong socket is how a ghost is left in
-  someone else's roster.
-- **Roster**: visitors render `name · HubName` from `visiting_from` on
-  the participant payload, muted rather than badged — the name is
-  hub-asserted, so it must never read as a verified marker. The hub
-  resolves it in `voice_identity`, which answers from `users` for a
-  member and from `alliance_voice_visitors` (joined to the vouching
-  hub's name) for everyone else.
-- **Disclosure**: the join confirmation names the address being dialed,
-  before anything is minted.
-- If the user is already a full member of Hub A, the hub answers
-  `/auth/verify` with their normal member session and ignores the grant
-  entirely — the client needs no branch for it.
+  local or remote, first. The socket owning the room is a **parameter** through
+  join, leave, key offers and speaking, rather than implicitly the active hub's:
+  leaving a room on the wrong socket is how a ghost is left in someone else's
+  roster.
+- **Roster**: a visitor is listed like anyone else. Which hub someone comes from
+  shows on their profile card only.
+- **Disclosure**: the first time a member enters a room of a given allied hub,
+  the client says which hub will see their network address and asks. The answer
+  is remembered per hub and per account.
+- If the user is already a full member of Hub A, the client uses their own
+  session with it, and opens the channel there.
 
 ### Moderation
 
@@ -512,16 +495,13 @@ redemption limiter on the owner, unsharing, or leaving the alliance.
 **Display-name spoofing** is advisory only and must never feed anything
 assuming a proven name — in particular it never touches
 `cert_issuances` ([hub-certifications.md](hub-certifications.md)).
-**Not a membership escalation**: no `users` row, no roles, no message
-read access.
+**Not a membership escalation**: the visitor is never a member and holds no
+role here.
 
 ### Deferred
 
 Whisper *lists* defined on the origin hub (whispering a visitor already
-works — targets resolve on Hub A). Screen share
-([screen-share-webrtc.md](screen-share-webrtc.md)), soundboard and video
-([video-voice.md](video-voice.md)) in a visited room — each needs its
-own allowlist entries; additive later.
+works — targets resolve on Hub A).
 
 **A visit has never carried audio in a test.** The topology harness proves
 admission across two real hubs — grant, redemption, confinement, policy — and
@@ -552,12 +532,11 @@ apart:
   hub speaks for a member to an allied hub it states the roles the member holds:
   in the voice grant as `alliance_role_ids` (signed with the rest of the payload,
   omitted when empty so a grant stating none is byte-identical to the old one),
-  and on relayed calls (messages, forum, deletes) as `X-Wavvon-Alliance` and
+  and on relayed calls as `X-Wavvon-Alliance` and
   `X-Wavvon-Alliance-Roles` headers, which ride the hub's own authenticated
   session. The owning hub ignores any id its copy of the list does not hold.
-  The same calls name the member in `X-Wavvon-Alliance-Member`; the owning
-  hub answers `me` on forum reactions for that key, since a proxied reaction
-  is recorded under the member, never under the relaying hub.
+  The same calls name the member in `X-Wavvon-Alliance-Member`, who is the
+  author of what they write.
   Ending a membership removes the holder rows.
 - **What a role may do is set by the channel's owner**, in
   `channel_alliance_overwrites`, through the same `PUT /channels/:id/permissions/:role_id`
@@ -572,29 +551,21 @@ The per-share `voice_remote_join` and `forum_remote_write` columns are gone.
 Their meaning is now `voice.join` (joining a room), `forum.posts.create` (a new
 post), `messages.send` (a reply or reaction, as at home) and `messages.read`
 (reading) on the roles. Migration step 31 translated each share into overwrites
-on "Alleati" and dropped the columns. A newly shared channel is given
-`messages.read`, `messages.send` and `voice.join` for "Alleati" once, which is
-what the old defaults allowed, and a channel that already has alliance
-permissions keeps them. `events.create` (step 60) and `stickers.external`
-(step 61, so a visitor can send their own hub's stickers) joined those
-defaults later, each granted wherever a share already allowed `messages.send`. An audit entry by a visitor records the hub they came
+on "Alleati" and dropped the columns. A newly shared channel gives "Alleati" once
+what a member of the hub starts with: `messages.read`, `messages.send`,
+`forum.posts.create`, `events.create`, `voice.join`, `voice.screen_share` and
+`voice.camera`, plus `stickers.external` for the stickers of their own hub. A
+channel that already has alliance permissions keeps them. On an upgrade,
+step 70 adds the screen and the camera wherever `voice.join` was allowed, since
+no visitor could share either before; who may open posts in a forum already
+shared stays as its owner set it. An audit entry by a visitor records the hub they came
 from (`origin_hub_pubkey`). Capability: `alliance.roles`.
 
-A read the roles do not allow is refused by the owning hub with **403
-`alliance_read_not_granted`** (messages, the forum post list and a post with
-its replies), the read-side sibling of the voice grant's
-`voice_join_not_granted`. The visitor's own hub relays every 4xx the owning hub
-answers unchanged, reads and writes alike; only a peer it cannot reach, or one
-that answers something unreadable, becomes a 502. Until 2026-12 the read
-relays parsed the body before looking at the status, so this refusal reached
-the visitor as "Invalid messages response" over an empty channel, which looked
-like a broken partner.
+What the roles do not allow is refused by the owning hub like it refuses its own
+members, and the visitor's hub relays the answer unchanged. A hub that cannot be
+reached is a 503 `allied_hub_unreachable`.
 
 ## What's not done
-
-- ~~Member discovery beyond invite tokens~~ — built
-  (`routes/alliances/people.rs`); see
-  [alliance-member-discovery.md](alliance-member-discovery.md).
 
 **Game launch/lobby federation across an alliance** used to be listed here as
 not-done, which read as a plan. It is a **refusal**, not a backlog entry: a
@@ -603,9 +574,5 @@ mini-app session is scoped to one hub and one channel
 itself undesigned ([gaming.md](gaming.md), "What's needed" item 2). The
 game-bot *recommendation* idea lived in the bot docs replaced by
 [apps.md](apps.md) on 2026-09-26 and is unclaimed.
-
-(Forum post/reply/reaction federation over alliance-shared channels
-**shipped 2026-07-19** — [forum.md](forum.md) §9. This section used to
-list it as not done.)
 
 See [ROADMAP](../ROADMAP.md) and [future-features.md](future-features.md).

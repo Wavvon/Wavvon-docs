@@ -1,5 +1,9 @@
 # Alliance member discovery: finding people on allied hubs
 
+> **Withdrawn 2026-12-28.** The opt-in, the alliance switch and the People panel
+> are removed: whoever may read a shared channel is in its member list
+> ([alliance-channels.md](alliance-channels.md)). Kept for the record.
+>
 > **Decided 2026-10-17, built** — every open question at the end took its
 > recommended answer: browse and search, a per-hub switch, no viewer passed,
 > reachable members only, step zero first (already shipped). See

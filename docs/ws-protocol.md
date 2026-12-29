@@ -246,8 +246,7 @@ locally and re-send it on every (re)connect. No reply message.
 | `enabled` | boolean | `true` = stop receiving whispers |
 
 #### `voice_watch`
-Watch a voice room's speaking events without joining it (the channel list's
-"who is talking" indicator). Requires `voice.join` or `messages.read` on the
+Watch a voice room without joining it: who is talking, muted or has a camera on. Requires `voice.join` or `messages.read` on the
 channel; silently ignored otherwise. No reply message.
 
 | field | type | notes |
@@ -360,6 +359,17 @@ ICE candidate relay; delivered as [`video_ice_in`](#video_ice_in) to
 | `channel_id` | string | |
 | `to_pubkey` | string | |
 | `candidate` | string | opaque candidate JSON string |
+
+#### `video_request`
+Ask someone with the camera on for their video, or say it is no longer watched.
+Delivered as [`video_request_in`](#video_request_in); they answer with a
+`video_offer`. Behind `voice.camera.request`.
+
+| field | type | notes |
+|---|---|---|
+| `channel_id` | string | |
+| `to_pubkey` | string | whose camera |
+| `watch` | boolean | `false` = closed |
 
 ### Screen share
 
@@ -689,11 +699,29 @@ Another user's typing indicator (never your own).
 | `channel_id` | string | |
 | `message_id` | string | |
 
+#### `channel_members_changed`
+`GET /channels/{id}/members` has a different answer now. Behind
+`alliance.channels`.
+
+| field | type | notes |
+|---|---|---|
+| `channel_id` | string | |
+
+#### `channel_resync`
+Events of this allied channel were missed while the link between the two hubs
+was down: read it again, edits and deletions included. Behind
+`alliance.channels`.
+
+| field | type | notes |
+|---|---|---|
+| `channel_id` | string | |
+
 #### `forum_event`
 Forum post/reply lifecycle event. The `event` object carries:
 `type` (one of `post_created`, `post_updated`, `post_deleted`,
 `reply_created`, `reply_updated`, `reply_deleted`), `channel_id`, `post_id`,
-and `reply_id` (present only on `reply_*` events). Note that pin/lock/tag
+`reply_id` (present only on `reply_*` events) and `author_pubkey` (on
+`post_created` and `reply_created`). Note that pin/lock/tag
 changes are broadcast as `post_updated`. Clients re-fetch the post over REST.
 
 | field | type | notes |
@@ -855,7 +883,9 @@ Broadcast to the voice channel (not echoed to the speaker).
 | `speaking` | boolean | |
 
 #### `voice_participant_self_state`
-A participant's mute and deafen state, to the voice channel. The same
+A participant's mute, deafen and camera state, to the voice channel and to
+whoever watches it ([`voice_watch`](#voice_watch)): someone outside sees that a
+camera is on, and joins to open it. The same
 fields ride on every voice roster entry (`voice_joined` participants,
 `GET /voice/participants`) for whoever looks later. Only on hubs with
 `voice.mute.state`; elsewhere their absence means unknown, not unmuted.
@@ -866,6 +896,7 @@ fields ride on every voice roster entry (`voice_joined` participants,
 | `public_key` | string | |
 | `muted` | boolean | |
 | `deafened` | boolean | |
+| `camera` | boolean | their camera is on; absent from an older hub |
 
 #### `voice_roster_update`
 Full roster (with the relay `sender_id` mappings) broadcast after every voice join
@@ -910,10 +941,11 @@ current stage with `GET /channels/{id}/voice-pins`. Behind `voice.pins`.
 | `public_keys` | string[] | pin order |
 
 #### `voice_kicked`
-*Targeted* to the member a moderator took out of a voice room
-(`POST /channels/{id}/voice-kick/{pubkey}`). The connection has already left
+*Targeted* to the member taken out of a voice room: by a moderator
+(`POST /channels/{id}/voice-kick/{pubkey}`), because they may no longer join it,
+or by a ban, which closes the socket right after. The connection has already left
 the room when this arrives: close the call UI and do not rejoin on your own.
-The socket stays open and the member may rejoin. Behind `voice.kick`.
+Except after a ban, the socket stays open. Behind `voice.kick`.
 
 | field | type | notes |
 |---|---|---|
@@ -1046,6 +1078,16 @@ when non-empty).
 | `from_pubkey` | string | |
 | `to_pubkey` | string | |
 | `candidate` | string | opaque |
+
+#### `video_request_in`
+*Targeted*: `from_pubkey` opened (or closed) your camera.
+
+| field | type | notes |
+|---|---|---|
+| `channel_id` | string | |
+| `from_pubkey` | string | |
+| `to_pubkey` | string | |
+| `watch` | boolean | |
 
 ### Screen share
 

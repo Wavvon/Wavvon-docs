@@ -119,6 +119,15 @@ hub B caches both, serves the crest with the member's profile,
   stores nothing new and serves no crest; with *allies only*, only hubs in an
   alliance with B.
 
+### In an allied channel
+
+A member of an allied hub shows, in the member list, beside their messages and
+on their card, the crest they wear on their own hub. That hub sends the look
+over the link with the person's name; the hub that owns the channel applies its
+own policy to it. The image stays an address on the hub the reader is connected
+to: that hub fetches the bytes from its ally the first time, checks them against
+the hash and keeps them, so nobody's client contacts a hub it did not choose.
+
 ## Hub API (first version)
 
 | Route | Who | What |

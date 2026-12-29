@@ -358,6 +358,10 @@ What maps onto that model:
   ([decisions.md](decisions.md)) still has no forum analogue; "jump to
   first notification" is a stream affordance.
 
+`GET /channels/unread` counts the posts and replies others wrote, so the mark
+is back after a reload. Still missing: a mention in a post or reply notifies
+nobody ([server #776](https://github.com/Wavvon/Wavvon-server/issues/776)).
+
 No new `NotifyMode`, no new server notification state. The forum reuses
 the same WS auto-subscribe-on-connect path; the new envelope variants
 are filtered client-side like message events.
@@ -420,172 +424,16 @@ the shared `attachments` table keyed by `post_id`/`reply_id`, see
 
 ## 9. Federation across alliances
 
-**Status**: built — read-through `/alliances/{id}/channels/{cid}/posts/…`
-and write-forward `/federation/forum/channels/{cid}/posts/…` routes
-(`server.rs`, `routes/posts.rs`, `federation/client.rs`). Supersedes
-the earlier idea (above) of a new federation *envelope* — alliance
-content does not use an envelope, it uses a read-through proxy, and
-forums reuse that.
+A forum an alliance shares is a forum like any other: same screen, same routes,
+live, with editing, search, pinning and locking for whoever the alliance's roles
+allow. An alliance can share as many as it likes, on any of its hubs. The posts
+stay on the hub that owns the channel and nothing is replicated, so order and
+conflicts are never in question. How it works, and who counts as the author:
+[alliance-channels.md](alliance-channels.md).
 
-### Decision
-
-**Federate forum content the same way alliance messages already do:
-read-through proxy, owning hub authoritative.** No replication, no sync
-log, no new envelope.
-
-When Hub B reads or posts to an alliance channel owned by Hub A, Hub B
-holds no copy — it resolves the owner by walking alliance members and
-proxies the HTTP call to Hub A over the federation client
-(`get_alliance_channel_messages` / `post_alliance_channel_message` in
-`hub/src/routes/alliances/channels.rs`, Wavvon-server). The owning hub is
-the single source of truth. Forums extend this: an alliance-shared
-**forum** channel proxies its post list, post detail, replies, and
-reactions to the owning hub. The `posts` / `post_replies` /
-`post_reactions` tables live only on the owning community hub — exactly
-where the two-axis rule puts community-axis state. Nothing personal (read
-cursors, drafts) crosses; that stays on the reader's home hub.
-
-### Alternative considered
-
-A **dedicated push/replication sync** — a DM-style outbox that forwards
-each post to every member hub, or a CRDT/op-log each hub materializes.
-Rejected: replication buys offline reads and live push but forces
-conflict handling, storage duplication, a versioned envelope, and a
-reconciliation worker — for a low-velocity surface. The proxy model
-already exists, already handles member resolution and the cycle-guard
-(`local_only=true`), and gives correct semantics for free.
-
-### Tradeoff
-
-Proxy trades **availability for simplicity and correctness**. If the
-owning hub is offline its forum is unreadable to allies (same as alliance
-messages today) — no offline cache. In exchange there is exactly one
-copy, so **ordering and conflicts are non-problems**: order is the owning
-hub's `created_at`/`id`, edits are last-writer there, a delete is gone
-for everyone on next fetch. No vector clocks, no split-brain.
-
-### Identity attribution across hubs
-
-The message path authenticates the proxied write as the **hub** and
-smuggles attribution into the content (`[alice via hub] …`,
-`channels.rs`). Tolerable for a chat line, ugly in a post *title*, and it
-loses the author pubkey. Forums do it honestly: the proxied create
-carries the author pubkey + origin-hub identity, and the owning hub
-trusts the assertion **because the request is authenticated as an allied
-hub** (alliance membership is already a trust relationship). New additive
-`author_hub` columns on `posts`/`post_replies` store the origin alongside
-`author_pubkey`; clients render "alice · HubName".
-
-Caveat surfaced in UI and threat model: attribution is **hub-asserted,
-not cryptographically proven** — unlike a signed DM envelope
-([e2e-encryption.md](e2e-encryption.md)), the author doesn't sign the
-post; the origin hub vouches. Render as mediated ("via HubName"), never
-as a verified badge.
-
-### Moderation semantics
-
-- **Owning hub is sovereign.** Its `manage_posts` moderators (§5) can
-  remove/lock/pin any post/reply it hosts, federated or not. Removal
-  needs no propagation — one copy, so the delete is instantly visible to
-  every ally on next read-through.
-- **Origin-hub retraction.** An allied hub may remove content *its own
-  users* authored, via a proxied `DELETE` authenticated as that hub; the
-  owning hub honors it only when `author_hub` matches the requester. A
-  hub can retract its members' posts (e.g. after a local ban) without
-  gaining mod power over anyone else's content.
-- **Owner can always refuse or override**; the origin hub cannot force
-  retention. Pin/lock stay **owner-only** (curation of the owner's
-  space).
-
-### Conflict and ordering
-
-None to handle. Single authoritative copy ⇒ the owning hub's existing
-local ordering (`idx_posts_channel_activity`, §1) and last-writer edits
-apply unchanged. This is the payoff of proxy-over-replication.
-
-### Threat-model deltas
-
-An allied hub becomes a **write path into your forum**. Over
-[threat-model.md](threat-model.md):
-
-- **Spam/flood via an ally.** Add a **per-origin-hub rate limiter** on
-  federated forum writes (mirror the `badge_offer` limiter in
-  `hub/src/federation/handlers.rs`, Wavvon-server) and a **federated-write policy**
-  the owner controls per shared channel — because the proxied write
-  authenticates as a hub, the local `create_posts`/`send_messages` gates
-  don't map to a user. What the owner allows is now channel permissions of
-  the alliance roles (`forum.posts.create` for a thread, `messages.send` for a
-  reply or reaction; [alliances.md](alliances.md), "Alliance roles"), which
-  replaced the `forum_remote_write` column, so an announcement forum takes
-  allied replies but not allied threads by not granting the first.
-- **Attribution spoofing.** An origin hub can assert any `author_pubkey`;
-  accepted within alliance trust, advisory only, must not feed anything
-  assuming a proven identity (reputation certs,
-  [hub-certifications.md](hub-certifications.md)).
-- **Blast radius.** Containment = owner sovereignty: delete an origin
-  hub's content wholesale, unshare the channel, or leave the alliance.
-
-### Non-goals
-
-- **Live cross-hub WS push** — allies poll/refetch on open, as alliance
-  messages do; the local `forum_event` ([ws-protocol.md](ws-protocol.md))
-  stays local.
-- **Offline reads / store-and-forward writes** — forum writes are
-  synchronous proxy calls that fail if the owner is offline (unlike the
-  DM outbox).
-- **Cryptographically signed authorship** — attribution is hub-vouched.
-- **Cross-hub / alliance-wide forum search** — per-channel on the owner
-  (§7).
-- **Cross-hub sync of per-post read cursors** — personal-axis, stays on
-  the reader's home hub ([home-hub.md](home-hub.md)).
-
-### Phasing
-
-All three phases SHIPPED 2026-07-19 (server `e424760`, `bdb8083`,
-`b2d7d46`; web `6e88c02`, `be9bdbe`).
-
-1. **Read-through GET (first slice, small)** — proxy post list, post
-   detail, replies (reactions included, as alliance message reads already
-   load them, [federation.md](federation.md)). Read-only makes remote
-   forums *visible* (the biggest gap) and mirrors how alliance message
-   reads shipped before writes.
-2. **Proxied writes** — create post/reply/reaction carrying
-   `author_pubkey` + `author_hub`; additive columns; per-origin rate
-   limit; the alliance roles' channel permissions (originally a per-share
-   `forum_remote_write` policy).
-3. **Origin-hub retraction** as above; pin/lock stay owner-only.
-   Reactions excluded (no `author_hub` column; local-scope removal only).
-- Deferred: live WS push, cross-hub search, signed attribution,
-  federated reaction *removal* / reply-level federated reactions,
-  `include_descendants` policy inheritance (direct shares only today).
-
-### Files this will touch
-
-All Wavvon-server unless noted.
-
-- `hub/src/routes/alliances/channels.rs` — new proxy handlers
-  (`get_alliance_forum_posts`, `..._forum_post`,
-  `post_alliance_forum_post`, `..._forum_reply`, `react_alliance_forum`,
-  `delete_alliance_forum_content`), reusing the member-walk + owner
-  resolution already there; locally-owned forum channels delegate to the
-  local handlers.
-- `hub/src/routes/posts.rs` — local forum handlers reused when the
-  channel is owned here.
-- `hub/src/federation/client.rs` — matching `FederationClient` methods
-  (siblings of `get_messages` / `send_message`).
-- `hub/src/db/migrations.rs` — additive `author_hub` on
-  `posts`/`post_replies`.
-- `hub/src/routes/posts.rs` — per-origin-hub federated forum write limiter.
-- `hub/src/routes/post_models.rs` — wire types gain optional `author_hub`
-  / origin fields (serde defaults so un-upgraded peers parse).
-- `hub/src/server.rs` — route wiring for
-  `/alliances/:id/channels/:cid/posts…` (paralleling alliance message
-  routes).
-- Wavvon-web `apps/web` (current delivery target) — alliance forum views
-  call the alliance forum endpoints, render "author · hub"; mirrored to
-  Wavvon-desktop / Wavvon-android afterward.
-
----
+The relay this section used to describe (`/alliances/{id}/channels/{cid}/posts`
+and `/federation/forum/...`, read when asked and never live) is gone; the
+decision of 2026-12-28 in [decisions.md](decisions.md) says why.
 
 ## 10. Post tags
 
