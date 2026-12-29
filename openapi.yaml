@@ -2985,6 +2985,15 @@ components:
         content_preview: { type: string }
         created_at: { type: integer, format: int64 }
 
+    AllianceEmoji:
+      type: object
+      required: [id, name, url, hub_public_key]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        url: { type: string, description: 'A path on this hub.' }
+        hub_public_key: { type: string, description: The hub it belongs to. }
+
     Emoji:
       type: object
       required: [id, name, url]
@@ -9709,7 +9718,7 @@ paths:
       operationId: getAllianceSticker
       summary: A sticker of an allied hub, through this hub
       description: >-
-        What an allied message's rewritten sticker `url` points at: this hub fetches
+        Where a sticker in an allied channel is read from: this hub fetches
         `/stickers/{sha256}` from the member hub that holds it and streams it, storing nothing,
         as `/alliances/{alliance_id}/uploads/{id}` does for files. Public.
       security: []
@@ -9724,6 +9733,45 @@ paths:
           description: Unknown alliance, a malformed hash, or no member hub holds it
         "410":
           description: A tombstone on the holding hub
+
+  /alliances/{alliance_id}/emojis:
+    get:
+      operationId: listAllianceEmojis
+      summary: The custom emojis of the other hubs of an alliance
+      description: >-
+        What the other member hubs call `:name:`, asked of each of them now, so a
+        message written there reads here as it does there. A hub that does not
+        answer is left out. The caller's own hub is not in it: see `GET /emojis`.
+      tags: [Alliances]
+      parameters:
+        - { name: alliance_id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/AllianceEmoji' }
+        "401": { description: Not signed in }
+
+  /alliances/{alliance_id}/emojis/{id}/image:
+    get:
+      operationId: getAllianceEmojiImage
+      summary: An emoji of an allied hub, through this hub
+      description: >-
+        What the `url` of `GET /alliances/{alliance_id}/emojis` points at, streamed
+        from the member hub that holds it as the stickers are. Public.
+      security: []
+      tags: [Alliances]
+      parameters:
+        - { name: alliance_id, in: path, required: true, schema: { type: string } }
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Image bytes
+        "404":
+          description: Unknown alliance or emoji
 
   # ── Stickers ──────────────────────────────────────────────────────────────
 
