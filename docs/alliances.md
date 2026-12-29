@@ -387,8 +387,12 @@ auth paths — the HTTP extractor and `validate_ws_token` — try `sessions` fir
 and fall back to this table, in that order, so a member who also holds a visit
 somewhere never loses their member session to the fallback.
 
-Swept by the existing retention worker; `expires_at` also bounds the token,
-so a late sweep cannot extend a visit.
+A visit follows what the visitor's own hub says of them. When that hub puts them
+out, or takes the alliance role that opened the room, its next people update
+changes or deletes the row, and the open socket is out of the room at once.
+While the socket is open it keeps moving `expires_at` forward (four hours), so
+the limit only ends a visit nobody closed. Swept by the existing retention
+worker; `expires_at` also bounds the token, so a late sweep cannot extend a visit.
 
 ### Scope enforcement — allowlist, not denylist
 
