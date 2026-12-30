@@ -177,8 +177,8 @@ catalogue without it moves the wildcard rather than removing it.
 **There is a fourth door, and it is the widest** (found 2026-09-16 while
 building the first three). `create_invite` with `grant_role_id`
 (`routes/invites.rs`) is deferred role assignment — and it needs
-`manage_channels`, **not** `manage_roles`, so it is reachable by everyone who
-can invite people. It bounded priority only, like the rest. `role_grants_admin`
+`manage_channels`, **not** `manage_roles`, so it was reachable by everyone who
+could invite people (since 2026-12-30 it needs `roles.manage` too). It bounded priority only, like the rest. `role_grants_admin`
 already clamped uses and expiry for an invite carrying `admin`, so the
 takeover shape had been seen there; but it looked for the one string this
 design deletes. It is now `role_is_a_takeover_token` (`routes/invites.rs`),
@@ -483,10 +483,13 @@ All of these keep the `max_priority` out-ranking check.
 | `hub.appearance` | H | `manage_hub_icons`, `admin` on tags | Icon library, hub tags, theme |
 | `emojis.manage` | H | `hub.appearance` on emojis | Add and delete custom emoji. A numbered migration step granted it to every role that held `hub.appearance`; capability `emojis.manage` |
 | `hub.admission` | H | `admin` on `list_pending`/`approve_user` | The join queue and admission posture |
-| `invites.manage` | H | `manage_channels` (**wrong today**) | Mint, list and revoke invites |
+| `invites.create` | H | `invites.manage` | Make invites, and list one's own. An invite that gives a role also needs `roles.manage`, when it is made and when it is used |
+| `invites.revoke` | H | `invites.manage` | List every invite and revoke any. Needed for one's own too |
 
-Listing invites used to require `manage_channels`. Nothing about an invite
-is a channel.
+The two were one permission, `invites.manage`, until 2026-12-30: a hub could not
+let someone bring people in without letting them close every other way in. A
+numbered migration step gives both to every role that held it; capability
+`invites.permissions`.
 
 ### Events
 

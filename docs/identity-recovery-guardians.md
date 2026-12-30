@@ -12,8 +12,9 @@
 ## 1. The user's rules
 
 - Recovery is by **guardians** verified at the user's **home hubs**. The user
-  picks any combination of five kinds, **at least 2 guardians, no maximum**,
-  and how many must agree (**threshold K ≥ 2**).
+  picks any combination of five kinds, **at least 1 guardian, no maximum**,
+  and how many must agree (**threshold K**, from 1 to the number of guardians).
+  It was at least 2 until 2026-12-29.
 - **Any one of the user's home hubs can run a recovery and vouch for it on
   its own** (answered 2026-12-18): the user goes to whichever home hub they
   remember. One vouch suffices; there is no vouch quorum.
@@ -22,9 +23,10 @@
   recovery takes effect. Every device is notified at once; **only the master
   can cancel**; a slave cannot cancel and cannot speed anything up. A recovery
   that proves **every** configured guardian cannot be cancelled (answered
-  2026-12-18): it still waits and still notifies.
-- No single hub may be able to recover alone: such a policy is **refused** at
-  save (§4).
+  2026-12-18): it still waits and still notifies. This holds only with two or
+  more guardians that no single home hub could all prove (2026-12-29).
+- A policy one hub could complete alone is allowed, with a **warning** that
+  names the hub (§4).
 - A completed recovery **unlinks every slave**; the new master links again.
 - **Nothing is automatic.** Every setting is chosen and signed by the user.
 - Rejected: email recovery, a dedicated guardian-device app, the phrase alone,
@@ -52,7 +54,7 @@
   copies it to the other home hubs over federation
   (`POST /federation/recovery-totp/{id}`), and to any home hub added later,
   only to hubs named in the identity's current signed `HomeHubList`. Every
-  admin of a home hub therefore knows this one factor, never a threshold (§4).
+  admin of a home hub therefore knows this one factor (§4).
   Each hub refuses a reused time step for its own requests and allows 5 wrong
   codes per request.
 - **Passkey.** WebAuthn binds a credential to one relying party, so the
@@ -87,9 +89,10 @@ controller: `identity_id`, `control_seq`, `sequence` (highest wins),
 hub, matching the `HomeHubList`; any of them may vouch), `factors`
 `[{factor_id, kind, admin_hub?, public_data}]` (a passkey's `public_data` is
 one credential per hub), `issued_at`. Changing the home hub list re-signs the
-policy too. A hub refuses a policy with fewer than 2 factors, K outside
-`2..=factors`, a wait under 86 400 seconds or over 90 days, or one that fails the single-hub
-check of §4.
+policy too. A hub refuses a policy with no factors, K outside
+`1..=factors`, or a wait under 86 400 seconds or over 90 days. Hubs before the
+capability `recovery.simple` still refuse fewer than 2 factors, K = 1 and a
+policy one hub could complete: a client names the home hub to update.
 
 **The control chain carries the policy** (2026-12-23). A policy counts only when
 its hash is in `carried_records` of the control record a recovery extends
@@ -111,22 +114,27 @@ home hubs therefore mean more places to recover, not more vouches. The price is
 in [identity-control-security.md](identity-control-security.md) §1: every home
 hub is trusted to announce a recovery it runs.
 
-## 4. The single-hub refusal and the same-place warnings
+## 4. The warnings
 
-**Refused at save** (by the client before signing, and by every hub on PUT):
-a policy in which **any single home hub could produce K proofs by itself**. A
+Nothing here is refused (2026-12-29; the first was, until then).
+
+**One home hub could produce K proofs by itself.** A
 hub produces by itself the attestations it signs: every TOTP factor (every home
 hub holds every TOTP secret) and its own admin factor. So for each home hub H,
-"TOTP factors + H's admin" must stay below K. Two TOTPs with K = 2 are refused,
-and so is a TOTP plus any admin with K = 2. In other words, reaching K must
-always need at least one factor the user holds: the phrase, a passkey or a
-friend. The screen says why and what to add.
+"TOTP factors + H's admin" reaching K is that case: an authenticator alone, a
+hub's admins alone, or the two together with K = 2. The screen names the hub and
+says that whoever runs it could take the identity, and that the master has the
+wait to cancel. When the hub could prove **all** the guardians, the recovery
+never locks ([identity-recovery-flow.md](identity-recovery-flow.md) §1).
 
-**Warned, never blocking**, at setup and on every policy change:
+**Also warned**, at setup and on every policy change:
 
+- A single guardian: losing it means there is no recovery.
+- Guardians that never lock: whoever steals the master device, unlocked, can
+  cancel the owner's recovery.
 - Two factors the user said are kept in the same place (TOTP and a passkey both
   in Bitwarden; the phrase saved in the same password manager).
-- K equal to the number of guardians: every recovery then proves every
+- K equal to the number of guardians, with two or more that lock: every recovery then proves every
   guardian, so the master can never cancel one
   ([identity-recovery-flow.md](identity-recovery-flow.md) §1). Adding one more
   guardian than K keeps the cancel.

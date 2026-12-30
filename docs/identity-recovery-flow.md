@@ -74,7 +74,11 @@ shown which factors had been proven, so the user can replace them; nothing is
 replaced automatically.
 
 **When every guardian is proven, nobody can cancel** (answered 2026-12-18:
-the escape from a stolen, unlocked master). As soon as the running hub holds
+the escape from a stolen, unlocked master), as long as the policy has **two or
+more guardians and no single home hub could prove them all** (2026-12-29).
+Otherwise the master can cancel for the whole wait: with one guardian every
+recovery would lock, and whoever runs the hub could take the identity with
+nobody able to stop it. As soon as the running hub holds
 valid proofs for **every** factor in the policy, the request is **locked**: it
 refuses a `RecoveryCancel` for it, and the forwarded proofs lock it on every
 other home hub too, which then refuse any cancel, new policy, new home hub list
@@ -142,11 +146,11 @@ duplicates are refused as stale (`409`) and dropped.
 
 **The rule, extended.** "A hub may hold what you sign or encrypt, never what can
 reconstitute you" (decisions.md) gains a clause: **a hub may hold one of your
-factors, never a threshold of them.** Every home hub holds the TOTP secret, so
-every admin of a home hub knows that factor. Because a policy in which any
-single home hub can reach K by itself is refused
-([identity-recovery-guardians.md](identity-recovery-guardians.md) §4), no hub
-ever holds a threshold. No key that signs for the identity is ever on a hub:
+factors, never a threshold of them unless you chose it.** Every home hub holds the TOTP secret, so
+every admin of a home hub knows that factor. The user may choose a policy in
+which one home hub reaches K by itself; that is the exception, it is their
+decision, and they are warned with the hub's name
+([identity-recovery-guardians.md](identity-recovery-guardians.md) §4). No key that signs for the identity is ever on a hub:
 recovery makes a new controller key on the user's device; it does not restore
 an old one, which is why this is not the rejected vault
 ([identity-vault.md](identity-vault.md)).
@@ -183,6 +187,8 @@ factors it holds. The same happens when the membership ends (leave, kick, ban).
   phrase lookup finds them too.
 - A recovery from there must prove **every** guardian of that policy, not K, and
   the controller key made since cannot cancel it, before or after the last proof.
+  A policy that does not lock (§1) is the exception here too: with one guardian,
+  or guardians one hub could all prove, the current master can cancel.
   The master's devices are told of it all the same.
 - A request opened before the change goes on under the same terms, and keeps
   them even if the earlier settings are saved again. One opened
@@ -195,8 +201,8 @@ factors it holds. The same happens when the membership ends (leave, kick, ban).
 - A recovery closes the way back at the record it extended: a second one from
   the same record would only race it by hash.
 
-A recovery that proves every guardian is also taken by a home hub that had
-already recorded a cancel for it: the last proof and the cancel may have reached
+A recovery that proves every guardian of a policy that locks is also taken by a
+home hub that had already recorded a cancel for it: the last proof and the cancel may have reached
 different hubs first, and the outcome must be the same on all of them.
 
 The way back starts at a record that carries the guardians. A controller key
