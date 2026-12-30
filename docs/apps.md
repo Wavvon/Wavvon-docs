@@ -228,7 +228,8 @@ unbanned key as target); unbanning a key that was not banned records nothing.
 An event whose payload is itself something only a permission may read is
 delivered only to a subscriber holding it, checked at delivery like channel
 access: `invite.created` carries a code that admits whoever holds it, so a
-program or a webhook's creator receives it only with `invites.manage`.
+program or a webhook's creator receives it only with `invites.revoke`, the
+permission that shows every invite.
 
 `GET /admin/audit-log` is the same stream as an admin view, gated on
 `audit.read`. `staff_only=true` narrows it to what administrators and

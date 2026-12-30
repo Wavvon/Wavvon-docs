@@ -456,7 +456,7 @@ signature (candidate key):
 
 ### RecoveryPolicy
 
-What the user chose and signed: guardians (factors), a threshold K of at least 2, a wait (at least 86400 seconds) and the home hubs that run recovery. A policy is refused when a single home hub could reach K alone: for each home hub H, (TOTP factors + admin factors whose `admin_hub` is H) must be below K. Factor kinds: `phrase`, `totp`, `passkey`, `friend`, `admin`. The passkey datum is `hub_pubkey|rp_id|credential_id|alg|spki_hex`.
+What the user chose and signed: guardians (factors), a threshold K from 1 to the number of guardians (at least one), a wait (at least 86400 seconds) and the home hubs that run recovery. A home hub H could reach K alone when (TOTP factors + admin factors whose `admin_hub` is H) is at least K: valid, and a client warns. A recovery that proves every guardian is locked against its cancel when there are two or more and no home hub reaches all of them that way. Vector: `recovery_policy_rules`. Before `wavvon-identity` 0.11.0 fewer than two guardians, K = 1 and a policy one hub could complete were invalid. Factor kinds: `phrase`, `totp`, `passkey`, `friend`, `admin`. The passkey datum is `hub_pubkey|rp_id|credential_id|alg|spki_hex`.
 
 ```
 prefix       : "wavvon/recovery-policy/v1\0"

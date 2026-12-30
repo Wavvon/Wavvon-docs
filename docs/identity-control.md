@@ -151,7 +151,7 @@ The target must already be a linked slave; moving to a brand-new device is
    changes: no cert is re-issued, no DM or voice key moves, peers see nothing.
 
 A hub refuses a transfer while it holds a **locked** recovery request for the
-identity, one that has proven every guardian
+identity, one that has proven every guardian of a policy that locks
 ([identity-recovery-flow.md](identity-recovery-flow.md) §1).
 
 A transfer can name the device that is already the master: that is how a new

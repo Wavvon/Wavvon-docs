@@ -42,7 +42,20 @@ setup.
 
 ## 3. Setting up recovery (master only)
 
-A wizard; every step is the user's choice, and the last step signs.
+The user chooses every guardian, and nothing counts until **Sign and save**. A
+setup left unsigned stays in memory until the app closes, says so, and asks
+before it is lost.
+
+**Simple recovery** comes first: once there is a home hub, one screen with one
+guardian and the wait. The five kinds are offered with the passkey first, marked
+recommended; the wait is preset to 3 days. Where the guardian is kept is not
+asked, since that only warns about two of them sharing a place. A guardian that
+is the only one has to be reachable without the master device, and the screen
+says so.
+
+**Stronger recovery**, a button on the same screen and on the page afterwards,
+keeps what was added and goes through these steps. With one guardian or none, it
+can go back to the simple one.
 
 1. **Home hubs.** The hubs the identity has joined are offered, none
    preselected. Add others by address. Text: "You can recover your identity at
@@ -69,22 +82,33 @@ A wizard; every step is the user's choice, and the last step signs.
    - *Hub admin*: pick any of your home hubs that offers it; its own text
      explains how it decides.
    After each factor: **"Where will you keep it?"** (a password manager by name,
-   this phone, paper, a hardware key, somewhere else). Kept in the encrypted
+   this device, my phone, paper, a hardware key, somewhere else; "this device" is
+   saved by the device's name, since the others read it too). Kept in the encrypted
    prefs blob, used only for the warnings.
-3. **How many must agree (K).** At least 2, at most the number of guardians. No
-   default is selected. When K equals the number of guardians the screen says
-   "every recovery will use all your guardians, so your master device will not
-   be able to cancel any of them".
+3. **How many must agree (K).** From 1 to the number of guardians, of which
+   this way needs two or more. No default is selected.
 4. **Waiting period.** "How long should a recovery wait, so that you can stop
    it from your master device?" Choices: 1, 3, 7, 14, 30 days (1 day is the
    floor). No default is selected.
-5. **Review.** The whole policy in words and every same-place warning in
-   yellow. A policy one home hub could complete by itself (authenticator apps
-   plus a hub admin reaching K with no phrase, passkey or friend) is shown in
-   red with what to add, and **Sign and save** is disabled until it is fixed
-   ([identity-recovery-guardians.md](identity-recovery-guardians.md) §4).
-   Otherwise the master signs the policy and writes it, and the private friend
-   table, to every home hub.
+5. **Review.** The whole policy in words, and the warnings.
+
+**Warnings, not refusals**, in yellow on the simple screen and in the review
+([identity-recovery-guardians.md](identity-recovery-guardians.md) §4):
+
+- a home hub that could complete a recovery by itself: "Whoever runs hub A could
+  take your identity, on every hub you are in. You have 3 days to cancel it from
+  your master device.";
+- a single guardian: losing it too leaves no way back;
+- guardians that never lock a recovery: whoever steals the master device could
+  cancel every recovery;
+- K equal to the number of guardians, when they do lock: the master will not be
+  able to cancel any recovery;
+- guardians kept in the same place.
+
+Only a home hub without the capability `recovery.simple` stops the signature, for
+a policy it would refuse: it is named, with what to choose instead. Then the
+master signs the policy and writes it, and the private friend table, to every
+home hub.
 
 ## 4. Managing guardians and after a recovery
 
@@ -92,7 +116,7 @@ A wizard; every step is the user's choice, and the last step signs.
 the home hubs (adding one asks to register each passkey there too, and copies
 the authenticator secret to it); each guardian (kind, label, where kept, date
 added, for a passkey the hubs it is registered on) with **Replace** and **Remove** (Remove is disabled when it would leave
-fewer than 2 or fewer than K); **Regenerate phrase**; K; the waiting period.
+none or fewer than K); **Regenerate phrase**; K; the waiting period.
 Every change goes through the review step and a signature. A slave sees the
 same page read-only with "Managed by your master device (Laptop)". A passkey
 registration whose hub no longer answers is marked "hub B is unreachable: this
@@ -136,9 +160,10 @@ Settings → **Devices**, one list on every device: name, **Master** or
   Proven so far: recovery phrase, authenticator app." Buttons: **Cancel this
   recovery** and "It's me". After a cancel: "Replace the recovery phrase and the
   authenticator app: someone used them." with a link to the guardians page.
-- **Once every guardian is proven** the master's banner loses Cancel: "This
+- **Once every guardian is proven**, and they lock the recovery (two or more, not
+  all provable by one home hub), the master's banner loses Cancel: "This
   recovery used all your guardians and cannot be cancelled. It completes on 3
-  March at 14:00."
+  March at 14:00." Otherwise Cancel stays until the recovery completes.
 - **On a slave:** the same red banner without Cancel: "Only Laptop can cancel
   this. If it wasn't you, open Laptop now."
 - **A friend's app:** an item in Activity and a push: "Marco is recovering his

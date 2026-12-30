@@ -6,6 +6,44 @@ the top. This file holds the most recent entries; older ones are
 relocated verbatim to [decisions-archive.md](decisions-archive.md)
 so this file stays small enough to read whole.
 
+## Recovery with one guardian, and warnings instead of refusals
+
+**Decision** (2026-12-29, the user): one guardian is enough to set up recovery,
+and guardians that one home hub could complete by itself are allowed with a
+warning. A recovery locks against its cancel only with two or more guardians that
+no single hub could all prove. Setup offers a simple way first (one guardian,
+passkey recommended, three days of wait) and today's steps for who wants more.
+
+**Alternatives.** Keeping the refusals: members of a real hub gave up, and
+someone with no recovery at all is worse off than someone with one guardian. The
+hub operator resetting an identity by email: a hub would then hold what can
+reconstitute its members.
+
+**Tradeoff.** The operator of a hub that can prove every guardian can take the
+identity if the owner does not cancel during the wait. Whoever steals the master
+device, unlocked, can cancel such a recovery again and again. Both are said on
+the setup screen. Hubs on an older version refuse these policies.
+
+**Outcome.** Wavvon-server#782, Wavvon-clients#1239. Changes "Identity control: a
+stable id, one master device, recovery by guardians" below.
+
+## Creating an invite and revoking one are two permissions
+
+**Decision** (2026-12-29, the user): `invites.manage` becomes `invites.create`
+and `invites.revoke`. Whoever creates an invite cannot revoke it without the
+second, even if it is theirs. An invite that gives a role also needs
+`roles.manage`. Creating alone lists only one's own invites.
+
+**Alternatives.** Letting the creator revoke their own: refused, letting people in
+and closing the door are different trusts. A third permission for roles on an
+invite: `roles.manage` already means giving roles.
+
+**Tradeoff.** Someone who may only create cannot take back a code sent by
+mistake, and has to ask. An invite with a role made before the change by someone
+without `roles.manage` still lets people in but no longer gives the role.
+
+**Outcome.** Wavvon-server#781. Migration: whoever held the old one has both.
+
 ## An allied channel is an ordinary channel
 
 **Decision** (2026-12-28, the user): to a member, a channel an allied hub shares
