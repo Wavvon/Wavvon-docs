@@ -7523,6 +7523,28 @@ paths:
               schema: { $ref: '#/components/schemas/RecoveryTotpEnrolment' }
         "403": { description: Not the master device of the identity. }
 
+  /identity/{pubkey}/recovery/totp/{factor_id}:
+    delete:
+      operationId: deleteRecoveryTotp
+      summary: Take back an authenticator that no recovery policy names
+      description: >-
+        Master device only (capability `recovery.simple`). For a setup that was dropped after the code
+        was confirmed. The other home hubs holding a copy are told. One already gone is a success.
+      tags: [Identity]
+      parameters:
+        - name: pubkey
+          in: path
+          required: true
+          schema: { type: string }
+        - name: factor_id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "204": { description: Gone. }
+        "403": { description: Not the master device of the identity. }
+        "409": { description: "A recovery can still use it: today's policy, one replaced in the last 30 days, or an open request names it." }
+
   /identity/{pubkey}/recovery/totp/{factor_id}/confirm:
     post:
       operationId: confirmRecoveryTotp
@@ -7632,6 +7654,31 @@ paths:
       responses:
         "200": { description: OK }
         "403": { description: The sender is not a home hub of the identity. }
+
+  /federation/recovery-totp/{pubkey}/{factor_id}/drop:
+    post:
+      operationId: dropRecoveryTotp
+      summary: A home hub says the master took back an authenticator
+      description: Hub-to-hub, with the same checks on the sender as the copy.
+      tags: [Federation]
+      parameters:
+        - name: pubkey
+          in: path
+          required: true
+          schema: { type: string }
+        - name: factor_id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [from_url], properties: { from_url: { type: string } } }
+      responses:
+        "204": { description: Gone. }
+        "403": { description: The sender is not a home hub of the identity. }
+        "409": { description: A recovery can still use it. }
 
   /identity/{pubkey}/recovery/passkeys:
     get:

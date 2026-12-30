@@ -57,6 +57,10 @@
   admin of a home hub therefore knows this one factor (§4).
   Each hub refuses a reused time step for its own requests and allows 5 wrong
   codes per request.
+  A setup dropped after the code was confirmed takes the secret back
+  (`DELETE /identity/{id}/recovery/totp/{factor_id}`, copied to the hubs that
+  hold it). A hub refuses it while a recovery can still ask for that code, and
+  by itself drops a secret no policy has named for a day.
 - **Passkey.** WebAuthn binds a credential to one relying party, so the
   passkey is **registered on every home hub** during setup: the wizard walks
   through them, and adding a home hub later asks the user to register it there
